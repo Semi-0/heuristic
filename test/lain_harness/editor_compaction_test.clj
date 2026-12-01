@@ -1,0 +1,44 @@
+(ns lain-harness.editor-compaction-test
+  (:require [clojure.string :as str]
+            [clojure.test :refer [deftest is]]
+            [lain-harness.conversation-journal :as journal]))
+
+(load-file (str (System/getenv "LAIN_HARNESS_ROOT") "/experiments/editor-chat/editor_turns.clj"))
+(load-file (str (System/getenv "LAIN_HARNESS_ROOT") "/experiments/editor-chat/editor_compaction.clj"))
+
+(defn- packet [events]
+  (get-in (#'lain-harness.editor-compaction/next-request events) [:packet :messages]))
+
+(deftest threshold-and-event-recovery
+  (let [role {:id :role :kind :environment :text "role" :seq 1}
+        old {:id :old :kind :user :speaker :semi :text "" :seq 2}
+        done {:id :done :kind :execution :message-id ":old" :speaker :lain :text "ok"
+              :seq 3 :depends-on [:old]}
+        current {:id :current :kind :user :seq 4 :speaker :codex :text "verify"}
+        queued {:id :queued :kind :user :seq 5 :speaker :semi :text "future"}
+        events [role old done current queued]
+        cost #'lain-harness.editor-compaction/estimated-tokens
+        budget (- 98304 (reduce + (map cost (packet events))))
+        at (assoc-in events [1 :text] (apply str (repeat (* 4 budget) "x")))
+        above (update-in at [1 :text] str "xxxx")
+        compact (packet above)
+        read-page #'lain-harness.editor-compaction/journal-page
+        receipt {:id :cli :kind :cli-update :speaker :cli :seq 6 :origin :current
+                 :depends-on [:current] :text "CLI finished"}]
+    (is (= 98304 (reduce + (map cost (packet at)))))
+    (is (= 4 (count (packet at))))
+    (is (str/starts-with? (:content (first compact)) "role\n\n"))
+    (is (str/includes? (:content (first compact)) "Earlier context was compacted"))
+    (is (= (journal/provider-message current) (last compact)))
+    (is (<= (reduce + (map cost compact)) 20000))
+    (is (= compact (packet above)))
+    (is (= [:role :old :done :current] (mapv :id (:events (read-page above :current {:op :index :offset 0})))))
+    (is (= (subs (get-in above [1 :text]) 0 2048)
+           (:text (read-page above :current {:op :read :id :old :offset 0}))))
+    (is (:error (read-page above :current {:op :read :id :queued :offset 0})))
+    (is (str/includes? (:content (last (packet (conj above receipt)))) "CLI finished"))
+    (let [long-cli (assoc receipt :text (str (get-in above [1 :text]) (apply str (repeat 100 "x"))))
+          triggered (packet (conj events long-cli))]
+      (is (str/includes? (:content (first triggered)) "Earlier context was compacted"))
+      (is (str/includes? (:content (last triggered)) "(journal:read :cli 0)"))
+      (is (= 2048 (:next (read-page (conj events long-cli) :current {:op :read :id :cli :offset 0})))))))

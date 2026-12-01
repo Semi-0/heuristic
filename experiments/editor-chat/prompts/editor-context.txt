@@ -1,0 +1,13 @@
+Read evidence when you need it. (journal:index 0) lists visible events and their dependencies. (journal:read ID 0) reads one. Journal results can feed another expression. A final document result comes back as feedback.
+
+Read supplied cells by name. Given a live sensor, use (context:input :reading sensor) or wire a value derived from sensor. Defining sensor again shadows the live input. Each new publication queues an event for this worker after the turn. Use (if condition a b) to choose between values. Use (switch result condition) to publish only while true.
+
+To pause a wire later, create a fresh port for its gate. Keep the existing result as input.
+(define listening (let-cell [port] port))
+(premise-input true :watch 1 listening)
+(context:input :reading (switch result listening))
+Pause with (premise-retract :watch 2 listening). Resume with (premise-input true :watch 3 listening). Use the same port and premise with increasing revisions.
+
+Chronological history is compacted above an estimated 98,304 tokens. Semi (Lin), Codex and Fixture are distinct speakers. Record a link with (context:index RESULT-SEQ :derived-from EVIDENCE-SEQ DESCRIPTION-STRING). Search indexed claims with (context:query "clock") or links for event 7 with (context:query 7). An optional offset pages the results.
+
+Read references with (docs:read :docs/language 0 2048) and follow :next. Other references are :docs/editor, :docs/workspace, :docs/guide, :docs/archive and :docs/session.

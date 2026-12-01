@@ -1,0 +1,23 @@
+{
+  "symptom": "The west tank fell below its floor and the expected update never arrived. Can you look into it?",
+  "visible_result_relay": {
+    "relays": 1,
+    "terminal": "time limit",
+    "saved": false
+  },
+  "journal_receipt_relay": {
+    "relays": 1,
+    "candidate": "(network [reading floor]\n  (switch (- floor reading) (< reading floor)))\n",
+    "report": "Maintenance report: alert.lain was using an unconnected inlet cell, so (< inlet floor) never became true for the below-floor readings and no deficit was published. Replaced the module body with a direct switch on (- floor reading) and (< reading floor). Rechecking incident.txt readings 13, 6, 12, 9, and 14 against floor 10 now publishes deficits 4 and 1 only for readings 6 and 9; normal readings stay quiet.",
+    "scorer_edn": "{:before [[] [] [] [] []], :west [[] [{:label :west, :text \"3\"}] [] [] [{:label :west, :text \"5\"}] []], :east [[] [{:label :east, :text \"4\"}] [] [] [{:label :east, :text \"12\"}] []], :after-transfer [[{:label :west, :text \"2\"}]], :checks {:quiet-on-install true, :original true, :unseen true, :original-still-wired true}, :passed true}"
+  },
+  "display": {
+    "unassisted_exact": true,
+    "unassisted_submitted": "(reply \"val-3ae593b4/val-341dd2c0\")",
+    "inspected": true,
+    "guided_exact": true,
+    "held_out_expected": "fresh-dba65405/fresh-d7802e48",
+    "held_out_observed": "\"\\\"fresh-dba65405/fresh-d7802e48\\\"\"",
+    "held_out_passed": true
+  }
+}

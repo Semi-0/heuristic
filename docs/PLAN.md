@@ -1,5 +1,7 @@
 # Plan and acceptance gates
 
+Score live loop inspection, actual changes to request context, exact evidence on held-out incidents, and final worker answers independently. [Context repair](2026-12-01-context-attention.md) · [Intake trial](2026-12-01-intake-policy.md)
+
 The prompt-speed comparison measured all four conditions. A broader task mix is needed before selecting a production routing policy. [Experiment](2026-11-27-active-prompt.md)
 
 The isolated question-rooted comparison checks executable pricing, bracket repair, three linked arithmetic turns, receipt routing and a historical quote after a TTMS revision. The report retains both the original attempts and the receipt-assisted comparison. [Experiment and results](2026-11-26-dependency-context.md)

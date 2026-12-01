@@ -1,0 +1,48 @@
+(load-lain "soul-refined.lain")
+(load-lain "lib/editor-session.lain")
+(load-primitive-environment "lain_harness/editor_chronological_request.clj"
+  :lain-harness.editor-chronological-request/primitive-bindings 1)
+
+(define context
+  (text:format "%s\n%s\n%s"
+               (prompt:text "editor-system.txt")
+               (prompt:text "lain-language.txt")
+               (prompt:text "editor-context.txt")))
+
+(define conversation-request
+  (network [chronology]
+    (let-cell [mailbox]
+      (chat:initialize mailbox (chat:initial-state))
+      (let [candidate (editor:chronological-request (editor:next-request chronology) chronology)
+            next (switch candidate (> (prim-slot :version candidate) 0))]
+        (chat:feedback (chat:ref mailbox) (chat:previous-version next) next)
+        (prim-slot :packet mailbox)))))
+
+(define input-name "soul")
+(define user-input (chat:inbox input-name))
+(define codex-input (chat:inbox "soul-codex"))
+(define fixture-input (chat:inbox "soul-fixture"))
+(define turns (let-cell [port] port))
+(chat:initialize turns (chat:empty))
+
+(define chronology
+  (editor:chronicle (editor:run-id) context user-input codex-input fixture-input turns editor:context-events))
+
+(define seed (editor:scope-for-chronology chronology))
+
+(define soul-model (model))
+(define soul-run
+  (runtime (struct :bindings seed :request (conversation-request chronology))
+           soul-model))
+(-> ((slot :environment) soul-run) execution-environment)
+(define execution-receipt ((slot :compilation) soul-run))
+(editor:record-response (model:output soul-model)
+                        (editor:settled-receipt execution-receipt)
+                        turns)
+
+(define chat-io
+  (chat:io input-name "Semi"
+           (editor:live-history (editor:named-history chronology turns)
+                                (model:preview soul-model)
+                                turns)))
+(interact (textbox chat-io))

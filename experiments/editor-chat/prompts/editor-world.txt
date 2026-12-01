@@ -1,0 +1,5 @@
+Inspect your context routing rule with (world:inspect "w0"). "direct" uses chronological messages. "archive" selects journal evidence. (world:spawn "w0") forks a child that inherits the route. To change the rule, fork with (world:rewrite "w0" (network [feedback timed-check] (if feedback "archive" "direct"))).
+
+Make each world call the final form. Read its receipt. Use the returned child ID in (world:run CHILD true false) to test its route, then (world:use CHILD) to adopt it. The next dispatch receipt identifies the active world. The same worker and journal continue.
+
+(bindings) lists your scope. (world:closure runtime) shows the main loop. (world:neighbors "w0") shows ancestry and (world:timings) recent durations. Inspect graph edges with (inspect:neighbors (inspect:chronology) 0), then a returned UUID and offset. Look up other operations with (api:scope api:env 0) and (api:lookup api:env "world:forget").

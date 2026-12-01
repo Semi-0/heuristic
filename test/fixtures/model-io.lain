@@ -10,3 +10,5 @@
 (define other-input)
 (-> other-input (model:input other))
 (define other-output (model:output other))
+
+(define preview (model:preview m))

@@ -1,0 +1,77 @@
+(load-primitive-environment "lain_harness/editor_conversation.clj"
+  :lain-harness.editor-conversation/primitive-bindings 1)
+(load-primitive-environment "lain_harness/editor_prompts.clj"
+  :lain-harness.editor-prompts/primitive-bindings 1)
+(load-primitive-environment "lain_harness/editor_workspace.clj"
+  :lain-harness.editor-workspace/primitive-bindings 1)
+(load-primitive-environment "lain_harness/editor_compaction.clj"
+  :lain-harness.editor-compaction/primitive-bindings 1)
+(load-primitive-environment "lain_harness/editor_time.clj"
+  :lain-harness.editor-time/primitive-bindings 1)
+(load-primitive-environment "lain_harness/editor_library.clj"
+  :lain-harness.editor-library/primitive-bindings 1)
+(load-primitive-environment "lain_harness/editor_stream_history.clj"
+  :lain-harness.editor-stream-history/primitive-bindings 1)
+(load-primitive-environment "lain_harness/editor_context_tools.clj"
+  :lain-harness.editor-context-tools/primitive-bindings 1)
+(load-primitive-environment "lain_harness/editor_response_labels.clj"
+  :lain-harness.editor-response-labels/primitive-bindings 1)
+(load-primitive-environment "lain_harness/binding_struct.clj"
+  :lain-harness.binding-struct/primitive-bindings 1)
+(load-lain "lib/editor-inbox.lain")
+(load-lain "lib/editor-results.lain")
+
+(define speaker-identities (editor:speakers))
+(define reply (network [value] value))
+
+;; Both the compiler tool and the live inspector capture this writable endpoint
+;; before the Soul runtime supplies its lexical child.
+(define execution-environment (let-cell [port] port))
+(define file:compile
+  (network [path] (workspace:compile path execution-environment)))
+
+(define editor:context-events (let-cell [port] port))
+(define context:input
+  (network [label result]
+    (editor:publish-context label result (data:snapshot result) editor:context-events)
+    "Connected to context."))
+
+(define editor:tool-scope
+  (network [index-events read-event index-claim query-claims]
+    (env:extend (empty-env)
+      (env:struct
+        :|> |>
+        :context:input context:input
+        :reply reply
+        :text:format text:format
+        :cell:reference cell:reference
+        :file:read file:read
+        :file:write file:write
+        :cli:run cli:run
+        :file:compile file:compile
+        :journal:index index-events
+        :journal:read read-event
+        :context:index index-claim
+        :context:query query-claims
+        :result:get result:get
+        :result:value result:value
+        :premise-input premise-input
+        :premise-retract premise-retract
+        :docs:read docs:read
+        :inspect:cell inspect:cell
+        :speaker-identities speaker-identities
+        :clock:now clock:now
+        :empty-env empty-env
+        :env:struct env:struct
+        :env:extend env:extend))))
+
+(define editor:scope-for-chronology
+  (network [events]
+    (editor:tool-scope
+      (network [offset] (result:journal-page events :index :unused offset))
+      (network [id offset] (result:journal-page events :read id offset))
+      result:context-index result:context-query)))
+
+;; Compatibility for older saved editor entry programs.
+(define editor:base-scope
+  (editor:tool-scope journal:index journal:read context:index context:query))

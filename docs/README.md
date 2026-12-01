@@ -1,5 +1,7 @@
 # Heuristic documentation
 
+[Context attention and editor repair](2026-12-01-context-attention.md) · [Agent-loop intake trial](2026-12-01-intake-policy.md)
+
 ## Current maintained pages
 
 - [Status and evidence](STATUS.md)

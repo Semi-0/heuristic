@@ -1,0 +1,113 @@
+(load-lain "soul-refined.lain")
+(load-lain "lib/editor-session.lain")
+(load-primitive-environment "lain_harness/editor_dispatch_world.clj"
+  :lain-harness.editor-dispatch-world/primitive-bindings 1)
+(load-primitive-environment "lain_harness/editor_graph_inspection.clj"
+  :lain-harness.editor-graph-inspection/primitive-bindings 1)
+(load-primitive-environment "lain_harness/editor_api_catalog.clj"
+  :lain-harness.editor-api-catalog/primitive-bindings 1)
+(load-primitive-environment "lain_harness/editor_api_reference.clj"
+  :lain-harness.editor-api-reference/primitive-bindings 1)
+
+(define context
+  (text:format "%s\n%s\n%s %s"
+               (prompt:text "editor-system.txt")
+               (prompt:text "lain-language.txt")
+               (prompt:text "editor-world.txt")
+               (prompt:text "editor-context.txt")))
+
+(define conversation-request
+  (network [chronology]
+    (let-cell [mailbox]
+      (chat:initialize mailbox (chat:initial-state))
+      (let [candidate (world:route (editor:next-request chronology) chronology)
+            next (switch candidate (> (prim-slot :version candidate) 0))]
+        (chat:feedback (chat:ref mailbox) (chat:previous-version next) next)
+        (prim-slot :packet mailbox)))))
+
+(define api:env execution-environment)
+(define bindings (network [] (inspect:bindings execution-environment)))
+(define chronology (let-cell [port] port))
+(define inspect:chronology (network [] (cell:reference chronology)))
+
+(define seed
+  (env:extend (editor:scope-for-chronology chronology)
+    (env:struct
+      :bindings bindings
+      :inspect:chronology inspect:chronology
+      :inspect:neighbors inspect:neighbors
+      :runtime runtime
+      :conversation-request conversation-request
+      :describe-environment describe-environment
+      :cell:value cell:value
+      :cell:input cell:input
+      :data:snapshot data:snapshot
+      :data:get data:get
+      :data:record data:record
+      :data:merge data:merge
+      :seq:count seq:count
+      :prim-slot prim-slot
+      :lexical-child lexical-child
+      :extend-env extend-env
+      :env:slot env:slot
+      :environment:describe environment:describe
+      :environment:overview environment:overview
+      :neighbors neighbors
+      :node-info node-info
+      :observe-network observe-network
+      :observe-network-retained observe-network-retained
+      :trace:semantic trace:semantic
+      :trace:roots trace:roots
+      :trace:dataflow trace:dataflow
+      :trace:with-values trace:with-values
+      :trace:children trace:children
+      :trace:caller trace:caller
+      :trace:upstream trace:upstream
+      :trace:downstream trace:downstream
+      :trace:history trace:history
+      :trace:calls trace:calls
+      :world:inspect world:inspect
+      :world:spawn world:spawn
+      :world:rewrite world:rewrite
+      :world:forget world:forget
+      :world:neighbors world:neighbors
+      :world:use world:use
+      :world:run world:run
+      :world:timings world:timings
+      :world:closure world:closure
+      :api:env api:env
+      :api:list api:list
+      :api:help api:help
+      :api:search api:search
+      :api:scope api:scope
+      :api:lookup api:lookup)))
+
+(define input-name "soul")
+(define user-input (chat:inbox input-name))
+(define codex-input (chat:inbox "soul-codex"))
+(define fixture-input (chat:inbox "soul-fixture"))
+(define turns (let-cell [port] port))
+(chat:initialize turns (chat:empty))
+
+(-> (editor:chronicle (editor:run-id) context user-input codex-input fixture-input turns editor:context-events)
+    chronology)
+
+(define soul-model (model))
+(define request-policy
+  (network [packet] (api:reference-packet packet api:env)))
+(define soul-run
+  (runtime (struct :bindings seed
+                   :request (editor:live-call request-policy (conversation-request chronology)))
+           soul-model))
+(-> ((slot :environment) soul-run) execution-environment)
+(define execution-receipt ((slot :compilation) soul-run))
+(editor:record-response (model:output soul-model)
+                        (editor:settled-receipt execution-receipt)
+                        turns)
+
+(define chat-io
+  (chat:io input-name "Semi"
+           (editor:live-history (editor:named-history chronology turns)
+                                (model:preview soul-model)
+                                turns)))
+(interact (textbox chat-io))

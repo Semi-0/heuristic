@@ -152,7 +152,13 @@
                     (reify HttpHandler
                       (handle [_ exchange]
                         (swap! received conj (json/read-json (slurp (.getRequestBody exchange))))
-                        (let [body (.getBytes (if (:stream (last @received)) "data: [DONE]\n\n"
+                        (let [body (.getBytes (if (:stream (last @received)) (str
+                                                "data: " (json/write-json {:choices [{:delta {:reasoning_content "considered"}}]}) "\n\n"
+                                                "data: " (json/write-json {:choices [{:delta {:content "hel"}}]}) "\n\n"
+                                                "data: " (json/write-json {:choices [{:delta {:content "lo"} :finish_reason "stop"}]}) "\n\n"
+                                                "data: " (json/write-json {:choices [] :usage {:completion_tokens 3}}) "\n\n"
+                                                (when-not (= "cut" (get-in (last @received) [:messages 0 :content]))
+                                                  "data: [DONE]\n\n"))
                                                (json/write-json
                                                {:usage {:prompt_tokens 2 :completion_tokens 1}
                                                 :choices [{:message {:content "hello" :reasoning_content "considered"}
@@ -189,6 +195,20 @@
           (is (true? (:stream (last @received))))
           (is (== 1.0 (:temperature (last @received))))
           (is (true? (get-in (last @received) [:chat_template_kwargs :enable_thinking]))))
+        (let [stream! (blazux/completion-transport (assoc settings :stream? true))
+              chunks (atom [])
+              thoughts (atom [])
+              request {:text "hi" :cancelled? (constantly false) :on-text #(swap! chunks conj %)
+                       :on-thinking #(swap! thoughts conj %)}
+              answer (stream! request)]
+          (is (= ["hel" "lo"] @chunks))
+          (is (= ["considered"] @thoughts))
+          (is (= "hello" (:text answer)))
+          (is (= "considered" (:thinking answer)))
+          (is (= {:completion_tokens 3} (:usage answer)))
+          (is (= "stop" (:finish-reason answer)))
+          (is (thrown-with-msg? clojure.lang.ExceptionInfo #"Incomplete model stream"
+                                (stream! (assoc request :text "cut")))))
         (let [disabled (blazux/completion-transport
                          {:endpoint (:endpoint settings) :temperature 0 :enable-thinking false})]
           (disabled {:text "hi" :cancelled? (constantly false)})
@@ -231,3 +251,28 @@
         (deliver release true)
         (is (= {:status :closed} (stop)))
         (host/close! owner)))))
+
+(deftest live-preview-precedes-single-completion
+  (let [release (promise)
+        write-answer (promise)
+        owner (setup/open! root fixture
+                           {:transport (fn [{:keys [on-text on-thinking]}]
+                                         (on-thinking "considered")
+                                         (deref write-answer 15000 nil)
+                                         (on-text "(reply")
+                                         (deref release 15000 nil)
+                                         {:kind :reply :text "(reply 42)" :thinking ""})})]
+    (try
+      (publish! owner 'input 1 {:id "one" :text "hello"})
+      (await! owner #(= "considered" (:thinking (observed owner 'preview))))
+      (is (= "" (:text (observed owner 'preview))))
+      (is (value/nothing? (observed owner 'output)))
+      (deliver write-answer true)
+      (await! owner #(= "(reply" (:text (observed owner 'preview))))
+      (is (= "one" (:request-id (observed owner 'preview))))
+      (is (value/nothing? (observed owner 'output)))
+      (deliver release true)
+      (await! owner #(= "(reply 42)" (:text (observed owner 'output))))
+      (await! owner #(= :idle (:phase (observed owner 'preview))))
+      (is (= 1 (:response-sequence (observed owner 'output))))
+      (finally (deliver write-answer true) (deliver release true) (host/close! owner)))))

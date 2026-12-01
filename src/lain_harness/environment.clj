@@ -1,6 +1,7 @@
 (ns lain-harness.environment
   "Native lexical frame declarations and change observations. No fixed domain schema."
-  (:require [propagators.compiler-2.compiler.basis :as basis]
+  (:require [lain-harness.binding-struct :as binding-struct]
+            [propagators.compiler-2.compiler.basis :as basis]
             [propagators.compiler-2.model.env :as env]
             [propagators.compiler-2.model.env.index :as index]
 
@@ -38,6 +39,13 @@
   (when-not (instance? Environment parent)
     (throw (ex-info "Expected a native lexical environment reference" {})))
   (->Environment id (assoc (:frames parent) id {:parent (:id parent) :bindings bindings})))
+(defn- extend-bindings [parent fields inputs output]
+  (if (instance? Contribution fields)
+    (child parent (basis/stable-node-id :harness-extension inputs output)
+           [[(:name fields) (env/cell-binding (:cell fields))]])
+
+    (binding-struct/extend-frame child parent fields inputs output)))
+
 (defn bindings [root]
   {'empty-env (connected/primitive 'empty-env (fn [] (reference root)))
    'lexical-child
@@ -71,11 +79,8 @@
                  ((operator/operator-activate
                    (connected/primitive
                     'extend-env
-                    (fn [parent contribution]
-                      (when-not (instance? Contribution contribution)
-                        (throw (ex-info "Expected binding contribution" {})))
-                      (child parent (basis/stable-node-id :harness-extension inputs (first outputs))
-                             [[(:name contribution) (env/cell-binding (:cell contribution))]]))))
+                    (fn [parent fields]
+                      (extend-bindings parent fields inputs (first outputs)))))
                   network context inputs (first outputs)))})})
 
 (defn local-bindings [network target]

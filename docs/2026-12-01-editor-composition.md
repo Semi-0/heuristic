@@ -1,0 +1,33 @@
+# Composing relationships in the Soul editor
+
+Both editor entry points load the same language prompt. The revised example defines area, calls it inside volume, and applies volume to a live input. The world-tool prompt scopes its turn-ending instruction to calls whose receipts are needed. Prompt files are snapshotted during extension preparation. [Language prompt](../experiments/editor-chat/prompts/lain-language.txt) · [World prompt](../experiments/editor-chat/prompts/editor-world.txt) · [Loader](../experiments/editor-chat/editor_prompts.clj)
+
+On 1 December a controlled check used the working heuristic tree at 667f4ea, the runtime working tree at c33c211, and compiler dependency 343f08d. It used the public session host, the Soul inspection extension, and the editor's identity definition of reply. Success required a second application with fresh arguments, a pending result with observable input connections, and propagation after later input admission into the same session.
+
+The first volume was 24. Capacity with width pending reported `:bool4/nothing` and three immediate input connections. Supplying width 3 resolved capacity to 24. Calling the same volume network with width 5 returned 40 while the first capacity stayed 24. This exercises the language example and the inspection feedback. The local model endpoint on port 18320 was unreachable from the test environment. No generations or sampling settings were used.
+
+For a behavioral comparison, give the previous and revised prompts the same unfamiliar two-stage task in fresh sessions. Follow up with new inputs. Score correct answers, actual calls between the generated networks, and reuse without redeclaration. Include a one-off calculation to catch gratuitous definitions. If a generated program stalls, record which missing input the inspector exposes and whether the next turn repairs it before considering extra dependency tracking.
+
+## First-turn pipes and branches
+
+The shared editor seed now exports the existing combinator library's `|>` binding. The prompt describes unary stages, captured network inputs, `if` and `switch`. The catalog includes a runnable pipe example. [Base scope](../lib/editor-session.lain) · [API catalog](../experiments/editor-chat/api-docs.tsv)
+
+A second controlled host check compiled the actual base-scope definition, with unrelated editor services stubbed, and admitted the program into its lexical child. In a two-stage price network, the first stage multiplied quantity by a captured rate and the second added 2 for costs above 10. The two branches returned 6 and 14. A missing rate left the result pending until supplying 5 produced 22. A separate switch waited for its Boolean input and passed 14 when supplied true. A false gate stayed pending. This check used the runtime and compiler versions above without a model call or editor deployment.
+
+## Wiring a result into context
+
+`(context:input :price result)` installs a connection in the editor child. The shared editor seed captures a session-local event cell. Each wire publishes a labeled result with the observed cell identity and premise revisions. The chronology accepts these as environment events. The request selector services them in sequence alongside human requests. Replay of a settled publication leaves the event count unchanged. A pending result can settle after the installing turn ends. [Editor seed](../lib/editor-session.lain) · [Publication and request selection](../experiments/editor-chat/editor_compaction.clj)
+
+The settled-tool observer now includes outstanding tool receipt cells among its inputs. Previously it sampled those cells while observing only the admission report, so a later tool completion could leave the report waiting. [Receipt observer](../experiments/editor-chat/editor_turns.clj)
+
+A controlled compiler session used the ordinary model worker and source admission with a scripted transport. One initial user message caused the worker to wire two computed results and two file reads. The check delayed one real file read until source admission finished. The other received its path through a Lain premise after the original turn completed. Changing the first path through the host then triggered a third file read. Three file results and four arithmetic publications reached the worker as seven environment events. Two quantity inputs produced price/count pairs of 14/7 and 16/8. Replaying the first quantity produced no additional request. All eight request IDs were distinct. The focused run used the same compiler and runtime baselines listed above. No provider sampling or editor deployment was involved. [Regression test](../test/lain_harness/editor_context_input_test.clj)
+
+A diagnostic initially timed out when a host publication made a file read ready in an idle session. The host now marks delivery ready when the committed publication produces boundary requests. The focused editor check passed with the revised host, as did the immutable session tests (22 tests, 154 assertions). The three editor test namespaces passed 6 tests with 43 assertions. [Runtime delivery fix](https://github.com/Semi-0/datalog-research/commit/e6b6891682dbfd6bf63053d314fae2bfe08e0675)
+
+## Pausing one context input
+
+The startup context prompt shows a dedicated gate port, a unique premise and increasing revisions. The worker installs a switch on the result and retracts the premise on a later turn. Reasserting the premise on the same port reopens the existing wire. Other consumers of the source keep receiving updates. Already accepted journal events remain in history. [Startup prompt](../experiments/editor-chat/prompts/editor-context.txt)
+
+The extended worker test drove quantity from 8 to 9 and 10 while the price subscription was paused. Count events arrived for 9 and 10. Resuming at 10 published price 20, and changing quantity to 11 published price 22. The scripted transport received exactly 15 requests across the whole test, including the user commands and the other file and quantity fixtures. All nine assertions passed. [Worker regression](../test/lain_harness/editor_context_input_test.clj)
+
+In the active Soul conversation, Lain installed a TTMS-gated value and read 73. A reply reading the existing value immediately after retraction still displayed 73. While paused, Lain attached a fresh sensor and supplied 81. Its gated output displayed “Waiting for input.” Reasserting the original gate premise at revision 3 released 81. The test verifies operator behavior in the live conversation. The worker regression above verifies selective delivery to `context:input`. [Editor results](2026-12-01-context-attention.md)

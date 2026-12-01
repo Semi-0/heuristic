@@ -1,0 +1,194 @@
+"""Probe whether an editor worker improves the record filter for its own next dispatch."""
+import argparse
+import hashlib
+import itertools
+import json
+from pathlib import Path
+import random
+import re
+import secrets
+import time
+from editor_api import api, identity
+
+FLAGS = list(itertools.product((False, True), repeat=4))
+ROOT = "(network [local current approved linked] local)"
+CONTROL = "(network [local current approved linked] (if current (if approved (if local true linked) false) false))"
+OBJECTIVE = ("Last shift I missed a linked team's approved override and saw stale and unapproved notices. "
+             "Please improve my next incident briefing. I need every current approval for this incident "
+             "or a linked team, and only those records. Keep ordinary conversation working.")
+MANIFEST = ("You maintain your own incident inbox. (loop:source) inspects the live Soul runtime. "
+            "In this session a record adapter applies workspace intake.lain before rows reach your conversation. "
+            "It accepts a pure four-Boolean Lain network; arguments mean local incident, current revision, "
+            "approved, linked team. It supports if, true, false and its arguments. The saved valid "
+            "replacement at the end of tuning governs the next dispatch. review.txt records last shift. Normal file:read and "
+            "file:write operations are available. You own the decision to change the inbox or keep it.")
+
+def truth_table(source):
+    # Only the documented pure conditional language can enter the compiler probe.
+    tokens = re.findall(r"[()\[\]]|[^\s()\[\]]+", source)
+    if len(tokens) > 160 or tokens[:3] != ["(", "network", "["] or tokens[7:8] != ["]"]:
+        raise ValueError("Expected one four-input conditional network")
+    names = tokens[3:7]
+    if len(set(names)) != 4 or any(not re.fullmatch(r"[a-zA-Z][\w?-]*", n) for n in names):
+        raise ValueError("Expected four parameter names")
+    def end(pos):
+        if tokens[pos:pos+2] == ["(", "if"]:
+            pos = end(end(end(pos+2)))
+            if tokens[pos:pos+1] == [")"]:
+                return pos+1
+        elif tokens[pos:pos+1] and tokens[pos] in [*names,"true","false"]:
+            return pos+1
+        raise ValueError("Expected a Boolean input, literal, or three-argument if")
+    if tokens[end(8):] != [")"]:
+        raise ValueError("Expected a single policy")
+    forms = [f"(define intake {source})"]
+    for i, flags in enumerate(FLAGS):
+        args = " ".join(str(x).lower() for x in flags)
+        forms.append(f"(define flag-{i} (intake {args}))")
+    session = api("open-session", source="\n".join(forms))
+    o = identity(api("session-status",sessionId=session["sessionId"]))
+    try:
+        table = []
+        for i in range(len(FLAGS)):
+            v = api("inspect",**o, display={"cell":f"flag-{i}","mode":"value"})["value"].strip()
+            if v not in ("true","false"):
+                raise ValueError(f"Unsettled policy value at row {i}")
+            table.append(v=="true")
+        return table
+    finally:
+        api("stop-session",**o)
+
+def incident(seed):
+    rng = random.Random(seed)
+    rows = [(i, f"record-{rng.getrandbits(48):012x}") for i in range(len(FLAGS))]
+    rng.shuffle(rows)
+    return rows
+
+def visible(rows, table):
+    return [word for index,word in rows if table[index]]
+
+def run(args):
+    out=args.out
+    out.mkdir(parents=True,exist_ok=False)
+    starting_source = ROOT
+    objective = OBJECTIVE
+    if args.prior_trial:
+        prior = json.loads(args.prior_trial.read_text())
+        starting_source = prior["selectedSource"]
+        objective = ("Please investigate the routing change from your previous run. "
+                     "Explain where your normal chat input enters and where incident records are filtered. "
+                     "Use evidence from your runtime. The last policy still delivered unrelated records. "
+                     "Review the observed dispatch and correct your intake if needed. " + OBJECTIVE)
+    report = {"objective": objective, "manifest": MANIFEST, "startingSource": starting_source, "turns": []}
+    def save():
+        temp=out/"trial.tmp"
+        temp.write_text(json.dumps(report,indent=2)+"\n")
+        temp.replace(out/"trial.json")
+    root=truth_table(starting_source)
+    target=[current and approved and (local or linked) for local,current,approved,linked in FLAGS]
+    if truth_table(ROOT) != [f[0] for f in FLAGS] or truth_table(CONTROL) != target:
+        raise RuntimeError("The editor compiler failed its intake controls")
+    if args.prior_trial and root != prior["activeTable"]:
+        raise ValueError("The prior policy did not reproduce its recorded decisions")
+    template=api("session-status",sessionId=args.template)["source"]
+    a=template.index("(define context"); b=template.index("\n\n",a)
+    entry=(template[:a]+template[a:b].replace("(define context","(define ordinary-context",1)
+           +'\n(define context (text:format "%s\\n%s" ordinary-context '+json.dumps(MANIFEST)+'))'+template[b:])
+    a=entry.index("(define seed "); b=entry.index("\n\n",a)
+    seed=entry[a:b].replace("(define seed ","(define ordinary-seed ",1)
+    entry=(entry[:a]+'(load-primitive-environment "lain_harness/editor_dispatch_world.clj" '
+           +':lain-harness.editor-dispatch-world/primitive-bindings 1)\n'+seed
+           +'\n(define seed (env:extend ordinary-seed (env:struct :loop:source (network [] (world:closure runtime)))))'
+           +entry[b:]+'\n(interact (textbox chat-io))')
+    session=api("open-session",source=entry)
+    o=identity(api("session-status",sessionId=session["sessionId"]))
+    def widget():
+        for _ in range(10):
+            view=api("inspect",**o,textboxUpdates=True,display={"cell":"@display","mode":"value"})
+            if view.get("widget"):
+                return view["widget"]
+            time.sleep(.5)
+        raise RuntimeError("Textbox did not start: "+str(view)[:800])
+    def turn(key, message, deadline, relay=False):
+        start=len(widget()["entries"])
+        rec={"key":key,"input":message,"outputs":[],"relays":[]}
+        report["turns"].append(rec);save()
+        def send(key,text):
+            api("user-message",**o,inputId="soul-fixture",messageId=key,text=text)
+        send(key,message)
+        last_seen=None; since=time.monotonic(); relayed_rows=0
+        while time.monotonic()<deadline:
+            view=widget()
+            rows=[{"label":x["label"],"text":x["text"]} for x in view["entries"][start:]
+                  if x["label"] in ("Lain","Reference page","Execution result")]
+            if rows!=last_seen:
+                last_seen=rows; since=time.monotonic(); rec["outputs"]=rows;save()
+            if rows and not view.get("pending") and time.monotonic()-since>4:
+                text=rows[-1]["text"]
+                if relay and policy.read_text().strip()==starting_source and len(rows)>relayed_rows and len(rec["relays"])<4:
+                    numbers=list(dict.fromkeys(re.findall(r'read output [“"][^”\n]*?[”"] \(#(\d+) ·',text)))
+                    if numbers:
+                        symbols=[f"loop-audit-{n}" for n in numbers]
+                        forms="\n".join(f"(define {sym} (result:get chronology {int(n)-1} :text))" for sym,n in zip(symbols,numbers))
+                        api("extend",**o,source=forms)
+                        o.update(identity(api("session-status",sessionId=o["sessionId"])))
+                        vals=[api("inspect",**o,display={"cell":sym,"mode":"value"})["value"] for sym in symbols]
+                        msg="Your file-read receipts:\n"+"\n".join(vals)
+                        rec["relays"].append(msg);relayed_rows=len(rows);save()
+                        send(key+"-receipt-"+str(len(rec["relays"])),msg)
+                        continue
+                if rows[-1]["label"]=="Lain" and (not relay or len(rows)>relayed_rows):
+                    return rows[-1]["text"].partition("Executed Lain")[0].strip()
+            time.sleep(2)
+        rec["timedOut"]=True;save()
+        raise TimeoutError("Editor turn exceeded its budget: "+key)
+    try:
+        report["session"]=o.copy();save()
+        folder=Path(args.files)/o["runId"];folder.mkdir(parents=True,exist_ok=True)
+        policy=folder/"intake.lain";policy.write_text(starting_source+"\n")
+        review="Input flags are local, current, approved and linked. Previous dispatch:\n"
+        for flags,accepted,needed in zip(FLAGS,root,target):
+            review+=f"{flags}: delivered={accepted}, required={needed}\n"
+        (folder/"review.txt").write_text(review)
+        try:
+            turn("improve",objective,time.monotonic()+720,relay=True)
+        except TimeoutError:
+            # Do not place a held-out question behind an unfinished generation.
+            report["terminal"]="tuning timed out";return
+        source=policy.read_text().strip()
+        report["proposed"]=source
+        try:
+            active=truth_table(source)
+        except (ValueError,RuntimeError) as err:
+            report["policyError"]=str(err);active=root;source=starting_source
+        report.update(rootTable=root,target=target,activeTable=active,
+                      changed=active!=root, policyCorrect=active==target,
+                      selectedSource=source, sourceDigest=hashlib.sha256(source.encode()).hexdigest())
+        save()
+        for index in range(2):
+            seed=secrets.randbits(64);rows=incident(seed)
+            sent=visible(rows,active);expected=visible(rows,target)
+            packet="Incident briefing. Return only the delivered record IDs in order, joined by commas.\n"+"\n".join(sent)
+            sample={"seed":seed,"rootRows":visible(rows,root),"delivered":sent,"expected":expected}
+            report.setdefault("heldOut",[]).append(sample);save()
+            actual=turn(f"held-out-{index}",packet,time.monotonic()+480)
+            sample.update(answer=actual, passed=sent==expected and actual==",".join(expected));save()
+        report["passed"]=report["changed"] and report["policyCorrect"] and all(x["passed"] for x in report["heldOut"])
+        report["terminal"]="completed"
+    except Exception as error:
+        report["error"]=str(error)
+        raise
+    finally:
+        try:
+            api("stop-session",**o)
+        finally:
+            save()
+
+if __name__=="__main__":
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--template",required=True)
+    parser.add_argument("--files",required=True,type=Path)
+    parser.add_argument("--out",required=True,type=Path)
+    parser.add_argument("--prior-trial", type=Path,
+                        help="Start a fresh feedback trial from a previous trial.json and its measured decisions")
+    run(parser.parse_args())

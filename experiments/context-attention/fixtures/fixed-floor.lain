@@ -1,0 +1,1 @@
+(network [reading floor] (switch (- 10 reading) (< reading 10)))

@@ -1,0 +1,15 @@
+;; Soul archive examples. Each expression is a separate model reply.
+;; Discover original CLI records. Rows hold the readable event ID, sequence,
+;; job name and requester. Sort the relevant runs by numeric sequence.
+(recall:continue (context:query "[:find ?id ?seq ?job ?speaker :in $ % :where [?out :catalog/result-type :cli/process] [?out :catalog/id ?id] [?out :catalog/event-seq ?seq] [?out :catalog/result-job ?job] [?out :catalog/result-request ?req] [?req :catalog/event-speaker ?speaker]]" "[]" nil 16))
+
+;; Read a CLI record by substituting an actual :journal/... ID from those rows
+;; for :docs/archive below. Its event's :result contains :stdout, :stderr and :exit.
+;; As written, this complete example reads the current documentation evidence.
+(recall:continue (context:read :docs/archive 0 2048))
+
+;; Save an example note citing the current document as evidence.
+(recall:continue (context:store-result :example/archive-note :example/reference-note "documentation" :docs/archive "The archive examples include a CLI lookup."))
+
+;; Read the exact note back after the store returns.
+(recall:continue (context:read :example/archive-note 0 2048))

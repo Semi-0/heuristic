@@ -1,5 +1,7 @@
 # Current design
 
+The editor child can subscribe a result to its own chronology and gate it with a TTMS premise. The incident experiment compiles a session-owned intake filter before delivering records to the same worker. [Context repair](2026-12-01-context-attention.md) · [Intake trial](2026-12-01-intake-policy.md)
+
 The isolated prompt-speed experiment can execute a model-selected archive read or numeric probe and a model-authored continuation in one dispatch. Both protocols resolve the same archive and execute expressions in the same restricted lexical frame. [Implementation](../experiments/dependency-context/active.clj)
 
 An isolated question-rooted context prototype uses a shared Lain model worker, Datomic event and dependency records, lexical bindings and TTMS observations. A session-side driver resolves model-selected evidence and delivers revision-checked fixture receipts. [Experiment and results](2026-11-26-dependency-context.md)

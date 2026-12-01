@@ -1,0 +1,6 @@
+(define chat:inbox
+  (network [name]
+    (let-cell [inbox]
+      (chat:initialize inbox :lain.data/empty)
+      (chat:export :user name :user-message (chat:ref inbox))
+      inbox)))

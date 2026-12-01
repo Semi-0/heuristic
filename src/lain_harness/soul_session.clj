@@ -11,6 +11,7 @@
             [lain-harness.value-metadata :as metadata]
             [propagators.cells.value :as value]
             [propagators.compiler-2.compiler.basis :as basis]
+            [propagators.compiler-2.runtime.boundary.effects :as effects]
             [propagators.stdlib.source-publication :as publication]
             [propagators.datastructures.reducer-cell :as reducer]
             [propagators.datastructures.layered-value :as datum]
@@ -142,8 +143,14 @@
                (if (= 1 (count values)) connected/pending initial))))
    identity (fn [_ _ _] []) false))
 
-(defn admission-interpreter [journal]
-  (reify ops/EffectInterpreter
+(defn- effect-ids [owner]
+  (into #{} (map :boundary/id)
+        (effects/outbox-effects (session/network (host/current-session owner)))))
+
+(defn admission-interpreter
+  ([journal] (admission-interpreter journal false))
+  ([journal track-effects?]
+   (reify ops/EffectInterpreter
     (interpret-effect! [_ owner context {:keys [reply target support]} emit!]
       (let [publish! (fn [receipt]
                        (let [timestamp (System/currentTimeMillis)]
@@ -168,9 +175,12 @@
                            (let [id [(:request-id reply) index]
                                  declaration (admission/declaration id source target nil)
                                  extension (session/session-extension declaration)
+                                 before (when track-effects? (effect-ids owner))
                                  receipt @(host/submit-extension! owner extension)
                                  entry (cond-> {:response (:request-id reply) :form index :source source
                                                 :response-reference support :receipt receipt}
+                                         track-effects?
+                                         (assoc :new-effects (vec (remove before (effect-ids owner))))
                                          (= :admitted (:status receipt))
                                          (assoc :source-result-reference
                                                 (session/source-result-cell (host/current-session owner)
@@ -187,15 +197,14 @@
                          (swap! journal conj {:response (:request-id reply) :diagnostic diagnostic})
                          (publish! diagnostic)))
                      (finally (reset! finished true) ((:complete! context)))))]
-        (fn [] (reset! cancelled true) (when-not @finished (future-cancel task)) {:status :closed})))))
+        (fn [] (reset! cancelled true) (when-not @finished (future-cancel task)) {:status :closed}))))))
 
-(defn extension [owner journal]
-  (let [admitter (admission-interpreter journal)
+(defn facility-bindings
+  ([root journal] (facility-bindings root journal false))
+  ([root journal track-effects?]
+   (let [admitter (admission-interpreter journal track-effects?)
         prim (fn [name f] [name (connected/primitive name f)])]
-    (session/session-extension
-     {:id ::facilities
-      :primitives
-      (into (environment/bindings (session/environment (host/current-session owner)))
+    (into (environment/bindings root)
             [(prim 'data:record cd/record-value)
              (prim 'data:get cd/field-value)
              (prim 'data:merge cd/merge-values)
@@ -225,7 +234,12 @@
                             (fn [make] (make (fn [reply target support]
                                                (ops/effect-output {:reply (cd/unpack reply)
                                                                    :target (cd/unpack target)
-                                                                   :support (cd/unpack support)})))))]])})))
+                                                                   :support (cd/unpack support)})))))]]))))
+
+(defn extension [owner journal]
+  (session/session-extension
+   {:id ::facilities
+    :primitives (facility-bindings (session/environment (host/current-session owner)) journal)}))
 
 (defn open! [root options]
   (let [owner (host/open! (model/compiler)) journal (atom []) deliveries (atom [])]

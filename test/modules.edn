@@ -8,6 +8,10 @@
                   :vars [lain-harness.soul-test/staged-context-retains-model-child-code-and-real-memory-feedback]}
  :operator-examples {:description "Compile every concrete core operator example supplied through context"
                      :namespaces [lain-harness.operator-examples-test]}
+ :editor-attention {:description "Editor context inputs, selective delivery, compaction and dependency requests"
+                    :namespaces [lain-harness.editor-compaction-test
+                                 lain-harness.editor-context-input-test
+                                 lain-harness.editor-dependency-test]}
  :soul-target {:description "Reducer source in a live lexical admission target"
                :vars [lain-harness.soul-test/reducer-source-in-live-admission-target]}
  :soul-user {:description "Existing user ingress and acknowledged delivery"

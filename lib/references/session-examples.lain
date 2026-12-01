@@ -1,0 +1,17 @@
+;; Policy setup in the Soul self-compaction session
+(define selection-policy
+  (network [index]
+    (seq:project :id (journal:tail index 8))))
+
+;; Lexical nomination reply. Finish the current turn in its original child.
+(define inherited-check (network [x] (+ x 1)))
+(define nominated-check (recall:nominate (lexical-child active-environment)))
+(define original-flight 17)
+nominated-check
+
+;; Following turn in the nominated child
+(define child-check (inherited-check 41))
+child-check
+
+;; Reply to a CLI update carrying a text-return contract
+(data:get :text last-environment-update)
