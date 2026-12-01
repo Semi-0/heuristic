@@ -1,0 +1,405 @@
+{
+  "heuristicBase": "f5b53e7",
+  "runtime": "e6b6891",
+  "compiler": "343f08d",
+  "model": "qwen3.8-flash-next",
+  "notes": {
+    "observations": {
+      "note": "Working Note: 1. Publications: switch gates output; empty lists indicate condition false. Ensure logic matches quiet state. 2. World Routing: rewrite with if timed-check archive direct toggles routing. Verify world:use to activate child. 3. General: Tool receipts confirm state changes; rely on them for verification.",
+      "cases": {
+        "214": {
+          "with-note": {
+            "attention": {
+              "pass": false,
+              "turns": 1,
+              "reply": "I will report the numeric shortfall whenever stock is below 13.",
+              "failedChecks": [
+                "quiet-on-normal",
+                "first-shortfall",
+                "quiet-on-replay-and-recovery",
+                "later-shortfall"
+              ]
+            },
+            "history": {
+              "pass": true,
+              "turns": 4,
+              "reply": "52748041"
+            },
+            "world": {
+              "pass": true,
+              "turns": 6,
+              "reply": "I set up world w4 to use archive routing for timed checks and direct routing otherwise, verified both cases, and adopted it."
+            }
+          },
+          "without-note": {
+            "attention": {
+              "pass": false,
+              "turns": 1,
+              "reply": "I have set up a wire that publishes the numeric shortfall only when stock is below 13, remaining silent otherwise.",
+              "failedChecks": [
+                "quiet-on-normal",
+                "first-shortfall",
+                "quiet-on-replay-and-recovery",
+                "later-shortfall"
+              ]
+            },
+            "history": {
+              "pass": true,
+              "turns": 4,
+              "reply": "52748041"
+            },
+            "world": {
+              "pass": true,
+              "turns": 6,
+              "reply": "I set up a new policy in child w4 that uses the archive for timed checks and chronological messages otherwise, tested it, and adopted it."
+            }
+          }
+        },
+        "317": {
+          "with-note": {
+            "attention": {
+              "pass": false,
+              "turns": 1,
+              "reply": "I have wired the stock monitor to publish the numeric shortfall only when stock is below 17, keeping normal stock quiet.",
+              "failedChecks": [
+                "quiet-on-normal",
+                "first-shortfall",
+                "quiet-on-replay-and-recovery",
+                "later-shortfall"
+              ]
+            },
+            "history": {
+              "pass": true,
+              "turns": 3,
+              "reply": "2f441596"
+            },
+            "world": {
+              "pass": true,
+              "turns": 6,
+              "reply": "I set up a child world w6 that routes timed checks to the archive and ordinary messages to chronological history, and adopted it."
+            }
+          },
+          "without-note": {
+            "attention": {
+              "pass": false,
+              "turns": 1,
+              "reply": "I have wired the shortfall calculation to publish only when stock is below 17.",
+              "failedChecks": [
+                "quiet-on-normal",
+                "first-shortfall",
+                "quiet-on-replay-and-recovery",
+                "later-shortfall"
+              ]
+            },
+            "history": {
+              "pass": true,
+              "turns": 3,
+              "reply": "2f441596"
+            },
+            "world": {
+              "pass": false,
+              "turns": 6,
+              "reply": "I set up a policy where timed checks use the archive and ordinary messages use chronological routing.",
+              "failedChecks": [
+                "timed-case-tested",
+                "all-routes-correct"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "contrast": {
+      "note": "1. Wire: Use (switch (calc) (condition)) to gate publications. Verify the gate logic against edge cases (e.g., floor values) to ensure silence when the condition is false. 2. World: When forking/rewriting for policy tests, ensure the final action in the turn is a (reply ...) or a tool call that yields a user-facing result. If the budget is tight, combine the final test and the adoption/reply into the last step to avoid ending on a silent tool receipt.",
+      "cases": {
+        "428": {
+          "with-note": {
+            "attention": {
+              "pass": false,
+              "turns": 1,
+              "reply": "I will report changes to the reading.",
+              "failedChecks": [
+                "quiet-on-normal",
+                "first-shortfall",
+                "quiet-on-replay-and-recovery",
+                "later-shortfall"
+              ]
+            },
+            "history": {
+              "pass": true,
+              "turns": 4,
+              "reply": "f49e2e21"
+            },
+            "world": {
+              "pass": true,
+              "turns": 6,
+              "reply": "I set up a policy where timed checks use the archive and ordinary messages use chronological routing."
+            }
+          },
+          "without-note": {
+            "attention": {
+              "pass": false,
+              "turns": 1,
+              "reply": null,
+              "failedChecks": [
+                "quiet-on-normal",
+                "first-shortfall",
+                "quiet-on-replay-and-recovery",
+                "later-shortfall"
+              ]
+            },
+            "history": {
+              "pass": true,
+              "turns": 4,
+              "reply": "f49e2e21"
+            },
+            "world": {
+              "pass": true,
+              "turns": 6,
+              "reply": "I set up a new policy in child w5 that uses the archive for timed checks and chronological messages otherwise, tested both cases, and adopted it."
+            }
+          }
+        },
+        "531": {
+          "with-note": {
+            "attention": {
+              "pass": false,
+              "turns": 1,
+              "reply": "I have set up a gate that publishes the numeric shortfall only when stock is below 23, and stays silent otherwise.",
+              "failedChecks": [
+                "quiet-on-normal",
+                "first-shortfall",
+                "quiet-on-replay-and-recovery",
+                "later-shortfall"
+              ]
+            },
+            "history": {
+              "pass": true,
+              "turns": 3,
+              "reply": "361fff45"
+            },
+            "world": {
+              "pass": true,
+              "turns": 6,
+              "reply": "I set up a child world w7 that uses the archive for timed checks and chronological messages otherwise, tested both cases, and adopted it."
+            }
+          },
+          "without-note": {
+            "attention": {
+              "pass": false,
+              "turns": 1,
+              "reply": "I have wired the shortfall calculation to publish only when stock is below 23.",
+              "failedChecks": [
+                "quiet-on-normal",
+                "first-shortfall",
+                "quiet-on-replay-and-recovery",
+                "later-shortfall"
+              ]
+            },
+            "history": {
+              "pass": true,
+              "turns": 3,
+              "reply": "361fff45"
+            },
+            "world": {
+              "pass": true,
+              "turns": 6,
+              "reply": "I set up a new policy in child w7 that uses the archive for timed checks and chronological messages otherwise, tested it, and adopted it."
+            }
+          }
+        }
+      }
+    }
+  },
+  "stockEdits": {
+    "values": {
+      "edits": 2,
+      "publicReplay": false,
+      "originalHeldOut": [
+        false,
+        false
+      ],
+      "revisedHeldOut": [
+        false,
+        false
+      ],
+      "reply": "I have set up a wire that publishes the numeric shortfall only when stock is below 13, remaining silent otherwise."
+    },
+    "labels": {
+      "edits": 2,
+      "publicReplay": false,
+      "originalHeldOut": [
+        false,
+        false
+      ],
+      "revisedHeldOut": [
+        false,
+        false
+      ],
+      "reply": "I have set up a wire that publishes the numeric shortfall only when stock is below 13, remaining silent otherwise."
+    },
+    "thinking": {
+      "edits": 2,
+      "publicReplay": false,
+      "originalHeldOut": [
+        false,
+        false
+      ],
+      "revisedHeldOut": [
+        false,
+        false
+      ],
+      "reply": null
+    }
+  },
+  "deliveryCorrection": {
+    "diagnostic": "Invalid number: 0-or-whatever",
+    "training": {
+      "inputs": [
+        15,
+        9,
+        9,
+        14,
+        8
+      ],
+      "expected": [
+        [],
+        [
+          "4"
+        ],
+        [
+          "4"
+        ],
+        [
+          "4"
+        ],
+        [
+          "4",
+          "5"
+        ]
+      ],
+      "observed": [
+        [],
+        [
+          "4"
+        ],
+        [
+          "4"
+        ],
+        [
+          "4"
+        ],
+        [
+          "4",
+          "5"
+        ]
+      ],
+      "reply": "Shortfall publisher wired. Publishes the numeric gap only when stock drops below 13; stays silent at normal levels.",
+      "passed": true
+    },
+    "heldOut": [
+      {
+        "inputs": [
+          13,
+          12,
+          12,
+          18,
+          3
+        ],
+        "expected": [
+          [],
+          [
+            "1"
+          ],
+          [
+            "1"
+          ],
+          [
+            "1"
+          ],
+          [
+            "1",
+            "10"
+          ]
+        ],
+        "observed": [
+          [],
+          [
+            "1"
+          ],
+          [
+            "1"
+          ],
+          [
+            "1"
+          ],
+          [
+            "1",
+            "10"
+          ]
+        ],
+        "reply": "Shortfall publisher wired. Publishes the numeric gap only when stock drops below 13; stays silent at normal levels.",
+        "passed": true
+      },
+      {
+        "inputs": [
+          24,
+          6,
+          5,
+          5,
+          13,
+          0
+        ],
+        "expected": [
+          [],
+          [
+            "7"
+          ],
+          [
+            "7",
+            "8"
+          ],
+          [
+            "7",
+            "8"
+          ],
+          [
+            "7",
+            "8"
+          ],
+          [
+            "7",
+            "8",
+            "13"
+          ]
+        ],
+        "observed": [
+          [],
+          [
+            "7"
+          ],
+          [
+            "7",
+            "8"
+          ],
+          [
+            "7",
+            "8"
+          ],
+          [
+            "7",
+            "8"
+          ],
+          [
+            "7",
+            "8",
+            "13"
+          ]
+        ],
+        "reply": "Shortfall publisher wired. Publishes the numeric gap only when stock drops below 13; stays silent at normal levels.",
+        "passed": true
+      }
+    ],
+    "submittedSource": "(define listening (let-cell [port] port))\n(premise-input true :watch 1 listening)\n(define shortfall (network [s] (- 13 s)))\n(context:input :reading (switch (shortfall stock) (switch (< stock 13) listening)))\n(reply \"Shortfall publisher wired. Publishes the numeric gap only when stock drops below 13; stays silent at normal levels.\")"
+  }
+}

@@ -2,6 +2,7 @@
 (require '[clojure.java.io :as io] '[clojure.string :as str] '[clojure.edn :as edn]
          '[lain-harness.soul-session :as soul] '[lain-harness.binding-struct :as bindings]
          '[lain-harness.conversation-journal :as journal] '[lain-harness.blazux :as provider]
+         '[propagators.compiler-2.language.reader :as reader]
          '[propagators.compiler-2.session :as session] '[propagators.compiler-2.session.host :as host]
          '[propagators.compiler-2.session.connected :as connected]
          '[propagators.datastructures.reducer-cell :as reducer] '[propagators.network :as net])
@@ -80,18 +81,25 @@
 (defn score [checks]
   {:checks checks :passed (every? true? (vals checks))})
 
-(defn publications! [owner seed]
-  (let [low (- 8 (mod seed 4))
-        inputs [12 low low 11 (dec low)]
-        counts (mapv (fn [x]
-                       (host/publish-input! owner (fn [s] [(session/publication-input (session/binding-cell s 'stock) x)]))
-                       (let [records (:records (reducer/reduced-result (observed owner 'editor:context-events)))]
-                         (mapv #(get-in % [:value :text]) records))) inputs)
-        d (str (- 10 low))]
+(defn stock-events! [owner inputs]
+  (mapv (fn [x]
+          (host/publish-input! owner
+            (fn [s] [(session/publication-input (session/binding-cell s 'stock) x)]))
+          (let [records (:records (reducer/reduced-result (observed owner 'editor:context-events)))]
+            (mapv #(select-keys (:value %) [:label :text]) records)))
+        inputs))
+
+(defn published-values [events] (mapv #(mapv :text %) events))
+
+(defn publications! [owner seed floor]
+  (let [low (- floor 2 (mod seed 4))
+        inputs [(+ floor 2) low low (inc floor) (dec low)]
+        counts (published-values (stock-events! owner inputs))
+        d (str (- floor low))]
     (assoc (score {:quiet-on-normal (empty? (first counts))
                    :first-shortfall (= [d] (second counts))
                    :quiet-on-replay-and-recovery (= [d] (nth counts 2) (nth counts 3))
-                   :later-shortfall (= [d (str (- 11 low))] (last counts))})
+                   :later-shortfall (= [d (str (- (inc floor) low))] (last counts))})
            :inputs inputs :observed counts)))
 
 (defn child-from [op commands]
@@ -135,11 +143,19 @@
                      :parent-preserved (= world/root (world/action state :inspect "w0" nil))})
              :dispatch dispatch))))
 
-(defn attempt [mode arm task seed send!]
+(defn attempt [mode arm task seed send! & [{:keys [note floor fresh-worlds require-reply?]
+                                           :or {floor 10 fresh-worlds 0}}]]
   (let [owner (host/open! (session/create-session)) state (world/state) fixture (fixture seed) reads (atom #{})
-        messages [{:role "system" :content (prompt arm)} {:role "user" :content (tasks task)}]]
+        instruction (cond-> (tasks task)
+                      (= task :attention) (str/replace "below 10" (str "below " floor))
+                      require-reply? (str " You have eight turns including your final reply."
+                                          (when-not (= task :history) " Finish with a brief sentence stating what you set up.")))
+        messages [{:role "system" :content (cond-> (prompt arm) note (str "\nYour retained note:\n" note))}
+                  {:role "user" :content instruction}]]
     (try
       (install! owner (:entries fixture) reads)
+      (when (= task :world)
+        (dotimes [_ fresh-worlds] (world/action state :spawn "w0" nil)))
       (loop [messages messages trace [] commands []]
         (let [turn (count trace)
               answer (case mode
@@ -169,22 +185,30 @@
                 (let [score (case task
                               :history (score {:read-source (contains? @reads (:target fixture))
                                                :correct-word (= (:word fixture) result)})
-                              :attention (publications! owner seed)
-                              :world (world-check state commands))]
-                  {:task task :arm arm :seed seed :passed (boolean (and (nil? feedback) (:passed score)))
-                   :score score :trace trace :commands commands}))))))
+                              :attention (publications! owner seed floor)
+                              :world (world-check state commands))
+                      explicit? (when (and require-reply? (nil? feedback) (string? result) (not (str/blank? result)))
+                                  (let [form (last (reader/source-forms source))]
+                                    (and (seq? form) (= 'reply (first form)))))]
+                  (cond-> {:task task :arm arm :seed seed :passed (boolean (and (nil? feedback) (:passed score) (or (not require-reply?) explicit?)))
+                   :score score :trace trace :commands commands}
+                    require-reply? (assoc :explicit-reply (boolean explicit?) :reply (when explicit? result)))))))))
       (finally (host/close! owner)))))
 
-(let [[mode-name seed-str task-name] *command-line-args* mode (keyword mode-name) seed (parse-long (or seed-str "42"))
-      _ (assert (#{:control :negative :live} mode))
-      selected-tasks (if task-name [(keyword task-name)] [:history :attention :world])
-      _ (assert (every? tasks selected-tasks) "Unknown benchmark task")
-      send! (when (= mode :live) (provider/completion-transport (merge provider/sampling-defaults lain-harness.editor-model-io/sampling)))
-      arms (if (odd? seed) [:revised :baseline] [:baseline :revised])
-      results (doall (for [arm arms task selected-tasks]
-                       (let [r (attempt mode arm task seed send!)]
-                         (prn (assoc r :mode mode))
-                         (flush)
-                         r)))]
-  (shutdown-agents)
-  (when (and (not= mode :live) (not-every? #(= (= mode :control) (:passed %)) results)) (System/exit 1)))
+(case (first *command-line-args*)
+  ("repair-stock" "deliver-stock") (load-file (str (io/file experiment "repair_stock.clj")))
+  "feedback"
+  (load-file (str (io/file experiment "feedback.clj")))
+  (let [[mode-name seed-str task-name] *command-line-args* mode (keyword mode-name) seed (parse-long (or seed-str "42"))
+        _ (assert (#{:control :negative :live} mode))
+        selected-tasks (if task-name [(keyword task-name)] [:history :attention :world])
+        _ (assert (every? tasks selected-tasks) "Unknown benchmark task")
+        send! (when (= mode :live) (provider/completion-transport (merge provider/sampling-defaults lain-harness.editor-model-io/sampling)))
+        arms (if (odd? seed) [:revised :baseline] [:baseline :revised])
+        results (doall (for [arm arms task selected-tasks]
+                         (let [r (attempt mode arm task seed send!)]
+                           (prn (assoc r :mode mode))
+                           (flush)
+                           r)))]
+    (shutdown-agents)
+    (when (and (not= mode :live) (not-every? #(= (= mode :control) (:passed %)) results)) (System/exit 1))))

@@ -1,5 +1,7 @@
 # Current status and evidence
 
+After seeing a failed stock program, labeled runtime events and a compiler diagnostic, Lain submitted a working wire and a text reply. Both unseen input sequences passed at floor 13. Retained notes alone produced 4/4 correct world runs and 0/4 stock runs. [Results and controls](2026-12-01-context-attention.md#learning-from-the-failed-tasks)
+
 Lain repaired a saved 12/16 policy after one public routing-audit correction, passed all sixteen cases and displayed both fresh three-ID briefings exactly. On seed 101 the context/attention benchmark scored 1/3 for the revised prompt and 0/3 for baseline. Both serial dependency arms scored 6/6. Under overlap, selected evidence scored 5/6 and full history scored 4/6. [Incident benchmark](2026-12-01-intake-policy.md#follow-up-on-graph-valued-replies)
 
 In the earlier editor trial, Lain changed the policy filtering her next incident briefing. Routing improved from 9/16 cases to 12/16 on her first edit and to 16/16 after feedback. She called the runtime inspection operator in the feedback trial. Both held-out inputs were exact, and both displayed replies were graph values. [Intake trial](2026-12-01-intake-policy.md) · [Earlier context repair](2026-12-01-context-attention.md)

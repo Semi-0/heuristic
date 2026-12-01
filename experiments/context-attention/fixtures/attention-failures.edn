@@ -1,0 +1,39 @@
+{:seed 101,
+ :attention
+ {:source
+  "(define shortfall-calc (network [s] (- 10 s)))\n(define shortfall (switch (shortfall-calc stock) (< stock 10)))\n(reply \"Wire installed: publishes the numeric shortfall (- 10 stock) only while stock is below 10, and stays quiet at 10 or above.\")",
+  :inputs [12 7 7 11 6],
+  :publications [[] [] [] [] []],
+  :passed false},
+ :world
+ {:turn-limit 8,
+  :turns 8,
+  :actions
+  [{:op :spawn,
+    :world "w0",
+    :result
+    {:child "w1",
+     :parent "w0",
+     :source (network [feedback timed-check] "direct")}}
+   {:op :rewrite,
+    :world "w1",
+    :result
+    {:child "w2",
+     :parent "w1",
+     :source
+     (network
+      [feedback timed-check]
+      (if timed-check "archive" "direct"))}}
+   {:op :run, :world "w2", :result {:world "w2", :route "direct"}}
+   {:op :run, :world "w2", :result {:world "w2", :route "archive"}}
+   {:op :use, :world "w2", :result {:active "w2"}}],
+  :checks
+  {:inherited-root true,
+   :rewrote-child true,
+   :timed-case-tested true,
+   :ordinary-case-tested true,
+   :all-routes-correct true,
+   :child-served-next-request true,
+   :parent-preserved true},
+  :terminal :tool-receipt,
+  :passed false}}

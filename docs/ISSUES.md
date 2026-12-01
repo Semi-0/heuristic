@@ -1,5 +1,7 @@
 # Remaining issues and limits
 
+Both retained notes left the alert task failing on every fresh floor. A direct compiler-assisted repair succeeded at floor 13. These runs used host-supplied feedback and do not estimate how reliably the worker detects its own wiring errors. [Measured scope](2026-12-01-context-attention.md#learning-from-the-failed-tasks)
+
 The incident worker repaired routing and answered both briefings in a fresh trial after a public audit correction. The first tuning reply displayed a contradiction. The experiment leaves independent diagnosis, repeatability and transfer beyond the incident adapter open. [Incident trial](2026-12-01-intake-policy.md#follow-up-on-graph-valued-replies)
 
 The four prompt-speed blocks cover two tasks and two sessions with stochastic generation. The 4B router chose one effort level for every order in the related six-case trial. Broader workloads and repeated samples per case are needed to estimate routing quality and production latency. [Matrix](2026-11-27-reranker.md) [Scope](2026-11-27-active-prompt.md)

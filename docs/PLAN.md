@@ -1,5 +1,7 @@
 # Plan and acceptance gates
 
+The stock repair gate passed on two new input sequences at the same floor after diagnostic feedback. Whether the worker can initiate its own replay and carry the repair to a changed threshold remains open. [Stock experiment](2026-12-01-context-attention.md#repairing-the-actual-stock-program)
+
 The incident gate now has one end-to-end pass. A reliability estimate needs predeclared repetitions with the same model settings, fresh IDs and the same exact-answer checks. [Incident gate](2026-12-01-intake-policy.md#follow-up-on-graph-valued-replies)
 
 The prompt-speed comparison measured all four conditions. A broader task mix is needed before selecting a production routing policy. [Experiment](2026-11-27-active-prompt.md)
