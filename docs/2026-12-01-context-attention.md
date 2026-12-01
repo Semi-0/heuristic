@@ -18,3 +18,14 @@ A fresh editor received one symptom and a description of its workspace files and
 With two random file values, Lain recovered the correct display using a literal reply. When explicitly asked to inspect the retained cell, she obtained its ID, value and connections. She then defined a two-input formatter and used it on the file reads. The same definition returned the correct result on a fresh random pair in the same execution frame, without another model call. [Editor replay](../experiments/context-attention/display_editor.py)
 
 The original editor trials used working trees based on heuristic 667f4ea and runtime c33c211, compiler 343f08d and the deployed streaming worker (qwen3.8-flash-next, xhigh effort, temperature 1, up to 32,768 completion tokens). Raw conversations and deployment credentials stay on the test host. The scripts take an editor template session, a per-run workspace root and an output directory.
+
+## December 1 rerun after explicit reply support
+
+After the incident gate passed, the paired live trial used seed 101 with the same model, medium-effort settings and eight-turn limit described above. Both arms received the revised shared reply prompt. They differed in the context and world instructions.
+
+| Prompt | Journal retrieval | Stock alert | Child routing and final reply |
+| --- | --- | --- | --- |
+| Revised | Passed | Failed | Failed |
+| Baseline | Failed | Failed | Failed |
+
+The revised worker read the source journal row and returned its word. Its stock program computed a shortfall but omitted the subscription. Neither arm published any alert on inputs 12, 7, 7, 11, 6. The revised world program passed all seven runtime checks, including testing both routes, adopting the child, preserving its parent and serving the next request. It used the eighth turn for adoption and ended on the receipt. The scorer required a final answer within those eight turns. All six positive fixture controls passed and all six negative controls were rejected. [Machine-readable results](../experiments/context-attention/evidence/reply-benchmarks.json)

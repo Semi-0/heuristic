@@ -20,3 +20,5 @@ python3 experiments/context-attention/loop_trial.py --help
 [Prompt, repair and display outcomes](../../docs/2026-12-01-context-attention.md) · [Incident intake experiment](../../docs/2026-12-01-intake-policy.md)
 
 For a feedback trial, pass `--prior-trial /path/to/first/trial.json` to the intake runner with a fresh output directory. It recompiles the previous policy, checks that its routing decisions reproduce, and gives the worker that policy as its starting point.
+
+Add `--repair-attempts 2` to allow up to two further edits against the public routing audit. The default is zero. The runner freezes and scores the selected policy before generating either held-out briefing. Each briefing is scored once on its visible answer and the ordered IDs actually delivered.

@@ -40,3 +40,20 @@ The corrected network returned the desired result on **16/16** flag combinations
 ## Regression checks
 
 The published editor and runtime changes passed 27 focused tests with 195 assertions. Model I/O passed seven tests with 66 assertions. All six positive fixture controls passed and all six negative controls were rejected. A fixed-floor alert passed the original source and failed the transfer case as expected. Five of nine broader Soul tests exhausted the compiler's 30-second propagation budget on both this branch and the unchanged heuristic base at `94ed5a1`, using the same runtime and compiler. The focused result covers editor delivery, context, compaction, dependency handling and model I/O.
+
+## Follow-up on graph-valued replies
+
+The two failed held-out programs echoed journal tool-call headers and their vector payloads. Neither called `reply`. At the time, the chat renderer displayed the evaluated value of the last form. In the chronological model request these tool records had been encoded as assistant messages. The revised projection sends Lain's own source in the assistant role and labels journal tool records as input data. The prompt shows a live `context:input` subscription followed by a final `reply` in the user's requested format. [History projection](../src/lain_harness/conversation_journal.clj) · [Editor prompt](../experiments/editor-chat/prompts/editor-system.txt) · [Result display](../experiments/editor-chat/editor_chat_history.clj)
+
+Four fresh editor trials started from the saved 12/16 policy. Each froze the edited network before generating two shuffled briefings with random record IDs. A briefing passes only when both the filter delivery and the displayed comma-separated answer match the three required IDs in order. The editor used the real local Qwen3.8 Flash Next model, the heuristic working tree based on 852272e, runtime e6b6891 and compiler 343f08d.
+
+| Trial | Routing | Displayed briefings |
+| --- | --- | --- |
+| Prompt and journal role fix, deployed high-effort worker | 16/16 | First briefing reached the eight-minute limit. Second was never dispatched. |
+| Same changes, thinking disabled | 15/16 | 0/2. One displayed a file read and one included an unrelated record. |
+| File receipts and optional public-audit feedback | 16/16 | 0/2. Both generated programs contained the right IDs but enclosed several forms in an extra pair of parentheses. Both displayed a contradiction. |
+| Explicit top-level reply selection and grouped-form feedback | 16/16 | 2/2. Both first-attempt replies contained precisely the three required IDs. |
+
+The three thinking-disabled runs used temperature 0 and a 4,096-token cap. The final worker's initial submission left routing at 12/16. One correction turn identified a mismatch from the public 16-row audit. Lain saved a revised policy and the compiler verified all 16 cases. Both held-out model responses used a standalone top-level reply. No briefing received a human correction. The initial explanation of the loop displayed a contradiction, so this run demonstrates a prompted repair of the intake policy and exact answer delivery. Independent diagnosis of her agent loop remains open. [Scores and actual replies](../experiments/context-attention/evidence/reply-benchmarks.json)
+
+Seven editor tests passed 61 assertions. They cover keeping a later wire live after an explicit reply, continuing a standalone file read, quoting a file deliberately, and recovering from accidentally grouped forms. [Editor regression](../test/lain_harness/editor_context_input_test.clj)

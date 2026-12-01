@@ -104,11 +104,10 @@
                           (catch InterruptedException e (throw e))
                           (catch Exception e {:error (ex-message e)}))
             evidence (mapv (fn [event]
-                             (let [m (journal/provider-message event)
-                                   premises (get-in event [:evidence :premises])]
-                               (if (seq premises)
-                                 (update m :content str "\nObserved TTMS premises: " (pr-str premises))
-                                 m))) (:events read-result))
+                             (if-let [premises (seq (get-in event [:evidence :premises]))]
+                               (update (journal/record-message event) :content str
+                                       "\nObserved TTMS premises: " (pr-str (vec premises)))
+                               (journal/provider-message event))) (:events read-result))
             messages (vec (concat (filter #(= "system" (:role %)) pinned) evidence
                                   (remove #(= "system" (:role %)) pinned)))
             use? (and (some? selected) (nil? (:error read-result)) (<= 0 qpos) (fits? messages))

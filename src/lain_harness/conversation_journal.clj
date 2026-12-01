@@ -71,9 +71,15 @@
 (defn index [events]
   (mapv #(select-keys % [:id :kind :speaker :seq :depends-on]) events))
 
-(defn provider-message [{:keys [kind speaker text id depends-on]}]
-  {:role (case kind :environment "system" (:assistant :tool-call) "assistant" "user")
-   :content (if (= kind :environment) text
-                (str (speaker-label speaker) " " (name kind)
-                     " " id (when (seq depends-on) (str " depends on " (pr-str depends-on)))
-                     "\n" text))})
+(defn record-message [{:keys [kind speaker text id depends-on]}]
+  {:role "user"
+   :content (str (when (= :tool-call kind) "Journal record: ")
+                 (speaker-label speaker) " " (name kind) " " id
+                 (when (seq depends-on) (str " depends on " (pr-str depends-on)))
+                 "\n" text)})
+
+(defn provider-message [{:keys [kind text] :as event}]
+  (case kind
+    :environment {:role "system" :content text}
+    :assistant {:role "assistant" :content text}
+    (record-message event)))

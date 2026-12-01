@@ -123,7 +123,7 @@
                                   page (if-let [query (get-in turn [:document-page :journal-query])]
                                          (journal-page acc origin query) (:document-page turn))
                                   cli (filterv #(= :cli (:op %)) (:tools turn))
-                                  repair? (and (= :rejected (:status turn))
+                                  repair? (and (or (= :rejected (:status turn)) (:reply-diagnostic turn))
                                                (< (count (take-while #(= :execution-feedback (:kind %)) (reverse pages))) 2))
                                   update-kind (cond repair? :execution-feedback page :document-page (seq cli) :cli-update)
                                   continue? (or repair? (= :cli-update update-kind)
@@ -152,7 +152,8 @@
                               (accept acc run {:channel :soul :kind (if continue? update-kind :execution)
                                                :speaker (if continue? (if (= :cli-update update-kind) :cli :environment) :lain)
                                                :origin origin :turn-key message-id :message-id (if continue? message-id (str origin)) :status (:status turn)
-                                               :text (cond repair? (pr-str {:failed-source (:source turn) :diagnostic (:observation turn)})
+                                               :text (cond (and repair? (:reply-diagnostic turn)) (:reply-diagnostic turn)
+                                                           repair? (pr-str {:failed-source (:source turn) :diagnostic (:observation turn)})
                                                            (and continue? page) (pr-str page)
                                                            continue? (pr-str (mapv #(select-keys % [:id :args :result]) cli))
                                                            :else (:observation turn)) :depends-on links :evidence evidence}))

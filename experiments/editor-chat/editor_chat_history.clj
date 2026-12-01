@@ -6,6 +6,7 @@
             [clojure.string :as str]
             [propagators.cells.value :as value]
             [propagators.compiler-2.model.operator-value :as op]
+            [propagators.compiler-2.runtime.session.program.source :as source]
             [propagators.compiler-2.session.connected :as connected]
             [propagators.datastructures.support-collection :as collection]
             [propagators.experimental.ttms-publication :as publication]
@@ -26,21 +27,37 @@
 
 (defn- outcome [network response receipt]
   (let [forms (:accepted-forms receipt)
-        source (:text response)
-        result (if (= :admitted (:status receipt))
-                 (if (seq forms)
-                   (result-text network (:source-result-reference (peek forms)))
+        submitted (:text response)
+        admitted? (= :admitted (:status receipt))
+        last-form (peek forms)
+        reply-form (when admitted?
+                     (some #(when (= 'reply (source/top-level-form-head (:source %))) %)
+                           (reverse forms)))
+        display-form (or reply-form last-form)
+        result (if admitted?
+                 (if display-form
+                   (result-text network (:source-result-reference display-form))
                    "No executable forms were returned.")
                  (str "Execution failed after " (count forms) " admitted form(s). "
                       (or (get-in receipt [:details :message]) (:error response)
                           (:message (peek (:receipts receipt))) (:message receipt)
                           (pr-str (:error (peek (:receipts receipt)))))))
-        last-cell (:source-result-reference (peek forms))
-        page (when (and last-cell (= :admitted (:status receipt)))
-               (:document-page (data/unpack (net/network-cell-strongest network last-cell))))
+        final-value (when-let [cell (and admitted? (:source-result-reference display-form))]
+                      (data/unpack (net/network-cell-strongest network cell)))
+        grouped? (and (value/contradiction? final-value)
+                      (seq? (source/top-level-form-head (:source display-form))))
+        page (or (:document-page final-value)
+                 (when (and admitted? (nil? reply-form) (seq (:tools receipt)))
+                   (let [head (source/top-level-form-head (:source last-form))
+                         operation ({'file:read :read 'file:write :write} head)]
+                     (when (and operation (some #(= operation (:op %)) (:tools receipt)))
+                       {:operation operation :result result}))))
         source-label (if (= :rejected (:status receipt)) "Submitted Lain" "Executed Lain")]
-    {:text (if (str/blank? source) result (str result "\n\n" source-label "\n" source))
-     :dependencies (:dependencies response) :source source :thinking (:thinking response) :document-page page :observation result :status (:status receipt) :forms (count forms) :tools (:tools receipt)}))
+    {:text (if (str/blank? submitted) result (str result "\n\n" source-label "\n" submitted))
+     :dependencies (:dependencies response) :source submitted
+     :reply-diagnostic (when grouped?
+        "The outer parentheses attempted to call the first expression. Previous effects have run. Send the answer to the current request as one top-level (reply VALUE).")
+     :thinking (:thinking response) :document-page page :observation result :status (:status receipt) :forms (count forms) :tools (:tools receipt)}))
 
 (defn record-execution []
   (op/propagator-operator

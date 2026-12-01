@@ -1,6 +1,6 @@
 # Plan and acceptance gates
 
-The incident filter now passes all sixteen routing cases after feedback. The next open test is whether the worker can detect a graph-valued reply, follow its receipt and deliver the requested text without an operator pointing out the failure. [Intake trial](2026-12-01-intake-policy.md)
+The incident gate now has one end-to-end pass. A reliability estimate needs predeclared repetitions with the same model settings, fresh IDs and the same exact-answer checks. [Incident gate](2026-12-01-intake-policy.md#follow-up-on-graph-valued-replies)
 
 The prompt-speed comparison measured all four conditions. A broader task mix is needed before selecting a production routing policy. [Experiment](2026-11-27-active-prompt.md)
 

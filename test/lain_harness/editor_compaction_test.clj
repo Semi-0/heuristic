@@ -42,3 +42,18 @@
       (is (str/includes? (:content (first triggered)) "Earlier context was compacted"))
       (is (str/includes? (:content (last triggered)) "(journal:read :cli 0)"))
       (is (= 2048 (:next (read-page (conj events long-cli) :current {:op :read :id :cli :offset 0})))))))
+
+(deftest tool-records-are-evidence-and-assistant-messages-are-source
+  (let [question {:id :first :kind :user :seq 1 :speaker :fixture :text "Look it up"}
+        source {:id :code :kind :assistant :seq 2 :speaker :lain :depends-on [:first]
+                :text "(journal:index 0)"}
+        call {:id :call :kind :tool-call :seq 3 :speaker :lain :depends-on [:code]
+              :text "[:journal:index [\"0\"]]"}
+        done {:id :done :kind :execution :seq 4 :message-id ":first" :depends-on [:call] :text "done"}
+        next-question (assoc question :id :next :seq 5 :text "Return the IDs")
+        messages (packet [question source call done next-question])]
+    (is (= [{:role "assistant" :content "(journal:index 0)"}]
+           (filter #(= "assistant" (:role %)) messages)))
+    (is (some #{{:role "user" :content "Journal record: Lain tool-call :call depends on [:code]\n[:journal:index [\"0\"]]"}}
+              messages))
+    (is (= (journal/provider-message next-question) (last messages)))))

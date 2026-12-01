@@ -185,13 +185,31 @@ def run(args):
             review += f"{flags}: delivered={accepted}, required={needed}\n"
         (folder / "review.txt").write_text(review)
         turn("improve", objective, time.monotonic() + 720, relay=True)
-        source = policy.read_text().strip()
+        for attempt in range(args.repair_attempts + 1):
+            source = policy.read_text().strip()
+            try:
+                active = truth_table(source)
+                error = None
+            except (ValueError, RuntimeError) as err:
+                active = root
+                error = str(err)
+            differences = [(flags, seen, wanted) for flags, seen, wanted in zip(FLAGS, active, target)
+                           if seen != wanted]
+            report.setdefault("auditAttempts", []).append({
+                "source": source, "correct": len(FLAGS) - len(differences), "error": error})
+            save()
+            if (not error and not differences) or attempt == args.repair_attempts:
+                break
+            feedback = (f"The compiler rejected the saved intake: {error}" if error else
+                        f"Replaying review.txt found {len(differences)} incorrect routing decisions.")
+            if differences and not error:
+                flags, seen, wanted = differences[0]
+                feedback += f" For flags {flags}, your saved policy delivered={seen}, required={wanted}."
+            turn(f"audit-{attempt + 1}", feedback + " Check the audit, revise your saved intake, and report the change.",
+                 time.monotonic() + 720)
         report["proposed"] = source
-        try:
-            active = truth_table(source)
-        except (ValueError, RuntimeError) as err:
-            report["policyError"] = str(err)
-            active = root
+        if error:
+            report["policyError"] = error
             source = starting_source
         report.update(rootTable=root, target=target, activeTable=active,
                       changed=active != root, policyCorrect=active == target,
@@ -231,4 +249,6 @@ if __name__ == "__main__":
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--prior-trial", type=Path,
                         help="Start a fresh feedback trial from a previous trial.json and its measured decisions")
+    parser.add_argument("--repair-attempts", type=int, choices=range(3), default=0,
+                        help="Allow up to two corrections using the public training audit before any held-out IDs exist")
     run(parser.parse_args())

@@ -1,6 +1,6 @@
 # Remaining issues and limits
 
-Lain inspected her loop and wrote the corrected policy in one submission. Both held-out inputs were exact, but the worker returned graph values. The trace cannot establish that inspection informed the edit. The trial adapter controls only incident intake, and one pair of runs leaves repeatability and spontaneous diagnosis open. [Intake trial](2026-12-01-intake-policy.md)
+The incident worker repaired routing and answered both briefings in a fresh trial after a public audit correction. The first tuning reply displayed a contradiction. The experiment leaves independent diagnosis, repeatability and transfer beyond the incident adapter open. [Incident trial](2026-12-01-intake-policy.md#follow-up-on-graph-valued-replies)
 
 The four prompt-speed blocks cover two tasks and two sessions with stochastic generation. The 4B router chose one effort level for every order in the related six-case trial. Broader workloads and repeated samples per case are needed to estimate routing quality and production latency. [Matrix](2026-11-27-reranker.md) [Scope](2026-11-27-active-prompt.md)
 

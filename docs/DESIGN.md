@@ -1,5 +1,7 @@
 # Current design
 
+In model requests, prior assistant messages carry submitted Lain source. Tool-call journal rows and premise annotations are supplied as labeled evidence. The editor displays the last admitted top-level `reply` from the turn, including when a later form installs a wire. A standalone file read or write feeds its receipt into the next model request. A contradictory application caused by grouping expressions gets up to two repair turns through the existing execution-feedback path. [Journal projection](../src/lain_harness/conversation_journal.clj) · [Editor prompt](../experiments/editor-chat/prompts/editor-system.txt)
+
 The editor child can subscribe a result to its own chronology and gate it with a TTMS premise. The incident experiment compiles a session-owned intake filter before delivering records to the same worker. [Context repair](2026-12-01-context-attention.md) · [Intake trial](2026-12-01-intake-policy.md)
 
 The isolated prompt-speed experiment can execute a model-selected archive read or numeric probe and a model-authored continuation in one dispatch. Both protocols resolve the same archive and execute expressions in the same restricted lexical frame. [Implementation](../experiments/dependency-context/active.clj)

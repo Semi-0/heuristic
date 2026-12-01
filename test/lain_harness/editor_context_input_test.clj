@@ -33,11 +33,14 @@
                                 (premise-input true :price-watch 1 listening)
                                 (context:input :price (switch (* qty 2) listening))
                                 (context:input :count qty) (context:input :file (file:read path))
-                                (context:input :late-file (file:read late-path)) (reply \"wired\")"
+                                (reply \"I will report changes.\") (context:input :late-file (file:read late-path))"
                                (= task "Pause price.")
                                "(premise-retract :price-watch 2 listening) (reply \"paused\")"
                                (= task "Resume price.")
                                "(premise-input true :price-watch 3 listening) (reply \"resumed\")"
+                               (= task "Read the sample.") "(file:read \"sample.txt\")"
+                               (= task "Quote the sample.") "(reply (file:read \"sample.txt\"))"
+                               (= task "Group mistake.") "((define grouped-fixture 5) (reply \"inner\"))"
                                :else "(reply \"received\")")}))
         admit #(host/extend-source! owner %)
         publish (fn [sym value]
@@ -98,6 +101,8 @@
           (finally
             (deliver release true)
             (doseq [item [other file dir]] (java.nio.file.Files/deleteIfExists item)))))
+      (is (= "I will report changes."
+             (:text (first (filter #(= :execution (:kind %)) (journal))))))
       (publish 'qty 7)
       (await! owner #(= 6 (completed)))
       (publish 'qty 7)
@@ -127,5 +132,27 @@
         (await! owner #(>= (completed) 15))
         (is (= [":price = 20" ":price = 22"]
                (filterv #(str/starts-with? % ":price") (subvec (events) previous))))
-        (is (= 15 (count @calls))))
+        (is (= 15 (count @calls)))
+        (let [dir (java.nio.file.Files/createTempDirectory "reply-step" (make-array java.nio.file.attribute.FileAttribute 0))
+              sample (.resolve dir "sample.txt")]
+          (try
+            (spit (.toFile sample) "sample output")
+            (with-redefs-fn {#'lain-harness.editor-workspace/directory (constantly dir)}
+              (fn []
+                (ask "raw-read" "Read the sample.")
+                (await! owner #(= 16 (completed)))
+                (is (= 17 (count @calls)))
+                (is (str/includes? (-> @calls last :messages last :content) "sample output"))
+                (is (= "received" (:text (last (journal)))))
+                (ask "quoted-read" "Quote the sample.")
+                (await! owner #(= 17 (completed)))
+                (is (= 18 (count @calls)))
+                (is (= "sample output" (:text (last (journal)))))
+                (ask "grouped" "Group mistake.")
+                (await! owner #(= 18 (completed)))
+                (is (= 20 (count @calls)))
+                (is (str/includes? (-> @calls last :messages last :content) "outer parentheses"))
+                (is (= "received" (:text (last (journal)))))))
+            (finally
+              (doseq [item [sample dir]] (java.nio.file.Files/deleteIfExists item))))))
       (finally (host/close! owner)))))

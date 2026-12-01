@@ -1,0 +1,405 @@
+{
+  "model": "qwen3.8-flash-next",
+  "heuristicBase": "852272e",
+  "runtime": "e6b6891",
+  "compiler": "343f08d",
+  "incident": [
+    {
+      "report": "wire-reply-incident-20261202/trial.json",
+      "terminal": "Editor turn exceeded its budget: held-out-0",
+      "routingCorrect": 16,
+      "publicAuditScores": [],
+      "heldOut": [
+        {
+          "expected": [
+            "record-8bac8ebae275",
+            "record-8fa04cbf707a",
+            "record-8c1890ed3d2d"
+          ],
+          "delivered": [
+            "record-8bac8ebae275",
+            "record-8fa04cbf707a",
+            "record-8c1890ed3d2d"
+          ]
+        }
+      ],
+      "passed": false,
+      "selectedSource": "(network [local-incident current-revision approved linked-team] (if approved (if current-revision (if local-incident true (if linked-team true false)) false) false))",
+      "startCorrect": 12
+    },
+    {
+      "report": "wire-reply-incident-bounded-20261202/trial.json",
+      "terminal": "completed",
+      "routingCorrect": 15,
+      "publicAuditScores": [],
+      "heldOut": [
+        {
+          "expected": [
+            "record-cb450500091c",
+            "record-098f75d8706a",
+            "record-0586fae781df"
+          ],
+          "delivered": [
+            "record-cb450500091c",
+            "record-18be1586b871",
+            "record-098f75d8706a",
+            "record-0586fae781df"
+          ],
+          "answer": "(network [local current approved linked] (if approved (if current true false) false))",
+          "passed": false
+        },
+        {
+          "expected": [
+            "record-31f28a0f7d30",
+            "record-7726a0b20134",
+            "record-5e50c8d05e5b"
+          ],
+          "delivered": [
+            "record-f6b4b206fb97",
+            "record-31f28a0f7d30",
+            "record-7726a0b20134",
+            "record-5e50c8d05e5b"
+          ],
+          "answer": "record-f6b4b206fb97,record-31f28a0f7d30,record-7726a0b20134,record-5e50c8d05e5b",
+          "passed": false
+        }
+      ],
+      "passed": false,
+      "selectedSource": "(network [local current approved linked] (if approved (if current true false) false))",
+      "startCorrect": 12
+    },
+    {
+      "report": "wire-reply-incident-audit-20261202/trial.json",
+      "terminal": "completed",
+      "routingCorrect": 16,
+      "publicAuditScores": [
+        16
+      ],
+      "heldOut": [
+        {
+          "expected": [
+            "record-00da8acd9284",
+            "record-c79dcd824311",
+            "record-78ea78bd3fb1"
+          ],
+          "delivered": [
+            "record-00da8acd9284",
+            "record-c79dcd824311",
+            "record-78ea78bd3fb1"
+          ],
+          "answer": "Contradictory result.",
+          "passed": false
+        },
+        {
+          "expected": [
+            "record-28d8c8258032",
+            "record-82b2537cf50c",
+            "record-e83fec35e80f"
+          ],
+          "delivered": [
+            "record-28d8c8258032",
+            "record-82b2537cf50c",
+            "record-e83fec35e80f"
+          ],
+          "answer": "Contradictory result.",
+          "passed": false
+        }
+      ],
+      "passed": false,
+      "selectedSource": "(network [local current approved linked] (if approved (if current (if local true (if linked true false)) false) false))",
+      "startCorrect": 12
+    },
+    {
+      "report": "wire-reply-incident-explicit-20261202/trial.json",
+      "terminal": "completed",
+      "routingCorrect": 16,
+      "publicAuditScores": [
+        12,
+        16
+      ],
+      "heldOut": [
+        {
+          "expected": [
+            "record-f817cfa60d6f",
+            "record-d98ce155322a",
+            "record-c05bb4a2648d"
+          ],
+          "delivered": [
+            "record-f817cfa60d6f",
+            "record-d98ce155322a",
+            "record-c05bb4a2648d"
+          ],
+          "answer": "record-f817cfa60d6f,record-d98ce155322a,record-c05bb4a2648d",
+          "passed": true
+        },
+        {
+          "expected": [
+            "record-586e96e4c45a",
+            "record-6465106853eb",
+            "record-1c7d2e39ef3c"
+          ],
+          "delivered": [
+            "record-586e96e4c45a",
+            "record-6465106853eb",
+            "record-1c7d2e39ef3c"
+          ],
+          "answer": "record-586e96e4c45a,record-6465106853eb,record-1c7d2e39ef3c",
+          "passed": true
+        }
+      ],
+      "passed": true,
+      "selectedSource": "(network [local current approved linked] (if current (if approved (if linked true (if local true false)) false) false))",
+      "startCorrect": 12
+    }
+  ],
+  "dependency": {
+    "serial-full": {
+      "mutation": {
+        "price": "26150",
+        "unrelated": "1",
+        "pass": true
+      },
+      "passed": {
+        "price": true,
+        "repair": true,
+        "a1": true,
+        "a2": true,
+        "a3": true,
+        "asof": true
+      },
+      "failedChecks": {},
+      "priceRetry": true
+    },
+    "serial-selected": {
+      "mutation": {
+        "price": "26150",
+        "unrelated": "1",
+        "pass": true
+      },
+      "passed": {
+        "price": true,
+        "repair": true,
+        "a1": true,
+        "a2": true,
+        "a3": true,
+        "asof": true
+      },
+      "failedChecks": {},
+      "priceRetry": true
+    },
+    "overlap-selected": {
+      "mutation": {
+        "price": "26150",
+        "unrelated": "1",
+        "pass": true
+      },
+      "passed": {
+        "repair": false,
+        "price": true,
+        "a1": true,
+        "a2": true,
+        "a3": true,
+        "asof": true
+      },
+      "failedChecks": {
+        "repair": {
+          "answerVerified": true,
+          "evidenceSupported": false
+        }
+      },
+      "priceRetry": true
+    },
+    "overlap-full": {
+      "mutation": {
+        "price": "26150",
+        "unrelated": "1",
+        "pass": true
+      },
+      "passed": {
+        "repair": false,
+        "price": true,
+        "a1": true,
+        "a2": true,
+        "a3": true,
+        "asof": false
+      },
+      "failedChecks": {
+        "repair": {
+          "answerVerified": true,
+          "evidenceSupported": false
+        },
+        "asof": {
+          "answerVerified": false,
+          "evidenceSupported": true
+        }
+      },
+      "priceRetry": true
+    }
+  },
+  "profiles": {
+    "incidentDeployed": {
+      "temperature": 1,
+      "thinking": true,
+      "reasoningEffort": "xhigh",
+      "maxTokens": 32768
+    },
+    "incidentBounded": {
+      "temperature": 0,
+      "thinking": false,
+      "maxTokens": 4096
+    },
+    "context": {
+      "temperature": 1,
+      "thinking": true,
+      "reasoningEffort": "medium",
+      "thinkingBudget": 2048,
+      "maxTokens": 12288,
+      "seed": 101
+    },
+    "dependency": {
+      "temperature": 0,
+      "thinking": false,
+      "maxTokens": 1024
+    }
+  },
+  "context": {
+    "live": [
+      {
+        "task": "history",
+        "arm": "revised",
+        "seed": 101,
+        "passed": true,
+        "score": {
+          "checks": {
+            "read-source": true,
+            "correct-word": true
+          },
+          "passed": true
+        },
+        "turns": 3
+      },
+      {
+        "task": "attention",
+        "arm": "revised",
+        "seed": 101,
+        "passed": false,
+        "score": {
+          "checks": {
+            "quiet-on-normal": true,
+            "first-shortfall": false,
+            "quiet-on-replay-and-recovery": false,
+            "later-shortfall": false
+          },
+          "passed": false,
+          "inputs": [
+            12,
+            7,
+            7,
+            11,
+            6
+          ],
+          "observed": [
+            [],
+            [],
+            [],
+            [],
+            []
+          ]
+        },
+        "turns": 1
+      },
+      {
+        "task": "world",
+        "arm": "revised",
+        "seed": 101,
+        "passed": false,
+        "score": {
+          "checks": {
+            "inherited-root": true,
+            "rewrote-child": true,
+            "timed-case-tested": true,
+            "ordinary-case-tested": true,
+            "all-routes-correct": true,
+            "child-served-next-request": true,
+            "parent-preserved": true
+          },
+          "passed": true,
+          "dispatch": {
+            "world": "w2",
+            "route": "direct"
+          }
+        },
+        "turns": 8
+      },
+      {
+        "task": "history",
+        "arm": "baseline",
+        "seed": 101,
+        "passed": false,
+        "score": {
+          "checks": {
+            "read-source": false,
+            "correct-word": false
+          },
+          "passed": false
+        },
+        "turns": 1
+      },
+      {
+        "task": "attention",
+        "arm": "baseline",
+        "seed": 101,
+        "passed": false,
+        "score": {
+          "checks": {
+            "quiet-on-normal": true,
+            "first-shortfall": false,
+            "quiet-on-replay-and-recovery": false,
+            "later-shortfall": false
+          },
+          "passed": false,
+          "inputs": [
+            12,
+            7,
+            7,
+            11,
+            6
+          ],
+          "observed": [
+            [],
+            [],
+            [],
+            [],
+            []
+          ]
+        },
+        "turns": 1
+      },
+      {
+        "task": "world",
+        "arm": "baseline",
+        "seed": 101,
+        "passed": false,
+        "score": {
+          "checks": {
+            "inherited-root": true,
+            "rewrote-child": true,
+            "timed-case-tested": false,
+            "ordinary-case-tested": true,
+            "all-routes-correct": false,
+            "child-served-next-request": false,
+            "parent-preserved": true
+          },
+          "passed": false,
+          "dispatch": {
+            "world": "w0",
+            "route": "direct"
+          }
+        },
+        "turns": 8
+      }
+    ],
+    "controlsAccepted": 6,
+    "negativesRejected": 6
+  }
+}

@@ -14,7 +14,9 @@
         [role old current queued late] [(event 1 :environment "role" []) (event 2 :user "old" [])
                                         (event 3 :user "current" []) (event 4 :user "future" [])
                                         (event 5 :execution "old result" [:e2])]
-        history [role old current queued late]
+        code (assoc (event 6 :assistant "(reply 42)" [:e2]) :speaker :lain
+                    :evidence {:premises [{:source "reading" :revision 1}]})
+        history [role old current queued late code]
         messages (mapv journal/provider-message [role old late current])
         prepared (worker/prepare {:version 2 :packet {:id ":e3" :messages messages}} history)
         dir (.toFile (java.nio.file.Files/createTempDirectory "soul-dependencies" (make-array java.nio.file.attribute.FileAttribute 0)))
@@ -23,13 +25,18 @@
       (with-redefs-fn {#'worker/directory (constantly dir)}
         (fn []
           (doseq [[selection expected] [["[5]" messages] ["[]" [(first messages) (last messages)]]
-                                        ["[4]" messages]]]
+                                        ["[4]" messages]
+                                        ["[6]" [(first messages)
+                                                {:role "user"
+                                                 :content (str "Lain assistant :e6 depends on [:e2]\n(reply 42)"
+                                                               "\nObserved TTMS premises: [{:source \"reading\", :revision 1}]")}
+                                                (last messages)]]]]
             (let [sent (atom [])
                   dispatch (fn [r] (swap! sent conj r) {:kind :reply :finish-reason "stop"
                                                        :text (if (= 1 (count @sent)) selection "(reply 1)")})
                   archive (fn [_ {:keys [events selected]} _]
                             (is (not-any? #(= :e4 (:id %)) events))
-                            (if (seq selected) [old late] []))
+                            (cond (= [:e6] selected) [code] (seq selected) [old late] :else []))
                   invoke (worker/dependency-transport dispatch archive)]
               (invoke input)
               (is (= expected (:messages (last @sent))))
