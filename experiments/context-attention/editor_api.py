@@ -22,3 +22,10 @@ def api(op, **fields):
 
 def identity(status):
     return {key: status[key] for key in ("sessionId", "generation", "runId")}
+
+
+def with_textbox(source):
+    form = "(interact (textbox chat-io))"
+    if form in {line.strip() for line in source.splitlines()}:
+        return source
+    return source + "\n" + form

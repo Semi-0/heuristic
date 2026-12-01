@@ -4,7 +4,7 @@ import re
 import argparse
 import time
 from pathlib import Path
-from editor_api import api
+from editor_api import api, with_textbox
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--template", required=True)
@@ -27,8 +27,8 @@ start = source.index('(define context')
 end = source.index('\n\n', start)
 original_context = source[start:end].replace('(define context', '(define ordinary-context', 1)
 entry = (source[:start] + original_context + '\n(define context (text:format "%s\\n%s" ordinary-context '
-         + json.dumps(manifest) + '))' + source[end:] + '\n(interact (textbox chat-io))')
-sid = api('open-session', source=entry)['sessionId']
+         + json.dumps(manifest) + '))' + source[end:])
+sid = api('open-session', source=with_textbox(entry))['sessionId']
 def status(): return api('session-status', sessionId=sid)
 def owner(): return {k:status_row[k] for k in ('sessionId','runId','generation')}
 status_row = status()

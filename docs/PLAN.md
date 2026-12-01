@@ -1,6 +1,6 @@
 # Plan and acceptance gates
 
-Score live loop inspection, actual changes to request context, exact evidence on held-out incidents, and final worker answers independently. [Context repair](2026-12-01-context-attention.md) · [Intake trial](2026-12-01-intake-policy.md)
+The incident filter now passes all sixteen routing cases after feedback. The next open test is whether the worker can detect a graph-valued reply, follow its receipt and deliver the requested text without an operator pointing out the failure. [Intake trial](2026-12-01-intake-policy.md)
 
 The prompt-speed comparison measured all four conditions. A broader task mix is needed before selecting a production routing policy. [Experiment](2026-11-27-active-prompt.md)
 

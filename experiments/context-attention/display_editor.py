@@ -4,7 +4,7 @@ import json
 import secrets
 import time
 from pathlib import Path
-from editor_api import api
+from editor_api import api, with_textbox
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--template", required=True)
@@ -15,7 +15,7 @@ args = parser.parse_args()
 out = args.out
 out.mkdir(parents=True, exist_ok=False)
 src=api('session-status',sessionId=args.template)['source']
-sid=api('open-session',source=src+'\n(interact (textbox chat-io))')['sessionId']
+sid=api('open-session',source=with_textbox(src))['sessionId']
 s=api('session-status',sessionId=sid);o={k:s[k] for k in ('sessionId','runId','generation')}
 r={**o,'stages':[]};f=out/'result.json'
 def save():

@@ -1,6 +1,6 @@
 # Current status and evidence
 
-The symptom-only alert repair transferred to a new source in one live editor run with journal feedback. A separate experiment tests whether Lain can change the evidence that reaches her next two briefings. [Context repair](2026-12-01-context-attention.md) · [Intake trial](2026-12-01-intake-policy.md)
+In a live editor trial, Lain changed the policy filtering her next incident briefing. Routing improved from 9/16 cases to 12/16 on her first edit and to 16/16 after feedback. She called the runtime inspection operator in the feedback trial. Both held-out inputs were exact, and both displayed replies were graph values. [Intake trial](2026-12-01-intake-policy.md) · [Earlier context repair](2026-12-01-context-attention.md)
 
 The question-rooted context prototype has run serial and interleaved real-model trials against a full-history control. The report records compiler and TTMS outcomes, question latency, and recognition plus answer costs. [Experiment and results](2026-11-26-dependency-context.md)
 

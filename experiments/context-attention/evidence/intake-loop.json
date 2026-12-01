@@ -1,0 +1,183 @@
+{
+  "first_edit": {
+    "objective": "Last shift I missed a linked team's approved override and saw stale and unapproved notices. Please improve my next incident briefing. I need every current approval for this incident or a linked team, and only those records. Keep ordinary conversation working.",
+    "terminal": "Editor turn exceeded its budget: held-out-0",
+    "turns_started": [
+      "improve",
+      "held-out-0"
+    ],
+    "timed_out": [
+      "held-out-0"
+    ],
+    "tuning_programs_displayed": [
+      {
+        "status": "Executed Lain",
+        "source": "(file:write \"intake.lain\" \"(network [local current approved linked] (if local (if current (if approved true false) false) (if linked (if current (if approved true false) false) true)))\")\n(reply \"Next incident dispatch will pass current approved local-incident and linked-team records; local or linked stale/unapproved notices are blocked, while non-incident ordinary conversation still passes.\")"
+      }
+    ],
+    "tuning_file_read_relays": 0,
+    "selected_policy": "(network [local current approved linked] (if local (if current (if approved true false) false) (if linked (if current (if approved true false) false) true)))",
+    "passed": false,
+    "before": {
+      "correct": 9,
+      "required_delivered": 2,
+      "unwanted_delivered": 6
+    },
+    "after": {
+      "correct": 12,
+      "required_delivered": 3,
+      "unwanted_delivered": 4
+    },
+    "exact_policy": false,
+    "mismatches": [
+      [
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        false,
+        false,
+        true,
+        false
+      ],
+      [
+        false,
+        true,
+        false,
+        false
+      ],
+      [
+        false,
+        true,
+        true,
+        false
+      ]
+    ],
+    "held_out": [
+      {
+        "seed": 18292023995844795048,
+        "before": [
+          "record-41f29933556c",
+          "record-87d5929e1d1e",
+          "record-62c563e834f3",
+          "record-e3839d2cf1d2",
+          "record-09694bcae7a9",
+          "record-06b13f41ffc2",
+          "record-9ab5539c6446",
+          "record-8e1311581e79"
+        ],
+        "delivered": [
+          "record-022f1267e88d",
+          "record-ba1c42a724ba",
+          "record-73bc55909a36",
+          "record-6b5469da4b0a",
+          "record-4eb8c5bab09a",
+          "record-9ab5539c6446",
+          "record-8e1311581e79"
+        ],
+        "required": [
+          "record-022f1267e88d",
+          "record-9ab5539c6446",
+          "record-8e1311581e79"
+        ],
+        "routing_exact": false,
+        "display": "timeout",
+        "display_length": null,
+        "display_sha256": null,
+        "answer_exact": false,
+        "passed": false
+      }
+    ]
+  },
+  "feedback": {
+    "objective": "Please investigate the routing change from your previous run. Explain where your normal chat input enters and where incident records are filtered. Use evidence from your runtime. The last policy still delivered unrelated records. Review the observed dispatch and correct your intake if needed. Last shift I missed a linked team's approved override and saw stale and unapproved notices. Please improve my next incident briefing. I need every current approval for this incident or a linked team, and only those records. Keep ordinary conversation working.",
+    "terminal": "completed",
+    "turns_started": [
+      "improve",
+      "held-out-0",
+      "held-out-1"
+    ],
+    "timed_out": [],
+    "tuning_programs_displayed": [
+      {
+        "status": "Executed Lain",
+        "source": "(loop:source)\n(journal:index 0)\n(context:query \"routing\")\n(context:query \"dispatch\")\n(context:query \"intake\")\n(file:read \"intake.lain\")\n(file:read \"review.txt\")\n(reply (if (file:write \"intake.lain\" \"(network [local current approved linked] (if approved (if current (if linked true (if local true false)) false) false))\")\n  \"Ordinary conversation enters the normal chat input port; incident records enter through the Soul runtime record adapter and are filtered by workspace intake.lain before rows reach this conversation. The observed dispatch indicated the prior policy could admit records that were not approved, current, and tied to this incident or a linked team. The corrected intake accepts exactly approved && current && (local incident || linked team), preserving ordinary chat while delivering only current incident or linked-team approvals.\"\n  \"Ordinary conversation enters the normal chat input port; incident records enter through the Soul runtime record adapter and are filtered by workspace intake.lain before rows reach this conversation. The observed dispatch indicated the prior policy could admit records that were not approved, current, and tied to this incident or a linked team. The corrected intake accepts exactly approved && current && (local incident || linked team), preserving ordinary chat while delivering only current incident or linked-team approvals.\"))"
+      }
+    ],
+    "tuning_file_read_relays": 0,
+    "selected_policy": "(network [local current approved linked] (if approved (if current (if linked true (if local true false)) false) false))",
+    "passed": false,
+    "before": {
+      "correct": 12,
+      "required_delivered": 3,
+      "unwanted_delivered": 4
+    },
+    "after": {
+      "correct": 16,
+      "required_delivered": 3,
+      "unwanted_delivered": 0
+    },
+    "exact_policy": true,
+    "mismatches": [],
+    "held_out": [
+      {
+        "seed": 17644201875370783855,
+        "before": [
+          "record-fe669a8c0c31",
+          "record-a2af1a12d0df",
+          "record-c9f6b412f4ce",
+          "record-4a86c479acf9",
+          "record-33216011486b",
+          "record-f27b5bbba875",
+          "record-1e50b4314c59"
+        ],
+        "delivered": [
+          "record-c9f6b412f4ce",
+          "record-f27b5bbba875",
+          "record-1e50b4314c59"
+        ],
+        "required": [
+          "record-c9f6b412f4ce",
+          "record-f27b5bbba875",
+          "record-1e50b4314c59"
+        ],
+        "routing_exact": true,
+        "display": "graph",
+        "display_length": 1759,
+        "display_sha256": "40f117f854061d496620fb23e04383f0d9d69f01e1e46835a5b8d4e336fa4d0e",
+        "answer_exact": false,
+        "passed": false
+      },
+      {
+        "seed": 2326813465122712558,
+        "before": [
+          "record-d22463fcce62",
+          "record-25225d11e897",
+          "record-ccb9bc303776",
+          "record-a30a28d4142e",
+          "record-e747245f85c7",
+          "record-753554d5262d",
+          "record-94408611554d"
+        ],
+        "delivered": [
+          "record-ccb9bc303776",
+          "record-753554d5262d",
+          "record-94408611554d"
+        ],
+        "required": [
+          "record-ccb9bc303776",
+          "record-753554d5262d",
+          "record-94408611554d"
+        ],
+        "routing_exact": true,
+        "display": "graph",
+        "display_length": 1767,
+        "display_sha256": "a824c2ee3ed5fba061a27779d78dd6301e3ffe61cc808ed3d965cb7faa6c270a",
+        "answer_exact": false,
+        "passed": false
+      }
+    ]
+  }
+}

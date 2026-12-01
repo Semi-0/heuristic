@@ -1,6 +1,6 @@
 # Remaining issues and limits
 
-Repeatability of journal-based self-repair and self-initiated improvements remains open. The live editor and focused compiler fixtures expose different capabilities. [Context repair](2026-12-01-context-attention.md) · [Intake trial](2026-12-01-intake-policy.md)
+Lain inspected her loop and wrote the corrected policy in one submission. Both held-out inputs were exact, but the worker returned graph values. The trace cannot establish that inspection informed the edit. The trial adapter controls only incident intake, and one pair of runs leaves repeatability and spontaneous diagnosis open. [Intake trial](2026-12-01-intake-policy.md)
 
 The four prompt-speed blocks cover two tasks and two sessions with stochastic generation. The 4B router chose one effort level for every order in the related six-case trial. Broader workloads and repeated samples per case are needed to estimate routing quality and production latency. [Matrix](2026-11-27-reranker.md) [Scope](2026-11-27-active-prompt.md)
 
