@@ -122,12 +122,13 @@
                                   message-id (request-id origin pages)
                                   page (if-let [query (get-in turn [:document-page :journal-query])]
                                          (journal-page acc origin query) (:document-page turn))
-                                  cli (filterv #(= :cli (:op %)) (:tools turn))
-                                  repair? (and (or (= :rejected (:status turn)) (:reply-diagnostic turn))
-                                               (< (count (take-while #(= :execution-feedback (:kind %)) (reverse pages))) 2))
-                                  update-kind (cond repair? :execution-feedback page :document-page (seq cli) :cli-update)
-                                  continue? (or repair? (= :cli-update update-kind)
-                                                (and page (< (count (filter #(= :document-page (:kind %)) pages)) 12)))
+                                  tools (mapv #(select-keys % [:op :args :result :id]) (:tools turn))
+                                  repair? (or (= :rejected (:status turn)) (:reply-diagnostic turn)
+                                              (:contradiction? turn))
+                                  progress? (and (contains? turn :replied?) (not (:replied? turn)))
+                                  update-kind (cond repair? :execution-feedback page :document-page
+                                                    (seq tools) :cli-update progress? :execution-feedback)
+                                  continue? (or repair? page (seq tools) progress?)
                                   evidence (journal/evidence network turns)
                                   reply-id (journal/event-id run :soul :assistant message-id)
                                   acc (accept acc run {:channel :soul :kind :assistant :speaker :lain
@@ -152,11 +153,13 @@
                               (accept acc run {:channel :soul :kind (if continue? update-kind :execution)
                                                :speaker (if continue? (if (= :cli-update update-kind) :cli :environment) :lain)
                                                :origin origin :turn-key message-id :message-id (if continue? message-id (str origin)) :status (:status turn)
-                                               :text (cond (and repair? (:reply-diagnostic turn)) (:reply-diagnostic turn)
-                                                           repair? (pr-str {:failed-source (:source turn) :diagnostic (:observation turn)})
-                                                           (and continue? page) (pr-str page)
-                                                           continue? (pr-str (mapv #(select-keys % [:id :args :result]) cli))
-                                                           :else (:observation turn)) :depends-on links :evidence evidence}))
+                                               :text (cond
+                                                       repair? (pr-str {:diagnostic (or (:reply-diagnostic turn) (:observation turn))
+                                                                        :admitted-forms (:forms turn) :failed-source (:source turn)
+                                                                        :completed-tools tools})
+                                                       page (pr-str (cond-> page (seq tools) (assoc :completed-tools tools)))
+                                                       (seq tools) (pr-str tools)
+                                                       :else (:observation turn)) :depends-on links :evidence evidence}))
                             acc)) incoming incoming)]
             (when (not= events updated)
               [(message out (collection/content (publication/next-source-datum out prior updated :active)))])))))}))

@@ -4,6 +4,7 @@
             [lain-harness.queue :as queue]
             [lain-harness.stream :as stream]
             [lain-harness.source-reader :as source-reader]
+            [lain-harness.source-parser :as parser]
             [lain-harness.admission :as admission]
             [lain-harness.connected-data :as connected-data]
             [lain-harness.runtime :as harness]
@@ -47,8 +48,27 @@
     (is (= :waiting (:status (stream/advance-form fragment false))))
     (is (= '(define a 1) (:form first-form)))
     (is (= :invalid (:status suffix)))
-    (is (= "Invalid Lain form" (:message suffix)))
+    (is (str/includes? (:message suffix) "Unexpected `]`. Expected `)`"))
     (is (= first-form (stream/advance-form (stream/receive fragment " 1)(define b ])") false)))))
+
+(deftest positioned-delimiter-errors
+  (let [diagnostic (fn [s] (:message (source-reader/read-next s true)))]
+    (is (= (str "Incomplete final Lain form at line 2, column 6. "
+                "Missing `)` for opened `(` at line 1, column 1. Add `)` at the end of the form.\n"
+                "  [x]\n     ^")
+           (diagnostic "(f\r\n  [x]")))
+    (is (str/includes? (diagnostic "(f\n  [x)") "line 2, column 5. Unexpected `)`. Expected `]`"))
+    (is (str/includes? (diagnostic "(f {:x 1") "Missing `}` for opened `{` at line 1, column 4"))
+    (is (str/includes? (diagnostic "(f \"[\\\")\" \\] ; ])\n") "Missing `)` for opened `(` at line 1, column 1"))
+    (is (str/includes? (diagnostic "(:: [x]") "Missing `)`"))
+    (is (= :waiting (:status (source-reader/read-next "(f [x" false))))
+    (is (= :form (:status (source-reader/read-next "(f [x])" true))))
+    (is (str/includes? (diagnostic "(f \"[") "EOF"))
+    (is (str/includes? (diagnostic "(f 1bad [") "1bad"))
+    (let [s "(f)\r\n\t )" end (:end (parser/read-next s true))]
+      (is (thrown-with-msg? clojure.lang.ExceptionInfo
+                            #"line 2, column 3\. Unexpected `\)` with no matching opener"
+                            (parser/read-next-at s end true))))))
 
 (defn fixture []
   (let [owner (host/open! (session/create-session))
@@ -120,7 +140,7 @@
                                           :files {"lib/ports.lain" (slurp (str root "/lib/ports.lain"))
                                                   "receipts.lain" "(load-lain \"lib/ports.lain\")
                                                     (define premise-reference (source:new :test))
-                                                    (define receipt-first) (define receipt-second) (define receipt-third)"}}))
+                                                    (define receipt-first (let-cell [port] port)) (define receipt-second (let-cell [port] port)) (define receipt-third (let-cell [port] port))"}}))
         premise (data/payload (session/binding-value initial 'premise-reference))
         declaration (fn [id text]
                       {:id id :target child :support-cell premise :files {(str id ".lain") text}})
@@ -148,7 +168,7 @@
         (let [initial (host/current-session owner)
               source (str "(define admission-child (lexical-child (empty-env)))\n"
                           "(define admission-plan (incremental-compile-form :generated \"(define admitted-result 42)\" admission-child nil))\n"
-                          "(define declaration (data:get :declaration admission-plan))\n(define admission-receipt)")
+                          "(define declaration (data:get :declaration admission-plan))\n(define admission-receipt (let-cell [port] port))")
               prepared (session/extend-session initial
                                                (session/session-extension {:id :plan :files {"plan.lain" source}}))
               declaration (connected/payload (data/payload (session/binding-value prepared 'declaration)))
@@ -187,7 +207,7 @@
                                                        "(load-lain \"lib/observation-example.lain\")
                                   (define observed-child (lexical-child (empty-env)))
                                   (define notes (observe-review-notes observed-child))
-                                  (define facts (lexical:bindings observed-child))\n(define observation-receipt)\n(define observation-support (source:new :observation))"}}))
+                                  (define facts (lexical:bindings observed-child))\n(define observation-receipt (let-cell [port] port))\n(define observation-support (source:new :observation))"}}))
             e (data/payload (session/binding-value prepared 'observed-child))
             support (data/payload (session/binding-value prepared 'observation-support))
             declaration {:id :observed-addition :target (:id e) :frames (:frames e)
@@ -294,7 +314,7 @@
          (define logic-empty-and (and))
          (define logic-empty-or (or))
          (define logic-not (not false))
-         (define logic-pending)
+         (define logic-pending (let-cell [port] port))
          (define logic-decided (and false logic-pending))
          (define cond-selected (cond [true 7 else logic-pending]))
          (define string-capacity (data:get :status (queue:offer (queue:empty \"bad\") (data:record :id :a :payload 7))))

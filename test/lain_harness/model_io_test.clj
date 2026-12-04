@@ -121,6 +121,7 @@
       (await! owner #(= :error (:kind (observed owner 'output))))
       (is (= 503 (:http-status (observed owner 'output))))
       (is (= "Model request failed" (:error (observed owner 'output))))
+      (is (= "ExceptionInfo" (:diagnostic (observed owner 'output))))
       (publish! owner 'input 2 "recovered")
       (await! owner #(= "recovered" (:text (observed owner 'output))))
       (is (= "" (observed owner 'thinking)))

@@ -32,9 +32,9 @@
         (with-open [reader (io/reader stream :encoding "UTF-8")]
           (loop [usage nil finish nil]
             (when (cancelled?) (throw (InterruptedException. "Request cancelled")))
-            (when (>= (System/nanoTime) deadline) (throw (ex-info "Model stream timed out" {})))
+            (when (>= (System/nanoTime) deadline) (throw (ex-info "Model stream timed out" {:model-diagnostic "Model stream timed out"})))
             (let [line (.readLine reader)]
-              (when (nil? line) (throw (ex-info "Incomplete model stream" {})))
+              (when (nil? line) (throw (ex-info "Incomplete model stream" {:model-diagnostic "Incomplete model stream"})))
               (if-not (str/starts-with? line "data:")
                 (recur usage finish)
                 (let [payload (str/trim (subs line 5))]
@@ -42,7 +42,7 @@
                     (if finish
                       {:kind :reply :text (str answer) :thinking (str thinking) :http-status 200
                        :usage usage :finish-reason finish :truncated? (= finish "length")}
-                      (throw (ex-info "Missing stream finish reason" {})))
+                      (throw (ex-info "Missing stream finish reason" {:model-diagnostic "Missing stream finish reason"})))
                     (let [event (json/read-json payload)
                           choice (first (:choices event))
                           delta (:delta choice)
@@ -51,7 +51,7 @@
                       (when (or (:error event) (not (sequential? (:choices event)))
                                 (and content (not (string? content)))
                                 (and reasoning (not (string? reasoning))))
-                        (throw (ex-info "Malformed model stream" {})))
+                        (throw (ex-info "Malformed model stream" {:model-diagnostic "Malformed model stream"})))
                       (when (seq reasoning)
                         (.append thinking ^String reasoning)
                         (when on-thinking (on-thinking reasoning)))
@@ -111,7 +111,7 @@
             thinking (or (:reasoning_content message) (:reasoning message) "")]
         (when (or (:error body) (nil? choice)
                   (not (or (nil? text) (string? text))) (not (string? thinking)))
-          (throw (ex-info "Malformed model response" {})))
+          (throw (ex-info "Malformed model response" {:model-diagnostic "Malformed model response"})))
         {:kind :reply :text (or text "") :thinking thinking
          :http-status (.statusCode response) :usage (:usage body)
          :finish-reason (or (:finish_reason choice) "unknown")

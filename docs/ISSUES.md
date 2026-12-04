@@ -1,5 +1,7 @@
 # Remaining issues and limits
 
+The saved Flash responses that failed before execution both contained valid JSON Unicode escapes. The corrected decoder reads both. The pinned evaluator also reversed the implementation in both Heuristic submissions before grading. [Requests recovery rerun](2026-12-04-requests-recovery.md)
+
 Both retained notes left the alert task failing on every fresh floor. A direct compiler-assisted repair succeeded at floor 13. These runs used host-supplied feedback and do not estimate how reliably the worker detects its own wiring errors. [Measured scope](2026-12-01-context-attention.md#learning-from-the-failed-tasks)
 
 The incident worker repaired routing and answered both briefings in a fresh trial after a public audit correction. The first tuning reply displayed a contradiction. The experiment leaves independent diagnosis, repeatability and transfer beyond the incident adapter open. [Incident trial](2026-12-01-intake-policy.md#follow-up-on-graph-valued-replies)

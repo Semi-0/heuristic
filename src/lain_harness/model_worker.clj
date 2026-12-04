@@ -69,7 +69,9 @@
                               (catch InterruptedException error (throw error))
                               (catch Exception error
                                 (cond-> {:kind :error :text "" :thinking ""
-                                         :error "Model request failed"}
+                                         :error "Model request failed"
+                                         :diagnostic (or (:model-diagnostic (ex-data error))
+                                                         (.getSimpleName (class error)))}
                                   (:status (ex-data error))
                                   (assoc :http-status (:status (ex-data error))))))
                       result (cond-> (assoc reply :response-sequence (inc revision)) (:id request) (assoc :request-id (:id request)))

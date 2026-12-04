@@ -1,5 +1,7 @@
 # Current status and evidence
 
+Flash + Heuristic finished the Requests 2.27.1 recovery run in 64m 20s over 13 calls. The verified upstream submission received one unresolved grade after the grader reversed its source edits (0/2 target tests, 185/185 preservation tests). Both intact submissions passed all 187 scored tests in separate diagnostics. [Requests recovery rerun](2026-12-04-requests-recovery.md)
+
 After seeing a failed stock program, labeled runtime events and a compiler diagnostic, Lain submitted a working wire and a text reply. Both unseen input sequences passed at floor 13. Retained notes alone produced 4/4 correct world runs and 0/4 stock runs. [Results and controls](2026-12-01-context-attention.md#learning-from-the-failed-tasks)
 
 Lain repaired a saved 12/16 policy after one public routing-audit correction, passed all sixteen cases and displayed both fresh three-ID briefings exactly. On seed 101 the context/attention benchmark scored 1/3 for the revised prompt and 0/3 for baseline. Both serial dependency arms scored 6/6. Under overlap, selected evidence scored 5/6 and full history scored 4/6. [Incident benchmark](2026-12-01-intake-policy.md#follow-up-on-graph-valued-replies)

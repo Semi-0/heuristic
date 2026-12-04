@@ -39,7 +39,9 @@
                    (result-text network (:source-result-reference display-form))
                    "No executable forms were returned.")
                  (str "Execution failed after " (count forms) " admitted form(s). "
-                      (or (get-in receipt [:details :message]) (:error response)
+                      (or (get-in receipt [:details :message]) (when-let [error (:error response)]
+                            (str error (when-let [status (:http-status response)] (str " (HTTP " status ")"))
+                                 (when-let [detail (:diagnostic response)] (str ". " detail))))
                           (:message (peek (:receipts receipt))) (:message receipt)
                           (pr-str (:error (peek (:receipts receipt)))))))
         final-value (when-let [cell (and admitted? (:source-result-reference display-form))]
@@ -55,6 +57,7 @@
         source-label (if (= :rejected (:status receipt)) "Submitted Lain" "Executed Lain")]
     {:text (if (str/blank? submitted) result (str result "\n\n" source-label "\n" submitted))
      :dependencies (:dependencies response) :source submitted
+     :replied? (boolean reply-form) :contradiction? (value/contradiction? final-value)
      :reply-diagnostic (when grouped?
         "The outer parentheses attempted to call the first expression. Previous effects have run. Send the answer to the current request as one top-level (reply VALUE).")
      :thinking (:thinking response) :document-page page :observation result :status (:status receipt) :forms (count forms) :tools (:tools receipt)}))

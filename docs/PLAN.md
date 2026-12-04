@@ -1,5 +1,7 @@
 # Plan and acceptance gates
 
+The Requests 2.27.1 recovery rerun and intact-patch comparison are complete. [Requests recovery rerun](2026-12-04-requests-recovery.md)
+
 The stock repair gate passed on two new input sequences at the same floor after diagnostic feedback. Whether the worker can initiate its own replay and carry the repair to a changed threshold remains open. [Stock experiment](2026-12-01-context-attention.md#repairing-the-actual-stock-program)
 
 The incident gate now has one end-to-end pass. A reliability estimate needs predeclared repetitions with the same model settings, fresh IDs and the same exact-answer checks. [Incident gate](2026-12-01-intake-policy.md#follow-up-on-graph-valued-replies)
