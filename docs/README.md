@@ -1,5 +1,7 @@
 # Heuristic documentation
 
+[Browse the 100-study experiment archive](https://semi-0.github.io/heuristic/) · [Autolith source review](autolith-comparison.md)
+
 [Live incident intake self-improvement trial](2026-12-01-intake-policy.md)
 
 ## Current maintained pages

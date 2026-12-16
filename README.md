@@ -1,5 +1,7 @@
 # Heuristic — a Lain agent harness
 
+[Browse the 100-study experiment archive](https://semi-0.github.io/heuristic/) · [Autolith source review](docs/autolith-comparison.md)
+
 Heuristic explores executable agent memory: a model builds Lain networks that later tasks can inspect, reuse, compose and reconstruct from saved source.
 
 **Latest experiment, November 21.** A Flash planner commissioned two implementation workers through Lain. The live network reused their pricing functions to check new invoices. The planner covered one of the two advertised discount rules. See the [experiment and memory design](docs/2026-11-21-planner-delegation.md) for the controlled and real results.
