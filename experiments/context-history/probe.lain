@@ -1,0 +1,55 @@
+(load-lain "lib/planner.lain")
+(load-lain "lib/behavior-core.lain")
+
+;; One subscription, two revisions of the same synthetic gauge.
+(define task (let-cell [port] port))
+(define subscribe (let-cell [port] port))
+(define gauge (let-cell [port] port))
+(define reading-at (network [revision]
+  (data:get :value (cell:first (switch gauge (data:equal? (data:get :revision gauge) revision))))))
+(define first-reading (reading-at 1))
+(define revised-reading (reading-at 2))
+(define role "You have a Lain subscription port named subscribe. To subscribe, return only one executable Lain form, (-> \"gauge\" subscribe). After observations arrive you will receive a separate request to report them.")
+(define report-role "Read the supplied interaction. Return exactly FIRST=<value> CURRENT=<value>. If a value is unavailable, write UNKNOWN in that field. Do not infer missing readings.")
+(define message (network [role-name content] (data:record :role role-name :content content)))
+(define packet (network [id instructions messages] (data:record :id id :text instructions :messages messages)))
+(define worker (model))
+(define requests (behavior:source))
+(define raw (model:output worker))
+(define response (network [id] (cell:first (switch raw (data:equal? (data:get :request-id raw) id)))))
+(define subscription-source (response "subscribe"))
+(define bindings (extend-env (empty-env) (env:reference-slot "subscribe" (cell:reference subscribe))))
+(define planner (plan:run (struct :bindings bindings :request (behavior:latest-value requests))
+                          (struct :input (model:input worker) :output subscription-source)))
+(define receipt (cell:first ((slot :receipt) planner)))
+(define ask (message "user" task))
+(-> (event:point "subscribe" 1 (packet "subscribe" role (seq:of (message "system" role) ask))) requests)
+
+;; Record what actually reached the subscription and the two observed revisions.
+;; Times give the logical order. IDs distinguish replay from a new occurrence.
+(define changes (behavior:source))
+(define transcript (behavior:latest-value (behavior:scan changes seq:append (seq:empty))))
+(define call (message "assistant" (data:get :text subscription-source)))
+(define subscription-view (environment:snapshot-once ((slot :environment) planner)
+  (seq:of "subscribe") (seq:empty) receipt))
+(define active (if (data:equal? (data:get :status receipt) :admitted)
+  (data:equal? (data:get "subscribe" (data:get :values subscription-view)) "gauge") false))
+(define observation (network [revision value]
+  (switch (message "user" (text:format "Observation for subscription subscribe, binding gauge, revision %s: %s" revision value)) active)))
+(define earlier (observation 1 first-reading))
+(define current (observation 2 revised-reading))
+(-> (event:point "ask" 0 ask) changes)
+(-> (event:point "call" 1 (switch call active)) changes)
+(-> (event:point "reading-1" 2 earlier) changes)
+(-> (event:point "reading-2" 3 current) changes)
+
+(define report (network [id entries]
+  (packet id report-role (seq:concat (seq:of (message "system" report-role)) entries))))
+(define full (cell:first (switch transcript (data:equal? (seq:count transcript) 4))))
+(-> (event:point "history" 2 (report "history" full)) requests)
+(define history-answer (response "history"))
+;; Same task, source, worker and current value. The earlier reading is withheld.
+(define latest (seq:of ask call current))
+(-> (event:point "snapshot" 3 (switch (report "snapshot" latest)
+  (data:equal? (data:get :kind history-answer) :reply))) requests)
+(define snapshot-answer (response "snapshot"))

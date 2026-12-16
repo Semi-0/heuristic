@@ -1,0 +1,16 @@
+(load-lain "soul-refined.lain")
+
+;; The caller supplies the task, instructions and output ports in the environment.
+(define plan:run
+  (network [environment model]
+    (let [run (runtime environment model)
+          receipt ((slot :compilation) run)]
+      (struct :environment ((slot :environment) run)
+              :model model
+              :receipt receipt
+              :ready (data:equal? (data:get :status receipt) :admitted)))))
+
+;; A port the planner leaves unwritten remains unknown.
+(define plan:release
+  (network [plan value]
+    (switch value ((slot :ready) plan))))

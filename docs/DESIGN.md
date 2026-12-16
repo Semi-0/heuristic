@@ -1,5 +1,26 @@
 # Current design
 
+The BITS benchmark keeps one native Flash lead across authored graph planning, progress updates and integration. The lead sees high-level conditions and evidence while the workers receive implementation details. Its Lain graph authorizes ready work. Versioned component receipts, an executable integration check and a decision on the exact candidate govern final acceptance. [Research and protocol](2026-12-16-goal-dispatch-research.md)
+
+Database benchmark repair prompts direct each role back to its own artifact. The goal compiler includes valid symbols in expression errors. [Trial runner](/home/lain/projects/wired-qwen4-workers/benchmarks/database-inquiry/trial.py) · [Goal compiler](/home/lain/projects/wired-qwen4-workers/benchmarks/packet-decoder/graph.clj)
+
+Heuristic records provider request bodies and outcomes at the shared HTTP transport. Editor and native Wired journals preserve tool arguments, output and dependencies for comparison with the next provider request. [December 15 evidence](2026-12-15-agent-run-traces.md)
+
+Script-write receipts now tell the model when a turn wrote a script without issuing a CLI call. Mixed turns retain command output and flag Python’s missing-file diagnostic for the written path. [Feedback projection](../experiments/editor-chat/editor_compaction.clj)
+
+In model requests, prior assistant messages carry submitted Lain source. Tool-call journal rows and premise annotations are supplied as labeled evidence. The editor displays the last admitted top-level `reply` from the turn, including when a later form installs a wire. A standalone file read or write feeds its receipt into the next model request. Rejected forms, contradictions and intermediate results feed the next request. The editor records already completed tools with their results during recovery and keeps accepting repairs until a final reply, cancellation or the caller’s deadline. [Journal projection](../src/lain_harness/conversation_journal.clj) · [Editor prompt](../experiments/editor-chat/prompts/editor-system.txt)
+
+The editor child can subscribe a result to its own chronology and gate it with a TTMS premise. The incident experiment compiles a session-owned intake filter before delivering records to the same worker. [Context repair](2026-12-01-context-attention.md) · [Intake trial](2026-12-01-intake-policy.md)
+
+The shared startup prompt teaches evidence lookup and gated context inputs. The world-enabled entry also teaches fork, test and selection by receipt. [Context prompt](../experiments/editor-chat/prompts/editor-context.txt) · [World prompt](../experiments/editor-chat/prompts/editor-world.txt)
+
+The shared editor scope exports `context:input` for wiring result cells into the chronological request queue. A wire can use a dedicated TTMS premise as its switch condition. Retracting that premise pauses future publications on the wire. [Editor composition](2026-12-01-editor-composition.md)
+
+
+Soul exposes tool outputs to composed networks through the caller-owned result cell. [Reactive tool results](2026-12-01-reactive-tool-results.md)
+
+The shared [editor seed](../lib/editor-session.lain) exports the library pipe for first-turn use. The Soul editor language prompt teaches reusable relationships through one network calling another and shows how to inspect a pending result. [Prompt source](../experiments/editor-chat/prompts/lain-language.txt) [Composition check](2026-12-01-editor-composition.md)
+
 An isolated question-rooted context prototype uses a shared Lain model worker, Datomic event and dependency records, lexical bindings and TTMS observations. A session-side driver resolves model-selected evidence and delivers revision-checked fixture receipts. [Experiment and results](2026-11-26-dependency-context.md)
 
 Reviewed 2026-11-14 against heuristic `00c1ead`. This is an implementation map; the [original proposal](lain-agent-harness-proposal.md) remains the research specification. See [status](STATUS.md) for acceptance limits.
@@ -34,6 +55,8 @@ There is no single universal prompt file. The selected seed determines the task 
 The current cumulative pilot deliberately uses a smaller environment: `role-cell`, `current-task`, `language-introduction-cell`, `memory-cell`, `user-output`, arithmetic/string/reference/inspection capabilities. Its isolated `retained.lain` and `fresh.lain` seeds are under the local report directory, not replacements for repository environment seeds. The corrected request has an environment-derived system message and a user message from the current-task cell, following `stage-in`. The task is currently repeated in both. See [pilot record](2026-11-14-cumulative-history-pilot.md) for exact locations and scope.
 
 ## Memory and validity
+
+Conversation and source journals pass independent event sources to `behavior:latest-journal`. The helper collects events in semantic order and projects the current vector, with an empty vector before the first event. [Journal helper](../lib/behavior-journal.lain)
 
 Distinguish generated source, provider thinking, delivered conversation replies, current cell values, supported observations and catalog metadata. They are not interchangeable histories. Callable reuse is checked through actual applications and declaration/environment identity; a model claiming reuse is insufficient.
 
@@ -311,4 +334,84 @@ matched sequence; LifelongAgentBench remains paused.
 
 The [planner delegation pilot](2026-11-21-planner-delegation.md) uses two optional Lain assignment ports, separate model workers and lexical children, callable outputs and premise-supported invoice checks. The planner dispatches by publishing a job. Lain gates execution on source admission.
 
+[General planner and memory ports](2026-11-22-general-planner.md). The planner takes an environment and a model, runs the soul runtime and exposes a receipt and a readiness port. Applications supply assignments and decide which outputs to archive. Durable notes use the existing Datomic evidence operations through the session extension.
+
+The [guide audit](../experiments/guide-audit/audit.lain) uses source admission for the planner's two assignments. The research branches select excerpts from an immutable local source corpus and return prose through the model output port. A fresh planner call receives both assignments and reports for synthesis. The corpus adapter can read only entries in the frozen map.
+
+[Optional planner observation](../lib/planner-observation.lain) connects a source-generating planner to its own post-admission cell readings. A direct note completes in one call. A selection of references generates a second request on the same model worker with the original task, emitted source and inspected values. The Lain network owns the routing and the native session owns admission and inspection.
+
+The [completion transport](../src/lain_harness/blazux.clj) accepts a per-experiment temperature, with a shared default of zero. The [optional guide-audit driver](../experiments/guide-audit/optional.clj) defaults to temperature 1.0 and medium thinking. Its fourth and fifth command-line arguments override temperature and reasoning effort.
+
+The [context history probe](../experiments/context-history/probe.lain) assembles a chronological view of a subscription from identified user, source and observation events. It supplies the selected prefix explicitly to the existing model worker. The choice of tracked bindings and the readout schedule belong to this experiment.
+
+The [attempt CLI pilot](../experiments/attempt-cli/runtime.lain) lets the model select a plain-text decision, evidence query, bounded CLI command or Lain submission. The Lain network feeds action receipts to the same worker. The [session extension](../experiments/attempt-cli/tools.clj) owns execution and the scratch workspace.
+
+The [harness source reader](../src/lain_harness/source_parser.clj) can explain native delimiter errors with an excerpt, caret and one-based opener and failure positions. It uses the indexed Edamame reader already on the runtime classpath to locate the error. The [repair tool](../experiments/attempt-cli/tools.clj) returns that diagnostic in its regular action receipt, which the [Lain turn network](../experiments/attempt-cli/runtime.lain) delivers to the model.
+
+The standalone [Lain compiler reader](2026-11-26-compiler-reader.md) now owns the diagnostic used by Flash's CLI and SUBMIT checks. The incremental harness stream remains a separate entry point.
+
+### Editor conversation
+
+The [editor entry](../experiments/editor-chat/soul-editor.lain) instantiates `runtime` from [Soul](../soul-refined.lain) with the textbox request stream, a lexical seed and one model. Every response uses Soul’s existing `incremental-compile` path. A [session extension](../experiments/editor-chat/editor_soul.clj) reads the correlated admission receipt and strongest final form value into the turn archive. A versioned feedback declaration commits the next request, and `(interact (textbox chat-io))` displays the conversation in the native result layer. All new definitions are scoped to the open child. The [deep link](../experiments/editor-chat/open.mjs) opens the saved editor entry and runs it in one compiler admission.
+
+The entry composes the [editor role](../experiments/editor-chat/prompts/editor-role.txt) and [language guide](../experiments/editor-chat/prompts/lain-language.txt) into the system message. The guide adapts [How to Think in Lain](how-to-think-in-lain.md) to the operations available in the editor. The [prompt extension](../experiments/editor-chat/editor_prompts.clj) reads UTF-8 text when preparing the session. The entry passes the environment instructions, three ingress channels and completed turns to [`editor:chronicle`](../experiments/editor-chat/conversation_history.clj). Its session-local cell appends accepted events with a sequence number and an ISO 8601 UTC timestamp. Ingress provenance records the source cell and observed TTMS premise. Explicit dependency links connect replies and execution observations to the triggering input.
+
+The Lain network `conversation-request` takes that journal as its input. The base branch of `editor:next-request` formats the role-tagged packet in journal order. The standard layered procedure carries the current journal premise and its TTMS state. The mailbox dispatches one request per user turn. The provider sees the generated source and each execution or tool observation with its own event header.
+
+The [workspace tools](../experiments/editor-chat/editor_workspace.clj) use session-managed effects. Lain explicitly supplies the editor's current execution environment to `file:compile`, which submits the file through the owner's extension API. A [receipt observer](../experiments/editor-chat/tool_observation.clj) waits when an admitted result is still unknown and a workspace effect is pending. The [textbox projection](../experiments/editor-chat/dated_transcript.clj) takes the displayed times from the journal. The frontend places that textbox at the source location of `interact`.
+
+### Soul speaker provenance and environment observations
+
+The [editor entry](../experiments/editor-chat/soul-editor.lain) exports separate Semi, Codex, and fixture channels. The [journal projection](../experiments/editor-chat/conversation_history.clj) records accepted input, model source, and correlated workspace receipts. The [shared event format](../src/lain_harness/conversation_journal.clj) keeps authorship and dependency separate, with fixed event identity, acceptance time and TTMS evidence. Speaker metadata derives from the channel and is inspectable in the lexical parent.
+
+The [isolated Soul session](../experiments/self-compaction/session.lain) uses the existing [Datomic extension](../src/lain_harness/context_store.clj) for exact event evidence. It dispatches a fixed request per round and pins the lexical target. The experiment uses existing host publication and observation to enqueue accepted environment observations for the same model while user channels are idle. A lexical nomination affects subsequent dispatches. [Experiment record](2026-11-26-self-compaction.md)
+
+During source admission the [application handler](/home/lain/projects/lain-harness-runtime/propagators/compiler_2/compiler/handlers.clj) checks known signatures before operand compilation. An arity rejection includes the operator, expected and actual counts, and declared parameter names when available. The recall driver publishes that receipt to the worker for one autonomous correction. [Experiment](2026-11-26-self-compaction.md#application-arity-and-autonomous-repair)
+
+The self-compaction driver supplies the four-string answer interface only during recall. It returns actionable source and result diagnostics for one repair on each arm. An admitted form with an unresolved result receives a bounded result wait independent of the provider deadline. [Session-only experiment](2026-11-26-self-compaction.md#session-only-recovery)
+
+CLI producer events can carry a typed process result containing job name, originating request ID, exit status, stdout and stderr. The context store archives the journal event and indexes its type, job, exit code and request reference in one Datomic transaction. It checks the request against the tool call's dependencies. For model-authored records, context:store-result accepts a result ID, type, job, evidence ID and value text. It preserves agent authorship, verifies the evidence exists and checks immutable replay. Both use the existing query and read operations. [Store](../src/lain_harness/context_store.clj) · [Experiment](2026-11-26-self-compaction.md#typed-cli-results)
+
+The policy setup and recall packets share executable examples for typed archive operations. The experiment inserts the unrelated sandpiper output's actual evidence ID so the read and write examples can run against the current archive. [Prompt construction](../experiments/self-compaction/probe.clj)
+
+The lexical phase archives the runtime guide as a document. A successful context read links to that archive ID and its journaled tool call. The guide receipt accompanies the nomination and child execution requests. Each stage allows three model attempts; the child becomes active only after a valid nomination from the original target. [Driver](../experiments/self-compaction/probe.clj)
+
+Environment replies in the self-compaction session receive up to two corrective attempts for rejected source or a mismatch with the update's declared event-text return contract. Each correction carries the original context, the failed reply and a journal diagnostic with dependencies on the update and reply. All attempts run on the delivery worker under the same dispatch lock. [Driver](../experiments/self-compaction/probe.clj)
+
+Reference files are snapshotted into Datomic with logical IDs, paths, types and SHA-256 hashes. The experiment pages the stored evidence through context:read. Editor staging publishes a content-versioned catalog and an atomic read-only projection for the native editor JVM. New editor sessions capture that projection. Document pages and settled CLI effects become journaled continuations of the originating textbox turn. Earlier document pages drop out of later turns' prompts. [File catalog](../src/lain_harness/file_library.clj) · [Editor continuation](../experiments/editor-chat/editor_turns.clj)
+
+In dependency-index mode a selection network can return separate vectors of IDs for full events and metadata references. The runtime resolves both against the frozen journal and emits only ID, sequence, kind, speaker and direct parent IDs for each reference. The context:lineage operation expands two predecessor levels at one Datomic basis and marks fan-out truncated beyond eight parents. context:read returns the original archived event. [Driver](../experiments/self-compaction/probe.clj) · [Datomic operations](../src/lain_harness/context_store.clj)
+
+The Soul editor projects each pending user or receipt-driven request from its session journal. Above the Pi Flash autoround profile's 98,304 estimated tokens it appends a compaction notice to the role description and fits a recent suffix within a 20,000-token target. The current input stays exact. Large receipts carry a paged journal reference. The same model input consumes each new description and the lexical execution target remains the session child. [Request construction](../experiments/editor-chat/editor_compaction.clj) · [Runtime wiring](../soul-refined.lain)
+
+The authenticated Soul launcher accepts a session ID and reopens it through the editor's native session operation. Mobile view controls expose the existing source and result layers of the owning pane. Both use the same worker and journal. [Launcher](../experiments/editor-chat/open.mjs) · [Mobile layout](../experiments/editor-chat/mobile.css)
+
+The Soul editor seed exposes a zero-argument clock observation. It samples the host's UTC clock when evaluated, allowing a single conversational form to return the value. [Clock binding](../experiments/editor-chat/editor_time.clj)
+
+Soul includes the short Lain language guide in the base system message. It explains how values propagate through cells and gives executable examples of defining, connecting, and inspecting a network. The role prompt gives the concrete CLI calling form and distinguishes it from the journal's vector representation. [Prompt assembly](../experiments/editor-chat/soul-editor.lain#L9) · [Short language guide](../experiments/editor-chat/prompts/lain-language.txt)
+
+The base role prompt specifies parenthesized S-expressions with the operator first. It includes direct file and CLI calls so the model can distinguish executable syntax from the journal's rendering of a tool event. [Role prompt](../experiments/editor-chat/prompts/editor-system.txt)
+
+The Soul editor preserves the local provider's thinking text in the completed-response archive. The chat widget renders a Thinking row at the journal position of each response with nonblank thinking, including intermediate tool turns. Request projection continues to use the journaled source, results and receipts. [Chat history](../experiments/editor-chat/editor_chat_history.clj)
+
 In the question-rooted prototype, a Datomic dependency record carries a typed relation, target event reference and stored English description. Both the recognition index and the composed evidence packet expose these records. [Implementation](../experiments/dependency-context/probe.clj)
+
+New native Soul editor sessions use the shared Flash dependency profile. The model worker selects historical journal events, reads their archived dependencies and answers with the current question and tool feedback pinned. [Editor worker](../experiments/editor-chat/editor_dependency_worker.clj)
+
+The model extension exposes an optional streaming transport and a request-scoped `model:preview` port. Native Soul chat displays accumulating provider reasoning and answer text in two temporary rows. The compiler consumes `model:output` once the provider stream completes. Dependency selection uses the same model and streams its labeled reasoning and keeps its selected IDs in the selection receipt. [Model worker](../src/lain_harness/model_worker.clj) · [Editor wiring](../experiments/editor-chat/soul-editor.lain)
+
+The Soul editor retains each dispatch's selected and resolved event numbers with its turn and displays them alongside journal parents after execution. Model-issued context operations use the existing document-page continuation. The worker validates references against that turn's visible journal and stores directed claims with Lain as author in the run's Datomic database. Query receipts preserve the distinction between model-authored claims and observed journal links. [Editor archive](../experiments/editor-chat/editor_dependency_archive.clj) · [Response projection](../experiments/editor-chat/editor_chat_history.clj)
+
+The staged textbox view keeps a revision cursor per reader. The editor can read the display cell directly and return row edits without invoking the debug inspector. A new reader starts with a snapshot. [Browser reader](/home/lain/projects/lain-editor/src/graph/lain_editor/frontend/topology/inspection.cljs) · [Textbox update protocol](/home/lain/projects/lain-harness-runtime/editor/src/graph/lain_editor/inspection/textbox_updates.clj)
+
+The Soul launcher uses a browser-scoped session ID independent of the transient workspace ID. Explicit links have priority. [Launcher](../experiments/editor-chat/open.mjs)
+
+The main editor routes compacted chronological packets directly and invokes its database worker on explicit query and indexing receipts. [Request adapter](../experiments/editor-chat/editor_chronological_request.clj)
+
+Soul's editor entry constructs each speaker inbox with the same `chat:inbox` network. Its local `let-cell` owns the endpoint that is initialized and exported for that speaker. A named public input can expose a local endpoint with `(define input (let-cell [port] port))`; callers and publications address the same cell. Value and network definitions require a right-hand side. [Editor entry](../experiments/editor-chat/soul-editor-live.lain)
+
+Both editor entries import a common scope. `env:struct` captures each field’s cell identity, including a port still waiting for input. `env:extend` installs those fields together in a child frame. The live entry adds a second frame for inspection, tracing, world management and API discovery. Adding the binding-struct provider as an independent import lets an already-running editor JVM prepare a new session with this code. [Common scope](../lib/editor-session.lain) · [Live entry](../experiments/editor-chat/soul-editor-live.lain) · [Binding struct implementation](../src/lain_harness/binding_struct.clj)
+
+The editor and The Wired compose the same [conversation session](../lib/conversation-session.lain). The host supplies a numbered request, model worker and scoped bindings. The mailbox gates feedback on the preceding version. The [extension installer](../src/lain_harness/session_exports.clj) targets the existing lexical child. Each host selects its own exports, context sources and effect permissions.
+
+The headless checkout supplies the same [session effect declarations](../lib/session-effects.lain) and [workspace operators](../experiments/editor-chat/editor_workspace.clj) as the editor. Its outer namespace and Git transport constrain effects to the selected checkout and configured origin.

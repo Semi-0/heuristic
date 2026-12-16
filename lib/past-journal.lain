@@ -1,0 +1,10 @@
+(load-primitive-environment "lain_harness/journal_writer.clj"
+  :lain-harness.journal-writer/primitive-bindings 1)
+
+(load-primitive-environment "lain_harness/journal_pages.clj"
+  :lain-harness.journal-pages/primitive-bindings 1)
+
+(define history:retain (network [journal] (archive:commit journal)))
+(define past:runs (network [offset] (archive:list-runs (editor:run-id) offset)))
+(define past:events (network [run offset] (archive:list-events run offset)))
+(define past:read (network [run seq offset] (archive:read-event run seq offset)))

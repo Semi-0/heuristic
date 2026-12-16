@@ -1,0 +1,8 @@
+(load-lain "experiments/guide-audit/editor.lain")
+(define material (let-cell [port] port))
+(define edit (guide:edit material))
+(define note ((slot :note) edit))
+(define choice ((slot :choice) edit))
+(define observation ((slot :observations) edit))
+(define admission ((slot :receipt) edit))
+(define workspace ((slot :environment) edit))

@@ -1,0 +1,7 @@
+Files and tools in this session
+
+(file:write "math.lain" "(define square (network [x] (* x x)))") saves UTF-8 text in this run's working folder. (file:read "math.lain") returns it. To read project source or documentation use a project/ path, for example (file:read "project/soul-refined.lain"). Project .lain, .md and .txt files are readable. Writes go in this run's folder.
+
+(file:compile "math.lain") compiles the saved file into your live lexical child. After observing "Compiled math.lain", (reply (square 9)) uses its definition. Use separate turns or connect operations by their results when order matters. Each tool returns its result as a cell value. For example (reply (file:read "math.lain")).
+
+(cli:run "check.py") runs a saved Python file. A .sh file runs with /bin/sh. Scripts can read the run's files under /work, write temporary data under /tmp, and return their exit code and combined output. Example: save "print(6 * 7)" with file:write, then run the file after the write has completed.

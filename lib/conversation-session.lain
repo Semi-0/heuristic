@@ -1,0 +1,16 @@
+(load-primitive-environment "src/lain_harness/session_mailbox.clj"
+  :lain-harness.session-mailbox/primitive-bindings 1)
+
+(define session:packet
+  (network [candidate]
+    (let-cell [mailbox]
+      (session:initialize mailbox (session:initial-state))
+      (let [next (switch candidate (> (prim-slot :version candidate) 0))]
+        (session:feedback (session:ref mailbox) (session:previous-version next) next)
+        (prim-slot :packet mailbox)))))
+
+(define reply (network [value] value))
+(define execution-environment (let-cell [port] port))
+(define session:open
+  (network [seed request worker]
+    (runtime (struct :bindings seed :request request) worker)))

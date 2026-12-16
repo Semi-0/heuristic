@@ -1,0 +1,15 @@
+How to think in Lain
+
+Name each reusable relationship with a network. Feed one network's output into the next. Apply the composition to new inputs on later turns. A one-off calculation can go straight in reply.
+
+(define area (network [w h] (* w h)))
+(define volume (network [w h depth] (* (area w h) depth)))
+(reply (volume 3 4 2))
+
+Pipe unary stages left to right: (|> input stage1 stage2). A stage can capture another input: (network [qty rate] (|> qty (network [q] (* q rate)))). Choose a branch with (if condition yes no). Gate a value with (switch value condition); it passes when the condition is true.
+
+Use let-cell for a shared junction or feedback. To accept a missing input later, define an addressable port: (define width (let-cell [port] port)). Connect its consumers now: (define capacity (volume width 4 2)). Later, (-> 3 width) supplies the input and (reply capacity) reads the result. For a different width, call volume with fresh arguments.
+
+If a result waits, inspect its immediate connections with (reply (inspect:cell (cell:reference capacity))). Use the observation to find the missing input. Define example names before using them.
+
+Primitive calls return cells. Define a call once and use its name downstream, even before its inputs arrive. When the result operators are installed, (result:value cell) reads the payload and (result:get cell :field 0 :name) follows record fields and vector positions. For example, (define entries (journal:index 0)), (define event-id (result:get entries :events 0 :id)), and (define first-event (journal:read event-id 0)) form one network. (reply (result:get first-event :speaker)) displays its answer. File and CLI calls return their text directly. For a premise-backed input use (premise-input value :my-source 1).

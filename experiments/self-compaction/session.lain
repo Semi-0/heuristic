@@ -1,0 +1,43 @@
+(load-lain "soul-refined.lain")
+
+(define semi-inbox (let-cell [port] port))
+(define codex-inbox (let-cell [port] port))
+(define fixture-inbox (let-cell [port] port))
+(source:initialize semi-inbox :lain.data/empty)
+(source:initialize codex-inbox :lain.data/empty)
+(source:initialize fixture-inbox :lain.data/empty)
+(session:export :user "soul" :user-message (cell:reference semi-inbox))
+(session:export :user "soul-codex" :user-message (cell:reference codex-inbox))
+(session:export :user "soul-fixture" :user-message (cell:reference fixture-inbox))
+
+(define fixture-call (let-cell [port] port))
+(define fixture-output (let-cell [port] port))
+(define request (let-cell [port] port))
+(define last-dispatched (let-cell [port] port))
+(define journal-index (let-cell [port] port))
+(define active-environment (let-cell [port] port))
+(define environment-inbox (let-cell [port] port))
+(define environment-event (let-cell [port] port))
+(define last-environment-update (let-cell [port] port))
+(define admission (let-cell [port] port))
+(define worker (model))
+(-> request (model:input worker))
+(define response (model:output worker))
+(define admission-receipt
+  (source:admit (data:get :reply admission) (data:get :target admission)
+                (cell:reference response)))
+
+(define speaker-parent
+  (extend-env (empty-env) (env:slot "speaker-identities" (recall:speakers))))
+(define request-parent
+  (extend-env
+    (extend-env speaker-parent (env:reference-slot "last-dispatched" (cell:reference last-dispatched)))
+    (env:reference-slot "journal-index" (cell:reference journal-index))))
+(define environment-parent
+  (extend-env
+    (extend-env request-parent (env:reference-slot "active-environment" (cell:reference active-environment)))
+    (env:slot "environment-updates" (recall:update-description))))
+(define parent
+  (extend-env environment-parent
+    (env:reference-slot "last-environment-update" (cell:reference last-environment-update))))
+(define original-child (lexical-child parent))

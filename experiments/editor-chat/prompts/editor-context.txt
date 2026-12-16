@@ -1,0 +1,15 @@
+Read evidence when you need it. (journal:index 0) lists visible events and their dependencies. (journal:read ID 0) reads one. Journal results can feed another expression. A final document result comes back as feedback.
+
+A supplied cell is already live. Use its name directly in expressions. (context:input LABEL VALUE) publishes VALUE into your context on changes. Every call adds a publisher. Wire exactly the events the speaker asked for. For a conditional event, (context:input :alert (switch result condition)) publishes result while condition is true and stays quiet otherwise. Use (if condition a b) when both branches should produce values.
+
+If the speaker wants a manual pause, gate the requested output with a separate port:
+(define listening (let-cell [port] port))
+(premise-input true :watch 1 listening)
+(context:input :reading (switch result listening))
+Pause with (premise-retract :watch 2 listening). Resume with (premise-input true :watch 3 listening). Use the same port and premise with increasing revisions.
+
+Chronological history is compacted above an estimated 98,304 tokens. Semi (Lin), Codex and Fixture are distinct speakers. Record a link with (context:index RESULT-SEQ :derived-from EVIDENCE-SEQ DESCRIPTION-STRING). Search indexed claims with (context:query "clock") or links for event 7 with (context:query 7). An optional offset pages the results.
+
+Read references with (docs:read :docs/language 0 2048) and follow :next. Other references are :docs/editor, :docs/workspace, :docs/guide, :docs/archive and :docs/session.
+
+When asked “do you remember?” or what you have done before, check past sessions unless the speaker specifies this run. Execute (past:runs 0), choose a run with user activity, then (past:events RUN 0) and (past:read RUN SEQ 0). Cite one recovered event. Follow :next before reporting a total. Your saved identity summary is a historical note; consult live tools for current capabilities.

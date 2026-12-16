@@ -1,0 +1,101 @@
+.soul-mobile-views { display: none; }
+
+.soul-linked-source { display: flex; gap: 4px; padding: 4px; }
+.soul-linked-source [aria-pressed=true] { background: var(--foreground); color: var(--background); }
+html[data-soul-linked-source] #workspace:has(.soul-owner) .branch:has(.soul-owner) { flex: 1 1 100% !important; }
+html[data-soul-linked-source] #workspace:has(.soul-owner) :is(.branch:not(:has(.soul-owner)), .divider) { display: none; }
+
+html[data-soul-linked-source][data-soul-view=editor] .soul-owner .layer-stage > :not(.layer-code),
+html[data-soul-linked-source][data-soul-view=interact] .soul-owner .layer-stage > :not(.layer-result),
+html[data-soul-linked-source][data-soul-view=interact] .soul-owner .applied-extensions { display: none !important; }
+
+html[data-soul-linked-source][data-soul-view=editor] .soul-owner :is(.layer-code, .source-area) {
+  display: flex; flex-direction: column; flex: 1 1 0 !important;
+  height: 100% !important; max-height: 100% !important; overflow: hidden;
+}
+html[data-soul-linked-source][data-soul-view=editor] .soul-owner textarea.code {
+  flex: 1 1 0; height: 100% !important; max-height: 100%; min-height: 0;
+  overflow: auto; resize: none;
+}
+html[data-soul-linked-source][data-soul-view=interact] .soul-owner .layer-result {
+  display: flex !important; position: static; flex: 1; min-height: 0; pointer-events: auto;
+}
+html[data-soul-linked-source][data-soul-view=interact] .soul-owner .layer-result > .value-view {
+  display: flex; flex: 1; width: 100%; max-width: none; margin: 0; padding: 8px; min-height: 0;
+}
+html[data-soul-linked-source][data-soul-view=interact] .soul-owner .editor-textbox {
+  flex: 1; grid-template-rows: minmax(0, 1fr) auto; min-height: 0;
+}
+html[data-soul-linked-source][data-soul-view=interact] .soul-owner .editor-textbox [role=log] {
+  min-height: 0; max-height: none; overflow-y: auto;
+}
+
+@media (max-width: 700px), (max-height: 520px) and (pointer: coarse) {
+  html[data-soul-view] body {
+    height: var(--soul-height, 100dvh);
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .soul-mobile-views { display: flex; flex: none; gap: 4px; padding: 4px; }
+  .soul-mobile-views button { flex: 1; }
+  .soul-mobile-views [aria-pressed=true] { background: var(--foreground); color: var(--background); }
+  .soul-mobile-views button, .soul-owner .editor-textbox button { min-height: 44px; }
+  .soul-owner .editor-textbox input, .soul-owner textarea { font-size: 16px; }
+  #workspace:has(.soul-owner) { padding: 0; min-height: 0; overflow: hidden; }
+  #workspace:has(.soul-owner) .branch:has(.soul-owner) { flex: 1 1 100% !important; }
+  #workspace:has(.soul-owner) :is(.branch:not(:has(.soul-owner)), .divider) { display: none; }
+  .soul-owner { min-height: 0; }
+  :is([data-soul-view=running], [data-soul-view=interact]) .soul-owner .layer-stage {
+    display: flex; flex-direction: column; min-height: 0;
+  }
+  [data-soul-view=editor] .soul-owner .display-call-output:has(.editor-textbox),
+  [data-soul-view=editor] .soul-owner .layer-result { display: none !important; }
+  [data-soul-view=interact] .soul-owner .layer-stage > :not(.layer-result) { display: none !important; }
+  [data-soul-view=interact] .soul-owner .layer-stage > .layer-result {
+    display: flex !important; position: static; flex: 1; min-height: 0; pointer-events: auto;
+  }
+  [data-soul-view=interact] .soul-owner .layer-result > .value-view {
+    display: flex; flex: 1; width: 100%; max-width: none; margin: 0; padding: 8px; min-height: 0;
+  }
+  [data-soul-view=interact] .soul-owner .editor-textbox {
+    flex: 1; grid-template-rows: minmax(0, 1fr) auto; min-height: 0;
+  }
+  [data-soul-view=interact] .soul-owner .editor-textbox [role=log] {
+    min-height: 0; max-height: none; overflow-y: auto;
+  }
+  .soul-owner .editor-textbox input { min-height: 44px; }
+
+  /* Use the running chat as the compact view; the saved file remains a
+     separate, full-height view and the running session button returns here. */
+  html[data-soul-linked-source][data-soul-view=running] .soul-owner .layer-stage > .layer-code { display: none !important; }
+  html[data-soul-linked-source][data-soul-view=running] .soul-owner .layer-result {
+    display: flex !important; position: static !important; flex: 1 1 auto !important;
+    min-height: 0; pointer-events: auto;
+  }
+  html[data-soul-linked-source][data-soul-view=running] .soul-owner .layer-result > .value-view {
+    display: flex; flex: 1; width: 100%; max-width: none; margin: 0; padding: 8px; min-height: 0;
+  }
+  html[data-soul-linked-source][data-soul-view=running] .soul-owner .editor-textbox {
+    flex: 1; grid-template-rows: minmax(0, 1fr) auto; min-height: 0;
+  }
+  html[data-soul-linked-source][data-soul-view=running] .soul-owner .editor-textbox [role=log] {
+    min-height: 0; max-height: none; overflow-y: auto;
+  }
+  html[data-soul-linked-source][data-soul-view=saved] .soul-owner .layer-stage > :not(.layer-code) { display: none !important; }
+  html[data-soul-linked-source][data-soul-view=saved] .soul-owner .layer-stage {
+    display: flex; flex-direction: column; position: relative; overflow: hidden;
+  }
+  html[data-soul-linked-source][data-soul-view=saved] .soul-owner :is(.layer-code, .source-area) {
+    display: flex; flex-direction: column; flex: 1 1 0 !important;
+    height: 100% !important; max-height: 100% !important; min-height: 0; overflow: hidden;
+  }
+  html[data-soul-linked-source][data-soul-view=saved] .soul-owner .layer-stage > .layer-code { position: relative !important; inset: auto !important; }
+  html[data-soul-linked-source][data-soul-view=saved] .soul-owner textarea.code {
+    flex: 1 1 0; height: 100% !important; max-height: 100%; min-height: 0; overflow: auto; resize: none;
+  }
+}
+
+.editor-textbox.interact-column { display: flex; flex-direction: column; min-height: 0; }
+.interact-column > [role=log] { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.interact-column > form, .interact-progress { flex: none; }
+.interact-progress { display: flex; align-items: center; gap: .75rem; padding: 4px 12px; }
+.interact-progress progress { width: min(28vw, 12rem); }

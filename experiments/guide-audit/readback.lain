@@ -1,0 +1,9 @@
+(load-lain "model-refined.lain")
+(define evidence (let-cell [port] port))
+(define worker (model))
+(define instruction "You are the research planner revisiting your earlier guide audit. Check your exact prediction against the supervisor's compiler readings. In at most 150 words give a corrected teaching note for a newcomer, including when to inspect which binding and what remains untested. Work only from the supplied observations.")
+(-> (data:record :id "readback" :text instruction :messages
+      (seq:of (data:record :role "system" :content instruction)
+              (data:record :role "user" :content evidence)))
+    (model:input worker))
+(define reply (model:output worker))

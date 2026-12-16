@@ -4,16 +4,18 @@
 
 (define model
   (network []
-    (let-cell [input output worker]
-      (-> (io-model:worker) worker)
-      (io-model:input worker input)
-      (io-model:output worker output)
-      (struct :worker worker :input input
-              :output output
-              :thinking (prim-slot :thinking output)
-              :actions (prim-slot :text output)))))
+    (let [worker (io-model:worker)
+          output (io-model:receive worker)]
+      (let-cell [input preview]
+        (io-model:input worker input)
+        (io-model:preview worker preview)
+        (struct :preview preview :worker worker :input input
+                :output output
+                :thinking (prim-slot :thinking output)
+                :actions (prim-slot :text output))))))
 
 (define model:input (slot :input))
 (define model:output (slot :output))
 (define model:thinking (slot :thinking))
 (define model:action (slot :actions))
+(define model:preview (slot :preview))

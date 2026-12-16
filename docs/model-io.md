@@ -1,5 +1,9 @@
 # Model IO experiment
 
+The direct Flash worker defaults to temperature 1.0 with thinking enabled.
+Pass `:temperature` and `:enable-thinking` to override either setting for a run.
+The default completion limit is 512 tokens, shared by reasoning and the visible reply.
+
 Current import behavior: `model-refined.lain` defines the existing model without
 instantiating or displaying it. The runnable demonstration moved to
 `examples/lain/model-refined-demo.lain`. The worker also accepts explicit
@@ -147,4 +151,57 @@ the user's submitted prompt; the saved example leaves prompt submission explicit
 The original `soul.lain` remains unchanged. The unknown-slot display improvement
 is recorded in `TODO.md`.
 
+## GX10 editor import verified November 26
+
+The hosted file browser uses the Heuristic workspace. Ordinary Run snapshots
+imports under the active backend release. The November 26 release contained the
+standard Lain libraries and lacked the Heuristic entry point and its native
+model bindings. A saved-file Run and an inline import now both work with
+Heuristic revision `9f2ab51`.
+
+In the main editor, run this in a pane to inspect a model reply:
+
+```clojure
+(load-lain "soul-refined.lain")
+(define m (model))
+(display (model:action m))
+```
+
+Use **Extend** on that pane with `(-> "Reply with just the word LANTERN." (model:input m))`.
+The deployed Run, Extend and Inspect API returned a ready display containing
+`LANTERN`. The session was stopped after verification. This proves a
+single model exchange. Instantiating the full orchestration needs the lexical
+and admission facilities that the standalone harness supplies; probing this
+editor session reported no `lexical-child`, `source:admit` or `interact` binding.
+
+The [stager](../tools/stage_editor_imports.py) reads a pinned Git tree and
+verifies ten release paths, including the compiler snapshot paths and the
+Clojure classpath entries. The GX10 backend has an optional pre-start hook to
+reapply this pin as new releases start. The stager passed fresh-directory,
+repeat-install and conflicting-file checks. The active editor continued to run
+during installation. [Saved-file Run](/home/lain/reports/heuristic-editor-20261126/saved-run.log)
+· [Model exchange](/home/lain/reports/heuristic-editor-20261126/reply.log)
+
+### Talk to Flash in the editor
+
+Open the Soul editor. Its native editor pane opens [soul-editor.lain](../experiments/editor-chat/soul-editor.lain), which imports [soul-refined.lain](../soul-refined.lain). Type a message in **Message** and press Enter. Ask for a named network and then use its name on a later turn. The reply contains the evaluated final form followed by the submitted source. Definitions live in this editor session. Saving the original source file is a separate editor action.
+
+The textbox publishes through the editor’s run-identified user ingress. The parent context describes the Lain reply convention. One model and one Soul runtime handle the conversation. Its compiler admits completed forms into a persistent lexical child. The [receipt adapter](../experiments/editor-chat/editor_soul.clj) correlates each reply with that turn’s admission and reads its last admitted form’s result cell. On rejection it reports the diagnostic and admitted prefix length. Later requests receive the prior generated source with execution observations as Lain comments. The [GX10 model profile](../experiments/editor-chat/editor_model_io.clj) configures the existing worker for up to 12,288 generated tokens, thinking on at medium effort with a 2,048-token thinking budget, and a 480-second HTTP timeout.
+
+The URL runs a dedicated instance of the protected editor. Existing plain-chat sessions keep their original workers. Reopening the URL starts the executable entry or reconnects to a matching open session. The earlier [plain-conversation network](../experiments/editor-chat/chat.lain) and [two-turn browser check](/home/lain/reports/heuristic-editor-native-20261126/browser.log) remain historical evidence.
+
+New editor sessions start with the short editor role and a list of reference IDs. A final expression such as `(docs:read :docs/workspace 0 2048)` delivers a document page to the same worker. Rebuild the staged catalog after editing a reference file. Each session captures its catalog snapshot when it starts. [Editor role](../experiments/editor-chat/prompts/editor-system.txt) · [Catalog builder](../src/lain_harness/file_library.clj) · [Stager](../experiments/editor-chat/stage_execution.py)
+
+Model requests carry dated editor event headers. In the saved program, inspect the `chronology` cell to see each original event, its sequence number, UTC observation time and origin. A user's message ID also appears on the generated source and the compiler observation that answer it. The textbox identifies the ingress within the session. The editor does not supply an authenticated human name. [Session journal and request projection](../experiments/editor-chat/conversation_history.clj)
+
+The native textbox appears below its `interact` form. Scroll over the message history, or focus it and use the keyboard. New replies follow the bottom while you are there and preserve your reading position when you scroll up. The short UTC time beside each message reveals the full journal date and time on hover.
+
+Lain can read and write UTF-8 files in a per-run working directory, read project text through the `project/` prefix, run a saved shell or Python script, and compile a saved Lain file into the active lexical child. The CLI mounts the run's folder read-only at `/work` and provides temporary space at `/tmp`. The exit code and combined output wake the same worker within the current textbox turn. A subsequent CLI call can wake it again. The full examples used by the model are in the [workspace tools prompt](../experiments/editor-chat/prompts/workspace-tools.txt).
+
 Direct model experiments default to temperature 1.0, thinking enabled and 12,288 completion tokens per call, shared by reasoning and visible output. The default HTTP timeout is 600 seconds. Both HTTP transports use the shared settings, and explicit comparison options can override them. [Default settings](../src/lain_harness/blazux.clj)
+
+Pass `{:stream? true}` to the model extension to request streaming completions. Read `(model:preview m)` for a snapshot with `:phase :streaming`, `:request-id`, and accumulated `:thinking` and `:text`. The port starts and settles at `{:phase :idle}`. The native Soul editor enables streaming for new sessions and displays provider reasoning under **Lain · thinking** and generated source under **Lain · writing**. The final reply carries usage, finish reason and the assembled text. [HTTP adapter](../src/lain_harness/completion.clj) · [Session wiring](../experiments/editor-chat/editor_stream_worker.clj)
+
+New editor sessions show a dependency footer on completed replies. Its numbers are local to that run. Direct parents come from the journal. Selected events come from the recognizer, and read events include ancestors actually returned from Datomic. A fallback is labeled separately. Each model dispatch that contributed to the reply has its own line.
+
+Lain can finish a response with `(context:index 4 :derived-from 2 "Paper swatch came from Semi")` to record a directed, Lain-authored claim from event 4 to event 2. Both numbers must be visible in this turn. An identical call returns the same claim ID. `(context:query "paper swatch")` searches descriptions, `(context:query :derived-from)` searches a relation, and `(context:query 4)` returns incoming and outgoing recorded journal links and matching authored claims. Query pages contain up to eight results. Pass the returned `:next` offset as the second argument. The environment returns a database receipt to the same worker. [Tool bindings](../experiments/editor-chat/editor_context_tools.clj) · [Database operations](../experiments/editor-chat/editor_dependency_archive.clj)

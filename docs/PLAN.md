@@ -1,5 +1,34 @@
 # Plan and acceptance gates
 
+Evaluate six paired delivery ratios across three projects, report unsuccessful arms, and compare the first passing owned writes to the final delivery clock. [Replication protocol](https://github.com/Semi-0/The-Wired/tree/4113c81d5b8070760e28445a6fc25222a20b1a65/benchmarks/goal-replication)
+
+The Flash solo and authored-only BITS team have been scored. Graph authorship, dependence-gated dispatch and exact-version integration passed. The two jobs ran serially. Parallelism and live repair remain untested by this pair. [Evidence](2026-12-16-goal-dispatch-research.md#completed-bits-comparison)
+
+Both Shopify reviews have been audited. Products produced an invalid DuckDB expectation, daily produced no verdict, and the final Lain goal remained unresolved. [Paired review](2026-12-16-shopify-paired-review.md)
+
+The Shopify two-hour comparison is complete. All four agents retained traces, both team workers started concurrently, and the frozen scores were replayed after correcting how the grader compares shop ID types. [Verified results](/home/lain/reports/wired-shopify-flash-2h-20261215/RESULTS.md)
+
+Report the Verified campaign by Heuristic feedback version as well as overall. The first two Heuristic runs predate the change. [Run record](2026-12-05-swe-bench-verified-20.md)
+
+The Requests 2.27.1 recovery rerun and intact-patch comparison are complete. [Requests recovery rerun](2026-12-04-requests-recovery.md)
+
+Close the coding baseline when all three frozen SWE-EVO task pairs receive valid grades. Publish each task outcome, including ties and losses. [SWE-EVO pilot](2026-12-03-swe-evo.md)
+
+The incident gate now has one end-to-end pass. A reliability estimate needs predeclared repetitions with the same model settings, fresh IDs and the same exact-answer checks. [Incident gate](2026-12-01-intake-policy.md#follow-up-on-graph-valued-replies)
+
+The incident filter now passes all sixteen routing cases after feedback. The next open test is whether the worker can detect a graph-valued reply, follow its receipt and deliver the requested text without an operator pointing out the failure. [Intake trial](2026-12-01-intake-policy.md)
+
+Repeat the missed-alert trial with randomized fault types, matched feedback and an unknown source. Score diagnosis and transfer independently. [Repair trial](2026-12-01-context-attention.md#diagnosing-a-missed-alert)
+
+Repeat child-world selection on unfamiliar tasks and test selective wiring with differently named sources. Track source shadowing and correct event delivery separately. [Context and attention probe](2026-12-01-context-attention.md)
+
+Check whether a live model wires the result of a user task into its context and responds to a subsequent publication. [Editor composition](2026-12-01-editor-composition.md)
+
+
+Next verify independent archive writes against previously installed query networks and measure spontaneous use of tool composition. [Reactive tool results](2026-12-01-reactive-tool-results.md)
+
+Compare old and revised editor prompts on held-out tasks and score actual callable reuse separately from answer correctness. [Composition check](2026-12-01-editor-composition.md)
+
 The isolated question-rooted comparison checks executable pricing, bracket repair, three linked arithmetic turns, receipt routing and a historical quote after a TTMS revision. The report retains both the original attempts and the receipt-assisted comparison. [Experiment and results](2026-11-26-dependency-context.md)
 
 Updated 2026-11-14. The [original proposal](lain-agent-harness-proposal.md) defines the research scope; this page translates its phases into current evidence and remaining gates. [Status](STATUS.md) records outcomes, [issues](ISSUES.md) records limitations. The ordering below is a working plan, not authorization to exceed module boundaries.
@@ -272,6 +301,64 @@ matched sequence; LifelongAgentBench remains paused.
 
 For [planner delegation](2026-11-21-planner-delegation.md), score ambiguity recognition, assignment publication, concurrent execution, and evidence-dependent selection individually.
 
+The general planner's first persistent-memory check uses a known note key across separate JVMs. A later delegation test can ask the planner to discover a prior worker result in the catalog and decide whether its verification assumptions still apply. See the [handoff experiment](2026-11-22-general-planner.md).
+
+The [one-gap audit](2026-11-22-planner-guide-audit.md) exercised source-grounded delegation. An independent learner test using the original versus a revised guide would measure teaching value. This audit checked a proposed example, without running that comparison.
+
+The optional self-verification path now has controlled coverage. [One live synthesis](2026-11-22-optional-planner-observation.md) used zero observations. Voluntary selection and correct interpretation of disconfirming runtime evidence remain open.
+
+The matched temperature-1.0 medium and xhigh guide trials are complete. Each used one provider call. Voluntary verification remains open under both tested settings. [Trial results](2026-11-22-optional-planner-observation.md#temperature-10-with-thinking-enabled)
+
+The [context history comparison](2026-11-25-context-history.md) tests exact recall of two revisions. A separate ordering test would hold the set of observations fixed and vary only their presentation order.
+
+The [attempt-branch restart protocol](2026-11-25-attempt-branch-experiment.md) specifies two checkpoints and three matched memory conditions. Its first gate is a deterministic support and replay control before six live readers.
+
+The [optional CLI comparison](2026-11-25-attempt-branch-experiment.md#optional-cli-and-plain-text-decisions) adds two matched pairs for arithmetic verification and delimiter repair. Plain-text decisions and ordinary admission feedback are available in both arms.
+
+The [four optional CLI readers completed](2026-11-25-planner-cli-results.md#live-results). The next design question is whether typed command arguments and actionable syntax diagnostics improve voluntary verification. The six-reader archive comparison remains separate.
+
+The [thinking-enabled rerun](2026-11-25-planner-cli-results.md#rerun-at-temperature-10-with-thinking-enabled) exhausted the per-call budget before action selection in all four sessions. The [12,288-token comparison](2026-11-25-planner-cli-results.md#larger-completion-budget-on-november-26) subsequently verified one pricing session and one repair session. Repeated matched trials would be needed to estimate reliability or the effect of CLI access.
+
+The [trace-enabled repair](2026-11-25-planner-cli-results.md#cli-bracket-repair-with-a-saved-thinking-trace) captured both reader receipts and the truncated final turn. A targeted follow-up could vary the specificity of the reader diagnostic at a fixed budget and score whether the next submission compiles and passes the four price checks.
+
+The [positioned diagnostic pilot](2026-11-25-planner-cli-results.md#positioned-bracket-diagnostics) verified a repair on the first live call following an actual reader diagnostic. A reliability comparison would repeat the post-reader prompt with generic versus positioned feedback at matched sampling seeds across multiple broken drafts.
+
+## Guided compiler feedback — November 26
+
+**Completed:** The guided tool-feedback acceptance criterion is satisfied for the one-delimiter repair fixture. Voluntary tool selection has its own acceptance criterion. [Acceptance record](2026-11-26-compiler-reader.md#closed-acceptance-criterion)
+
+### Next editor experiment — Lain authors her own context policy
+
+Give Lain a read-only view of the request and chronological journal, an example of applying a named network to a request, and an explicit way to choose a lexical child for a future turn. Let Lain write the selection policy herself. Test that the current request stays fixed, the next request uses the selected events in chronological order, omitted events remain retrievable by identity, and new definitions land in the selected child. Measure prompt size and recall with and without her policy.
+
+The [controlled self-compaction experiment](2026-11-26-self-compaction.md#controlled-result) passed omission, archived recovery, attribution, lexical placement and two autonomous CLI-update deliveries. Live acceptance requires a reachable Flash endpoint, a model-authored policy admitted before the challenge, and provider prompt and total token counts across the comparison.
+
+The localhost Flash connectivity gate passed outside the sandbox. Live comparison and policy authorship remain open after a full-history result timeout. [Provider response](/home/lain/reports/lain-self-compaction-network-recovery/full/response-1.edn)
+
+The live arity-repair replay passed with one Flash correction. The independent comparison ended after a full-history source rejection and two HTTP timeouts. Flash installed its eight-event policy. Live recovery from Datomic remains open. [Results](2026-11-26-self-compaction.md#application-arity-and-autonomous-repair)
+
+Live typed-result lookup and exact reads have been demonstrated once. Repeatable end-to-end live recall, followed by live lexical nomination and environment continuation, remains open. [Typed trials](2026-11-26-self-compaction.md#typed-cli-results)
+
+The complete-example live run satisfied recall and attribution. Live lexical nomination and the following environment-update check remain open. [Run record](2026-11-26-self-compaction.md#complete-store-and-fetch-examples)
+
+Live lexical nomination, inheritance and child-local binding checks passed after a verified guide read. The remaining live gate is admission and exact results following autonomous CLI delivery. [Results](2026-11-26-self-compaction.md#guide-assisted-lexical-child)
+
+Live Flash repaired both CLI failure types in a focused replay. The fresh end-to-end comparison passed recall and stopped at guide retrieval. Independent end-to-end live coverage remains open. [Run record](2026-11-26-self-compaction.md#autonomous-cli-response-repair)
+
+File-based context and successive CLI wakeups passed focused live verification in the main editor entry. The compact experiment's guide-read gate remains open in the most recent independent run. [Results](2026-11-26-self-compaction.md#file-backed-context)
+
+The isolated dependency-index recall gate passed with model-selected references and runtime-generated lookup examples. Unguided two-result recovery remains open. [Results](2026-11-26-self-compaction.md#policy-selected-dependency-index)
+
+The editor threshold and live same-turn journal reads passed separately. A combined long-history live trial remains open. [Checks](2026-11-26-self-compaction.md#automatic-editor-compaction)
+
 The described-link prototype checks whether stored premise references survive a later revision and whether the selected evidence packet contains the linked originals. A subsequent budgeted retrieval trial can measure which descriptions need to enter each question's context. [Experiment](2026-11-26-dependency-context.md#stored-descriptions-for-dependency-links)
 
+The dependency editor integration covers a fresh-session gateway test, two speaker channels, persisted evidence selection and automatic tool continuation. Budget-governed repeated recognition remains separate work. [Integration record](2026-11-26-dependency-context.md#native-soul-editor-integration)
+
 Assess generalization on longer histories with naturally recorded dependency edges and cases where neither stored tariff applies. [Reuse experiment](2026-11-26-reuse-context.md)
+
+Keep ordinary chronological dispatch, explicit database operations, and threshold-triggered compaction covered by the focused editor suites. [Context policy](2026-11-26-dependency-context.md#chronological-main-loop-default-on-november-27)
+
+Use the [shared-session regression](../test/lain_harness/editor_context_input_test.clj) when changing session creation or extensions. Check two successive request receipts, session and run identity, and the evaluated value of an export installed between requests.
+
+For native adapter changes, verify the pushed file via a disposable bare remote, live owner continuity, and actual native compaction acknowledgments. [Acceptance run](2026-12-07-native-adapters.md).

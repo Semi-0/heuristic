@@ -1,0 +1,7 @@
+(load-lain "experiments/planner-memory/common.lain")
+(define page (plan:recall note-key 0 2048))
+(define note (switch (data:get :text page) (data:equal? (data:get :complete? page) true)))
+(define plan (plan-for-task "Use the saved handoff note to answer the current task. Copy the note verbatim as the string sent to the existing result cell. Your entire response must be one parenthesized Lain expression. For example if the note were: Close the blue door. Then return exactly: (-> \"Close the blue door.\" result) . Use the actual note instead. No prose or Markdown."
+  (text:format "%s\n\nSaved handoff note:\n%s" task note)))
+(define outcome (plan:release plan result))
+(define admission ((slot :receipt) plan))

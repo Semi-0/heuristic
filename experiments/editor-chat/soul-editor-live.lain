@@ -1,0 +1,138 @@
+(load-lain "soul-refined.lain")
+(load-lain "lib/editor-session.lain")
+(load-lain "lib/past-journal.lain")
+(load-primitive-environment "lain_harness/editor_dispatch_world.clj"
+  :lain-harness.editor-dispatch-world/primitive-bindings 1)
+(load-primitive-environment "lain_harness/editor_graph_inspection.clj"
+  :lain-harness.editor-graph-inspection/primitive-bindings 1)
+(load-primitive-environment "lain_harness/editor_api_catalog.clj"
+  :lain-harness.editor-api-catalog/primitive-bindings 1)
+(load-primitive-environment "lain_harness/editor_api_reference.clj"
+  :lain-harness.editor-api-reference/primitive-bindings 1)
+
+(load-primitive-environment "lain_harness/editor_identity.clj"
+  :lain-harness.editor-identity/primitive-bindings 1)
+
+(load-primitive-environment "lain_harness/identity_receipt.clj"
+  :lain-harness.identity-receipt/primitive-bindings 1)
+
+(define identity-at-start (identity:load))
+(define context
+  (text:format "%s\n%s\n%s %s"
+               (prompt:text "editor-system.txt")
+               (prompt:text "lain-language.txt")
+               (prompt:text "editor-world.txt")
+               (text:format "%s\n%s" (prompt:text "editor-context.txt") "Your saved self-description accompanies each request. When significant evidence changes what you know about yourself, inspect journal events and call (identity:remember REVISION THROUGH-SEQ SUMMARY). Cite event numbers. Earlier summaries and original event text are readable with (identity:event REVISION SEQ OFFSET), using sequence 0 for the summary. Check current bindings for live capabilities.")))
+
+(define conversation-request
+  (network [chronology]
+    (session:packet (world:route (editor:next-request chronology) chronology))))
+
+(define api:env execution-environment)
+(define bindings (network [] (inspect:bindings execution-environment)))
+(define chronology (let-cell [port] port))
+(define inspect:chronology (network [] (cell:reference chronology)))
+
+(define seed
+  (env:extend (editor:scope-for-chronology chronology)
+    (env:struct
+      :identity:remember (network [revision through summary] (identity:save revision through summary (identity:review chronology through)))
+      :identity:event identity:event
+      :interact:progress interact:progress
+      :past:runs past:runs
+      :past:events past:events
+      :past:read past:read
+      :bindings bindings
+      :inspect:chronology inspect:chronology
+      :inspect:neighbors inspect:neighbors
+      :runtime runtime
+      :conversation-request conversation-request
+      :describe-environment describe-environment
+      :cell:value cell:value
+      :cell:input cell:input
+      :data:snapshot data:snapshot
+      :data:get data:get
+      :data:record data:record
+      :data:merge data:merge
+      :seq:count seq:count
+      :prim-slot prim-slot
+      :lexical-child lexical-child
+      :extend-env extend-env
+      :env:slot env:slot
+      :environment:describe environment:describe
+      :environment:overview environment:overview
+      :neighbors neighbors
+      :node-info node-info
+      :observe-network observe-network
+      :observe-network-retained observe-network-retained
+      :trace:semantic trace:semantic
+      :trace:roots trace:roots
+      :trace:dataflow trace:dataflow
+      :trace:with-values trace:with-values
+      :trace:children trace:children
+      :trace:caller trace:caller
+      :trace:upstream trace:upstream
+      :trace:downstream trace:downstream
+      :trace:history trace:history
+      :trace:calls trace:calls
+      :world:inspect world:inspect
+      :world:spawn world:spawn
+      :world:rewrite world:rewrite
+      :world:forget world:forget
+      :world:neighbors world:neighbors
+      :world:use world:use
+      :world:run world:run
+      :world:timings world:timings
+      :world:closure world:closure
+      :api:env api:env
+      :api:list api:list
+      :api:help api:help
+      :api:search api:search
+      :api:scope api:scope
+      :api:lookup api:lookup)))
+
+(define input-name "soul")
+(define user-input (chat:inbox input-name))
+(define codex-input (chat:inbox "soul-codex"))
+(define fixture-input (chat:inbox "soul-fixture"))
+(define turns (let-cell [port] port))
+(chat:initialize turns (chat:empty))
+
+(-> (editor:chronicle (editor:run-id) context user-input codex-input fixture-input turns editor:context-events)
+    chronology)
+
+(define retained-journal (history:retain chronology))
+
+(define soul-model (model))
+(define request-policy
+  (network [packet] (identity:packet (api:reference-packet packet api:env) chronology)))
+(define soul-run
+  (session:open seed (editor:live-call request-policy (conversation-request chronology))
+           soul-model))
+(-> ((slot :environment) soul-run) execution-environment)
+(define execution-receipt ((slot :compilation) soul-run))
+(editor:record-response (model:output soul-model)
+                        (identity:settled (editor:settled-receipt execution-receipt))
+                        turns)
+
+(load-primitive-environment "lain_harness/interact_views.clj"
+  :lain-harness.interact-views/primitive-bindings 1)
+
+(define chat-history
+  (editor:live-history (editor:named-history chronology turns)
+                       (model:preview soul-model) turns))
+(define chat-io (chat:io input-name "Semi" chat-history))
+(define model:progress
+  (network [model]
+    (view:progress
+      "Reading identity" identity-at-start
+      "Connecting model" (model:preview model)
+      "Reading chronology" chronology
+      "Loading history" chat-history
+      "Connecting input" chat-io
+      "Displaying history" (view:mounted "textlist")
+      "Attaching input" (view:mounted "interact-text-box"))))
+(define progress (model:progress soul-model))
+(interact (v-view (view:when (loading? progress) (progress-bar progress))
+                  (textlist chat-history)
+                  (interact-text-box chat-io)))

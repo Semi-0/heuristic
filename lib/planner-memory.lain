@@ -1,0 +1,11 @@
+(load-lain "lib/planner.lain")
+
+;; An immutable note chosen by the agent, scoped by a caller-supplied versioned id.
+(define plan:remember
+  (network [plan key note]
+    (context:archive key :agent-note (plan:release plan note))))
+
+;; Returns the existing bounded page interface, including :text, :next and :complete?.
+(define plan:recall
+  (network [key offset limit]
+    (context:read key offset limit)))

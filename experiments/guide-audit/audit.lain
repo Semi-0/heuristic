@@ -1,0 +1,40 @@
+(load-lain "experiments/guide-audit/editor.lain")
+(define inventory (let-cell [port] port))
+(define guide (let-cell [port] port))
+(define task (let-cell [port] port))
+(define job-a (let-cell [port] port))
+(define job-b (let-cell [port] port))
+(define packet
+  (network [id role question]
+    (data:record :id id :text role :messages
+      (seq:of (data:record :role "system" :content role)
+              (data:record :role "user" :content question)))))
+(define bind (network [env name ref] (extend-env env (env:reference-slot name ref))))
+(define team (bind (bind (empty-env) "job-a" (cell:reference job-a)) "job-b" (cell:reference job-b)))
+(define lead (model))
+(define plan (plan:run
+  (struct :bindings team :request (packet "dispatch"
+    "Lead a read-only Lain documentation audit. Design the investigation and delegate to your two independent Flash research workers. Give each a self-contained assignment with a criterion for counterevidence. They can choose exact files from the inventory, then will see the whole guide. Your entire public response must be exactly two short lines of valid Lain. All actual instructions must be INSIDE the string literals. Example from an unrelated domain:\n(-> \"Compare two recipes and look for a counterexample in the glossary.\" job-a)\n(-> \"Check whether ingredient substitutions are explained under another name.\" job-b)\nReplace both sample sentences with your real assignments, one sentence per worker, at most 35 words each. No prose before, between or after the forms. No quotes inside the sentences."
+    (text:format "%s\nSource inventory and guide headings:\n%s" task inventory))) lead))
+(define admission ((slot :receipt) plan))
+(define text-reply
+  (network [agent request]
+    (let [out (model:output agent)]
+      (-> request (model:input agent))
+      (switch (data:get :text out)
+        (logic:all (data:equal? (data:get :request-id out) (data:get :id request))
+                   (data:equal? (data:get :finish-reason out) "stop"))))))
+(define researcher
+  (network [id assignment]
+    (let [choose (text-reply (model) (packet (str id "-select")
+             "Choose up to eight source excerpts for your assignment, one exact inventory path per line followed by a space and starting line number (1-based). Each read returns up to 110 lines. You will receive the full numbered guide independently. Respond only with the paths and numbers."
+             (text:format "Assignment: %s\nInventory:\n%s" assignment inventory)))
+          passages (research:read choose)]
+      (text-reply (model) (packet (str id "-research")
+        "Carry out the assigned investigation using these sources. Cite exact displayed line numbers for every finding and for the closest contrary passage in the guide, distinguish gap in example from missing concept and project primitive from language. Offer a minimal executable example and expected observation only where justified. Mark source reading and untested hypotheses. No edits. Up to 500 words."
+        (text:format "%s\nSOURCE EXCERPTS\n%s\nFULL GUIDE\n%s" assignment passages guide))))))
+(define finding-a (researcher "a" (plan:release plan job-a)))
+(define finding-b (researcher "b" (plan:release plan job-b)))
+(define edit (guide:edit (guide:handoff finding-a finding-b)))
+(define editor-admission ((slot :receipt) edit))
+(define synthesis ((slot :note) edit))

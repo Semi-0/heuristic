@@ -1,0 +1,11 @@
+(load-lain "lib/planner-memory.lain")
+(define task (let-cell [port] port))
+(define note-key (let-cell [port] port))
+(define result (let-cell [port] port))
+(define seed (extend-env (empty-env) (env:reference-slot "result" (cell:reference result))))
+(define plan-for-task
+  (network [instructions question]
+    (let [request (data:record :id "plan" :text instructions :messages
+            (seq:of (data:record :role "system" :content instructions)
+                    (data:record :role "user" :content question)))]
+      (plan:run (struct :bindings seed :request request) (model)))))

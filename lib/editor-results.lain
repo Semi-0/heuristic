@@ -1,0 +1,7 @@
+(load-primitive-environment "lain_harness/editor_cell_results.clj"
+  :lain-harness.editor-cell-results/primitive-bindings 1)
+
+(define result:journal-index
+  (network [offset] (result:journal-page chronology :index :unused offset)))
+(define result:journal-read
+  (network [id offset] (result:journal-page chronology :read id offset)))

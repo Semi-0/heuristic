@@ -1,5 +1,34 @@
 # Remaining issues and limits
 
+The BITS lead serialized two jobs despite a public tree interface suitable for independent development. The measured 6.36× time ratio comes from one pair with no concurrent model calls and substantial solo rework. The benchmark supplies the three observable condition names. Hidden score parity and a signed release do not establish parallel decomposition or general speedup. [Evidence](2026-12-16-goal-dispatch-research.md#completed-bits-comparison)
+
+The Shopify reviewer can approve a complete report after checking a single metric. The paired review measures whether a reviewer finds a counterexample. Full metric coverage and an implementer repair loop remain outside that run. [Reviewer contract](2026-12-16-shopify-paired-review.md#prompt-and-repair-feedback)
+
+The original database campaign retained shell markers only. Its exact live CLI outputs cannot be reconstructed. The follow-up archives model and CLI evidence for newly launched workers. [December 15 evidence](2026-12-15-agent-run-traces.md)
+
+The coding harness accepted a progress reply as a final submission on Sphinx 9230. Flash still intended to inspect the working tree when the harness froze its diagnostic script. [Incident and regression criteria](../TODO.md)
+
+Verified uses a fresh temporary filesystem per tool call. Script feedback identifies write-only turns, but a script saved in one container’s temporary directory is still unavailable in the next. [Tracked bug](../TODO.md)
+
+The saved Flash responses that failed before execution both contained valid JSON Unicode escapes. The corrected decoder reads both. The pinned evaluator also reversed the implementation in both Heuristic submissions before grading. [Requests recovery rerun](2026-12-04-requests-recovery.md)
+
+The Modin evaluator crashed before reporting the target test under QEMU 8.2 and 10.0.4. The scikit-learn evaluator’s test patch removes a required preservation test, so even the upstream reference patch was graded unresolved. [SWE-EVO pilot](2026-12-03-swe-evo.md)
+
+The incident worker repaired routing and answered both briefings in a fresh trial after a public audit correction. The first tuning reply displayed a contradiction. The experiment leaves independent diagnosis, repeatability and transfer beyond the incident adapter open. [Incident trial](2026-12-01-intake-policy.md#follow-up-on-graph-valued-replies)
+
+Lain inspected her loop and wrote the corrected policy in one submission. Both held-out inputs were exact, but the worker returned graph values. The trace cannot establish that inspection informed the edit. The trial adapter controls only incident intake, and one pair of runs leaves repeatability and spontaneous diagnosis open. [Intake trial](2026-12-01-intake-policy.md)
+
+One missed-alert repair transferred successfully with journal feedback. Reliability, spontaneous fault detection and the causal effect of the feedback format remain open. [Repair trial](2026-12-01-context-attention.md#diagnosing-a-missed-alert)
+
+Choosing these operations spontaneously remains unmeasured. Flash passed the world task once with the revised prompt. The model repeatedly shadowed the supplied stock cell in the wiring task. [Context and attention probe](2026-12-01-context-attention.md)
+
+The result-to-context path has controlled worker coverage. Live provider adoption and long-running event volume remain unmeasured. [Editor composition](2026-12-01-editor-composition.md)
+
+
+A database result tracks its invocation inputs. Independent database commits do not currently invalidate that cell. [Reactive tool results](2026-12-01-reactive-tool-results.md)
+
+The revised editor prompt has runtime coverage. Whether it increases spontaneous composition needs a matched provider comparison. [Composition check](2026-12-01-editor-composition.md)
+
 Dependency recognition can select unnecessary evidence. The question-rooted prototype uses one small catalog, a host scheduler, structured fixture tools and one trial per condition. General retrieval precision and concurrent production latency remain open. [Experiment and results](2026-11-26-dependency-context.md)
 
 Updated 2026-11-14. Entries distinguish observed failures from unproved scope. Do not treat old failures as current defects without their recorded conditions. [Status](STATUS.md) · [Plan](PLAN.md).
@@ -287,6 +316,52 @@ matched sequence; LifelongAgentBench remains paused.
 
 In the [planner delegation pilot](2026-11-21-planner-delegation.md), a planner that accurately describes both candidate rules can satisfy an explanation request without dispatching verification jobs. The available slot count bounds this experiment. TTMS branch tags record the branch assumed by a verification path. Source admission and call records supply the model-side evidence.
 
+The [handoff memory trial](2026-11-22-general-planner.md) shows that exact text can reach the next model request even when the model fails to express its answer as executable Lain. Inspect both the retrieval and the final output port. The sample reader consumes a single complete page by supplied key.
+
+In the [guide audit](2026-11-22-planner-guide-audit.md), full guide access and two research workers still led to an incorrect prediction for a downstream conditional. Dispatch also needed a concrete response-format correction. Keep original claims separate from executed observations.
+
+The [optional observation trial](2026-11-22-optional-planner-observation.md) distinguishes compiling an example from checking its results. All six forms were admitted while the example cells remained unknown. The planner published its claim without observing them.
+
+The [two-revision probe](2026-11-25-context-history.md) has one subscription and a fixed event budget. Concurrent subscriptions, selection under a context limit and durable history require separate checks.
+
+In the [optional CLI pairs](2026-11-25-planner-cli-results.md#live-results) both pricing readers interpreted the QUOTE argument label literally. FINAL returned an exact repair without submission. The pricing CLI teardown lacked its final receipt; both subsequent repair closures were verified. Voluntary CLI use and its effect on correctness remain unmeasured.
+
+In the [thinking-enabled rerun](2026-11-25-planner-cli-results.md#rerun-at-temperature-10-with-thinking-enabled), the shared 512-token limit was exhausted entirely by reasoning in all four first responses. The model issued no action that could test pricing or bracket repair.
+
+The [20,480-token CLI repair](2026-11-25-planner-cli-results.md#cli-bracket-repair-with-a-saved-thinking-trace) demonstrated voluntary reader use. Its over-closed candidate received the generic diagnostic `Expected exactly one form`. Flash exhausted the next call before submission. The experiment has not measured whether a more specific diagnostic helps.
+
+The [positioned bracket reader](2026-11-25-planner-cli-results.md#positioned-bracket-diagnostics) supersedes the generic trailing-delimiter diagnostic for CLI checks and submission. One guided repair passed. Its benefit across runs and other delimiter mistakes remains unmeasured.
+
+The [live self-compaction comparison](2026-11-26-self-compaction.md#live-attempt) terminated with a transport failure before receiving any Flash completions. The controlled run verifies the session plumbing and speaker provenance. Live selection behavior and token cost remain unmeasured.
+
+A subsequent approved run verified live Flash connectivity. The current observed blocker is an unresolved full-history answer form. [Provider response](/home/lain/reports/lain-self-compaction-network-recovery/full/response-1.edn)
+
+The live arity-repair replay passed with one Flash correction. The independent comparison ended after a full-history source rejection and two HTTP timeouts. Flash installed its eight-event policy. Live recovery from Datomic remains open. [Results](2026-11-26-self-compaction.md#application-arity-and-autonomous-repair)
+
+With twelve retrieval rounds available, Flash answered after four. It selected recent recall events after its broad query also returned rows linked to the original requesters. [Receipts](/home/lain/reports/lain-twelve-rounds-live-20261126/self/summary.edn)
+
+Typed record lookup surfaced both CLI outputs in a live trial. A fresh trial emitted bare queries with tool-call markup and omitted the continuation action, so the query results did not trigger an exact read. [Typed trials](2026-11-26-self-compaction.md#typed-cli-results)
+
+After live recall passed, Flash emitted def forms in the lexical nomination reply and no valid child was returned. [Recorded reply](/home/lain/reports/lain-complete-examples-live-20261126/self/response-6.edn)
+
+The guide-assisted live run resolved the observed lexical nomination failure in one trial. Both CLI updates reached the worker but response admission and exact results failed. [Run record](2026-11-26-self-compaction.md#guide-assisted-lexical-child)
+
+Live Flash repaired both CLI failure types in a focused replay. The fresh end-to-end comparison passed recall and stopped at guide retrieval. Independent end-to-end live coverage remains open. [Run record](2026-11-26-self-compaction.md#autonomous-cli-response-repair)
+
+The smaller initial prompt did not reduce total tokens in the measured file-backed comparison. Live guide retrieval remains variable. The editor can still generate an unresolved final expression despite receiving correct CLI receipts. [Evidence](2026-11-26-self-compaction.md#file-backed-context)
+
+Live dependency-index recall depended on complete lookup examples in these trials. The successful recall trial spent 9,079 total tokens and stopped at the separate lexical guide-read gate. [Results](2026-11-26-self-compaction.md#policy-selected-dependency-index)
+
+The editor trigger uses an estimated token count. A single very large pinned user input can exceed the recent-history target. [Checks](2026-11-26-self-compaction.md#automatic-editor-compaction)
+
 Described dependency links make relations inspectable, but rendering the entire link index on every recognition call repeats descriptions. Per-question incremental retrieval and full prompt token budgeting remain untested. [Protocol trial](2026-11-26-dependency-context.md#stored-descriptions-for-dependency-links)
 
+The dependency-enabled editor can incur two xhigh generations per dispatch plus a short-lived Datomic JVM. Production latency at long conversation lengths remains unmeasured. [Integration record](2026-11-26-dependency-context.md#native-soul-editor-integration)
+
 The reuse fixture supplies complete provenance edges and visible index labels. Its six matched decisions per arm measure one shop workflow. Long-history reliability and unsupervised edge recognition remain open. [Reuse experiment](2026-11-26-reuse-context.md)
+
+A running experiment may still own its earlier context controller after the default entry changes. Its request receipts identify which route served each turn. [Chronological default](2026-11-26-dependency-context.md#chronological-main-loop-default-on-november-27)
+
+Wired restores persisted messages and recorded graph feedback after workspace lock. In-memory lexical bindings and live computations end with the compiler process. Older web threads retain the history their adapter recorded. [Session lifetime](2026-12-07-shared-session.md).
+
+Native worker compaction state expires with the unlocked session. Git checkouts persist, and a fresh worker can reconstruct recorded chat history. Host-specific extensions that require interactive terminal input need a separate UI adapter. [Scope and checks](2026-12-07-native-adapters.md).

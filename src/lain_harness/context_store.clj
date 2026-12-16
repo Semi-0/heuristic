@@ -21,6 +21,13 @@
          [:catalog/evidence :db.type/ref true]
          [:catalog/claim-chunk :db.type/string true]
          [:catalog/author :db.type/keyword false]
+         [:catalog/result-type :db.type/keyword false]
+         [:catalog/result-job :db.type/string false]
+         [:catalog/result-request :db.type/ref false]
+         [:catalog/exit-code :db.type/long false]
+         [:catalog/event-speaker :db.type/keyword false]
+         [:catalog/event-seq :db.type/long false]
+         [:catalog/event-dependency :db.type/ref true]
          [:catalog/supersedes :db.type/ref true]]))
 
 (defn install! [store]
@@ -48,6 +55,63 @@
   (let [receipt {:status :archived :id id :kind kind}]
     (swap! (:journal store) conj (assoc receipt :operation :archive))
     receipt))
+
+(defn- result-fields [store event]
+  (when-let [{:keys [type job request exit stdout stderr]} (:result event)]
+    (when-not (and (= [:cli :cli :tool-output] ((juxt :channel :speaker :kind) event))
+                   (= type :cli/process) (string? job) (keyword? request)
+                   (integer? exit) (string? stderr) (string? stdout) (= stdout (:text event)))
+      (throw (ex-info "Invalid CLI result envelope" {:id (:id event)})))
+    (let [call (entity store (first (:depends-on event)))
+          origin (entity store request)]
+      (when-not (and (= 1 (count (:depends-on event))) (= :tool-call (:catalog/evidence-kind call))
+                     (= :user (:catalog/evidence-kind origin))
+                     (some #{(:db/id origin)} (map :db/id (:catalog/event-dependency call))))
+        (throw (ex-info "CLI request does not match its call provenance" {:id (:id event)}))))
+    {:catalog/result-type type :catalog/result-job job :catalog/exit-code exit
+     :catalog/result-request [:catalog/id request]}))
+
+(defn archive-event! [store {:keys [id kind speaker seq depends-on] :as event}]
+  (let [chunks (catalog/archive-chunks (pr-str event))]
+    (locking (:references store)
+      (let [old (entity store id)]
+        (if (:catalog/id old)
+          (when-not (and (= kind (:catalog/evidence-kind old))
+                         (= (set chunks) (set (:catalog/evidence-chunk old))))
+            (throw (ex-info "Immutable journal event conflicts" {:id id})))
+          (d/transact (:connection store)
+                      {:tx-data [(cond-> (merge (result-fields store event) {:catalog/id id :catalog/evidence-kind kind
+                                         :catalog/author :observation :catalog/evidence-chunk chunks
+                                         :catalog/event-speaker speaker :catalog/event-seq seq})
+                                  (clojure.core/seq depends-on)
+                                  (assoc :catalog/event-dependency
+                                         (mapv #(vector :catalog/id %) depends-on)))]}))))
+    (let [receipt {:operation :archive-event :id id :kind kind :speaker speaker :seq seq}]
+      (swap! (:journal store) conj receipt)
+      receipt)))
+
+(defn store-result!
+  "Store a typed agent result with an immutable ID and a reference to its evidence."
+  [store id type job evidence-id value]
+  (when-not (and (keyword? id) (keyword? type) (string? job) (keyword? evidence-id)
+                 (string? value))
+    (throw (ex-info "Expected result ID, type, job, evidence ID and exact value text" {})))
+  (let [record {:type type :job job :evidence evidence-id :value value}
+        chunks (catalog/archive-chunks (pr-str record))]
+    (locking (:references store)
+      (when-not (:catalog/evidence-kind (entity store evidence-id))
+        (throw (ex-info "Unknown result evidence" {:id evidence-id})))
+      (let [old (entity store id)]
+        (if (:catalog/id old)
+          (when-not (and (= :agent (:catalog/author old)) (= :agent-result (:catalog/evidence-kind old))
+                         (= (set chunks) (set (:catalog/evidence-chunk old))))
+            (throw (ex-info "Immutable result identity conflicts" {:id id})))
+          (d/transact (:connection store)
+                      {:tx-data [{:catalog/id id :catalog/author :agent
+                                  :catalog/evidence-kind :agent-result :catalog/result-type type
+                                  :catalog/result-job job :catalog/evidence [[:catalog/id evidence-id]]
+                                  :catalog/evidence-chunk chunks}]}))))
+    {:status :stored :id id :evidence evidence-id}))
 
 (defn read! [store id offset limit]
   (when-not (and (nat-int? offset) (pos-int? limit) (<= limit 2048))
@@ -133,15 +197,33 @@
       (swap! (:journal store) conj {:operation :page :query query :rules rules :result result})
       result)))
 
+(defn lineage! [store id]
+  (let [db (d/db (:connection store))
+        fields [:catalog/id :catalog/evidence-kind :catalog/event-speaker :catalog/event-seq]
+        parents (fn [pattern] (conj fields {(list 'limit :catalog/event-dependency 9) pattern}))
+        event (d/pull db (parents (parents fields)) [:catalog/id id])]
+    (when-not (:catalog/event-seq event)
+      (throw (ex-info "Lineage requires an archived journal event" {:id id})))
+    (letfn [(node [e depth]
+              (let [deps (:catalog/event-dependency e)]
+                (cond-> {:id (:catalog/id e) :kind (:catalog/evidence-kind e)
+                         :speaker (:catalog/event-speaker e) :seq (:catalog/event-seq e)}
+                  (pos? depth) (assoc :parents (mapv #(node % (dec depth))
+                                                     (take 8 (sort-by :catalog/event-seq deps))))
+                  (> (count deps) 8) (assoc :truncated? true))))]
+      (node event 2))))
+
 (defn facilities [store]
   (let [operations {:archive (partial archive! store) :read (partial read! store)
-                    :index (partial index! store) :page (partial page! store)
+                    :store-result (partial store-result! store) :lineage (partial lineage! store) :index (partial index! store) :page (partial page! store)
                     :resolve (partial catalog/resolve! store) :register (partial catalog/register! store)}
         interpreter
         (reify op/EffectInterpreter
           (interpret-effect! [_ owner context {:keys [operation arguments]} emit!]
             (let [result (try
                            (let [network (session/network (host/current-session owner))]
+                             (when-let [authorize (:authorize store)]
+                               (authorize operation arguments))
                              (case operation
                                :inspect (apply inspection/inspect network arguments)
                                :register (let [reference (second arguments)
@@ -167,7 +249,7 @@
      {:id ::facilities
       :primitives
       (into {} (for [[name operation] {'context:archive :archive 'context:read :read
-                                       'context:index :index 'context:query :page
+                                       'context:store-result :store-result 'context:index :index 'context:query :page 'context:lineage :lineage
                                        'context:resolve :resolve 'context:inspect :inspect 'context:register :register}]
                  [name (op/async-op interpreter
                                     (fn [make]

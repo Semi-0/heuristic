@@ -1,0 +1,4 @@
+(load-lain "experiments/planner-memory/common.lain")
+(define plan (plan-for-task "You plan equipment handoffs. Return one executable Lain form only. Connect your note as a string to result using (-> \"your note\" result). Record the instructions and identifiers accurately for a colleague in a later session." task))
+(define outcome (plan:remember plan note-key result))
+(define admission ((slot :receipt) plan))

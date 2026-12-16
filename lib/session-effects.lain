@@ -1,0 +1,10 @@
+;; Both the compiler tool and the live inspector capture this writable endpoint
+;; before the Soul runtime supplies its lexical child.
+(define file:compile
+  (network [path] (workspace:compile path execution-environment)))
+
+(define editor:context-events (let-cell [port] port))
+(define context:input
+  (network [label result]
+    (editor:publish-context label result (data:snapshot result) editor:context-events)
+    "Connected to context."))

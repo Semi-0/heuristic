@@ -1,0 +1,22 @@
+(load-lain "soul-refined.lain")
+(load-primitive-environment "lain_harness/editor_conversation.clj")
+
+(define chat-history
+  (network [user-input context agent]
+    (let-cell [replies mailbox]
+      (chat:initialize replies (chat:empty))
+      (chat:initialize mailbox (chat:initial-state))
+      (let [proposal (chat:next user-input replies context)]
+        (chat:feedback (chat:ref mailbox) (chat:previous-version proposal) proposal)
+        (-> (prim-slot :packet mailbox) (model:input agent))
+        (chat:record (model:output agent) replies)
+        (chat:transcript user-input replies)))))
+
+(load-lain "lib/editor-inbox.lain")
+
+(define input-name "soul")
+(define user-input (chat:inbox input-name))
+(define context "You are conversing with the user in the Lain editor. Answer their messages in ordinary text.")
+(define history-view (chat-history user-input context (model)))
+(define chat-io (chat:io input-name "Message" history-view))
+(interact (textbox chat-io))

@@ -2,14 +2,12 @@
 (load-file (str (System/getenv "LAIN_HARNESS_ROOT") "/experiments/attempt-cli/tools.clj"))
 (require '[attempt-cli.tools :as tools] '[clojure.java.io :as io] '[clojure.string :as str]
          '[datomic.client.api :as d] '[graph.json :as json]
-         '[lain-harness.soul-session :as soul] '[lain-harness.catalog :as catalog] '[lain-harness.blazux :as qwen]
+         '[lain-harness.dependency-model :as dependency-model] '[lain-harness.soul-session :as soul] '[lain-harness.catalog :as catalog] '[lain-harness.blazux :as qwen]
          '[lain-harness.model-io-session :as model] '[lain-harness.session-publication :as pub]
          '[lain-harness.premise-experiment :as ttms] '[propagators.compiler-2.session :as s]
          '[propagators.compiler-2.session.connected :as c] '[propagators.compiler-2.session.host :as h])
 (def root (System/getenv "LAIN_HARNESS_ROOT"))
-(def settings
-  (assoc qwen/sampling-defaults :model "qwen3.8-flash-next" :reasoning-effort "xhigh"
-         :max-tokens 32768 :timeout-ms 2400000))
+(def settings dependency-model/settings)
 (def questions
   {:price "Shop p1: an 80-copy invoice was 16000 cents. Flat costs 175 cents/copy. Marginal charges 200 each through 100 and 150 on the excess. Whole charges 200 each through 100 and 150 on ALL copies for larger orders. Quote 140 copies under the current policy using a justified existing callable and the identifying invoice."
    :repair (str "Shop p1: verified 120-copy invoice invoice-120 is 23000 cents; the marginal rule is established. Repair and submit the supplied executable Lain price function. Its current draft is:\n" tools/broken)

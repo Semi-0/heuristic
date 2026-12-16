@@ -2,6 +2,7 @@
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is]]
             [lain-harness.behavior :as behavior]
+            [lain-harness.binding-struct :as binding-struct]
             [lain-harness.model-io :as bridge]
             [lain-harness.model-io-session :as model]
             [lain-harness.soul-session :as soul]
@@ -53,6 +54,8 @@
                                      (collection/content {:base (temporal/occurrence id time v) :support #{}}))))]
         (is (value/nothing? (read-value owner 'latest)))
         (is (= [] (read-value owner 'initial-current)))
+        (is (= [] (read-value owner 'journal-a)))
+        (is (= [] (read-value owner 'journal-b)))
         (is (< (count (read-value owner 'overview)) 100000))
         (is (str/includes? (read-value owner 'overview) ":state :unknown"))
         (is (str/includes? (read-value owner 'overview) ":state :contradictory"))
@@ -66,12 +69,17 @@
         (publish 'source-a :one 1 1)
         (host/step! owner)
         (is (= [1 2] (read-value owner 'latest)))
+        (is (= [1 2] (read-value owner 'journal-a)))
+        (is (= [] (read-value owner 'journal-b)))
         (is (value/nothing? (read-value owner 'other-latest)))
         (publish 'source-b :one 1 9)
         (await! owner #(= [9] (read-value owner 'other-latest)))
         (is (= [1 2] (read-value owner 'latest)))
+        (is (= [1 2] (read-value owner 'journal-a)))
+        (is (= [9] (read-value owner 'journal-b)))
         (publish 'source-a :zero 3 0)
         (await! owner #(= [1 2 0] (read-value owner 'initial-current)))
+        (is (= [1 2 0] (read-value owner 'journal-a)))
         (is (= [1 2] (read-value owner 'latest)))
         (doseq [[revision v] [[1 10] [2 20]]]
           (host/submit! owner
@@ -233,7 +241,7 @@
     (try
       (host/extend! owner (soul/extension owner (atom [])))
       (host/extend! owner (model/declaration root "test/fixtures/operator-examples-base.lain" {}))
-      (host/extend-source! owner "(define port-target)
+      (host/extend-source! owner "(define port-target (let-cell [port] port))
                                  (define memory-port (data:record :value (cell:reference port-target)))
                                  (define port-environment (lexical-child (extend-env (empty-env) (env:reference-slot \"memory-port\" (cell:reference memory-port)))))")
       (let [e (read-value owner 'port-environment)]
@@ -242,4 +250,37 @@
                               :files {"write-port.lain" "(-> 7 (cell:input (data:get :value memory-port)))"}}))
         (host/step! owner)
         (is (= 7 (read-value owner 'port-target))))
+      (finally (host/close! owner)))))
+
+(deftest binding-struct-retains-endpoints-in-one-frame
+  (let [owner (host/open! (model/compiler))]
+    (try
+      (host/extend! owner (soul/extension owner (atom [])))
+      (host/extend! owner (session/session-extension
+                           {:id :binding-struct :primitives (binding-struct/primitive-bindings)}))
+      (host/extend-source!
+       owner
+       "(define destination (let-cell [port] port))
+        (define increment (network [n] (+ n 1)))
+        (define exports (env:struct :write-here destination :inc increment))
+        (define scope (extend-env (empty-env) exports))
+        (define empty-scope (env:extend scope (env:struct)))
+        (define nested (lexical-child scope))")
+      (let [scope (read-value owner 'scope)
+            nested (read-value owner 'nested)
+            frame (get (:frames scope) (:id scope))]
+        (is (= scope (read-value owner 'empty-scope)))
+        (is (= 1 (count (:frames scope))))
+        (is (= '[write-here inc] (mapv first (:bindings frame))))
+        (is (value/nothing? (read-value owner 'destination)))
+        (host/extend! owner
+                      (session/session-extension
+                       {:id :binding-struct-write :target (:id nested) :frames (:frames nested)
+                        :files {"write.lain" "(-> (inc 6) write-here)"}}))
+        (let [session (host/current-session owner)]
+          (is (= (session/binding-cell session 'destination)
+                 (session/scoped-binding-cell session (:id nested) 'write-here)))
+          (is (= (session/binding-cell session 'increment)
+                 (session/scoped-binding-cell session (:id nested) 'inc))))
+        (is (= 7 (read-value owner 'destination))))
       (finally (host/close! owner)))))

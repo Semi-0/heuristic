@@ -54,6 +54,45 @@
       (is (empty? (h/failures owner)))
       (finally (h/close! owner)))))
 
+(deftest typed-cli-provenance
+  (let [store (store)
+        output {:id :ev/out :kind :tool-output :channel :cli :speaker :cli
+                :seq 4 :depends-on [:ev/call] :text ""
+                :result {:type :cli/process :job "formatter" :request :ev/user
+                         :exit 1 :stdout "" :stderr "failed"}}]
+    (doseq [event [{:id :ev/user :kind :user :speaker :semi :seq 1}
+                   {:id :ev/other :kind :user :speaker :codex :seq 2}
+                   {:id :ev/call :kind :tool-call :speaker :lain :seq 3 :depends-on [:ev/user]}]]
+      (context/archive-event! store event))
+    (is (thrown? Exception (context/archive-event! store (assoc-in output [:result :request] :ev/other))))
+    (is (nil? (:catalog/id (context/entity store :ev/out))))
+    (is (= :ev/out (:id (context/archive-event! store output))))
+    (let [root (context/lineage! store :ev/out)
+          call (first (:parents root))
+          user (first (:parents call))]
+      (is (= [:ev/out :ev/call :ev/user] (mapv :id [root call user])))
+      (is (= [:cli :lain :semi] (mapv :speaker [root call user])))
+      (is (every? #(not (contains? % :text)) [root call user])))
+    (is (thrown? Exception (context/lineage! store :ev/missing)))
+    (is (= 1 (:catalog/exit-code (context/entity store :ev/out))))
+    (is (= (pr-str output) (:text (context/read! store :ev/out 0 2048))))
+    (is (= :ev/out (:id (context/archive-event! store output))))))
+
+(deftest compiled-typed-result
+  (let [store (store) owner (h/open! (s/create-session))]
+    (try
+      (context/archive! store :task/source :input "raw")
+      (h/extend! owner (context/facilities store))
+      (h/extend-source! owner "(define saved (context:store-result :result/a :tool/summary \"report\" :task/source \"raw\nvalue\"))")
+      (is (= :stored (:status (await-value owner 'saved))))
+      (is (= :stored (:status (context/store-result! store :result/a :tool/summary "report" :task/source "raw\nvalue"))))
+      (is (= :agent (:catalog/author (context/entity store :result/a))))
+      (is (= [[:result/a]] (:rows (context/page! store
+        "[:find ?id :in $ % :where [?r :catalog/result-type :tool/summary] [?r :catalog/result-job \"report\"] [?r :catalog/evidence ?e] [?e :catalog/id :task/source] [?r :catalog/id ?id]]" "[]" nil 8))))
+      (is (thrown? Exception (context/store-result! store :result/a :tool/summary "report" :task/source "changed")))
+      (is (thrown? Exception (context/store-result! store :result/b :tool/summary "report" :missing "raw")))
+      (finally (h/close! owner)))))
+
 (deftest versioned-claims-and-pages
   (let [store (store)
         claim {:catalog/id :claim/v1 :catalog/description "Agent claim"

@@ -1,0 +1,9 @@
+(load-lain "lib/planner-observation.lain")
+(define guide:editor-role "You are the Lain guide editor. Your public output is executable Lain source in a lexical child. Use ordinary define, network, -> and if. End with one action. The note action publishes a string, for example (-> (data:record :note \"The chain has two links.\") action). The observe action accepts a map of labels to cell references and returns their runtime values to your next turn, for example (-> (data:record :observe (data:record :total (cell:reference total))) action), where total is a binding you define. Choose either action. No Markdown fences around source.")
+(define guide:edit
+  (network [material]
+    (let [bindings (extend-env (empty-env) (env:reference-slot "+" (cell:reference +)))]
+      (plan:with-observation "guide" bindings (model) guide:editor-role material))))
+(define guide:handoff
+  (network [a b]
+    (text:format "Write a short addition to How to Think in Lain for a new programmer. Choose one gap from the research handoff and illustrate it with a small example.\n\nWorker A\n%s\n\nWorker B\n%s" a b)))

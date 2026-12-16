@@ -24,3 +24,17 @@ completion tokens, including 9,469 reasoning tokens. The scripted reader
 action made no provider call. This demonstrates direct compiler feedback on
 one draft. The receipts are in
 `/home/lain/reports/lain-compiler-diagnostics-20261126/flash/repair-cli/`.
+
+## Closed acceptance criterion
+
+**Passed on November 26.** Given a reader invocation on the damaged draft,
+the Lain turn network delivered the exact compiler receipt to Flash. Flash
+submitted the repair, the live child admitted it, and the resulting callable
+returned the expected price for each of the four held-out quantities.
+
+A separate offline audit of the saved run matched the complete follow-up
+message array, checked the provider's submission against the damaged draft,
+recomputed the four expected prices from the rule, and checked session
+closure. All six checks passed. The initial reader invocation was supplied by
+the fixture. Voluntary tool selection is a separate question.
+[Audit receipt](/home/lain/reports/lain-compiler-diagnostics-20261126/flash/tool-feedback-acceptance.json)

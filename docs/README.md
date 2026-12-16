@@ -1,6 +1,10 @@
 # Heuristic documentation
 
+[Live incident intake self-improvement trial](2026-12-01-intake-policy.md)
+
 ## Current maintained pages
+
+- [Heuristic and Wired Chat experiment ledger](experiment-ledger.md)
 
 - [Status and evidence](STATUS.md)
 - [Design and source map](DESIGN.md)
@@ -9,6 +13,16 @@
 - [Original research proposal](lain-agent-harness-proposal.md)
 
 ## Recent experiment reports
+
+- [November 25 — optional planner CLI and Lain repair](2026-11-25-planner-cli-results.md).
+
+- [November 25 — proposed attempt-branch restart experiment and contrast groups](2026-11-25-attempt-branch-experiment.md).
+
+- [November 22 — optional observations in the planner](2026-11-22-optional-planner-observation.md).
+
+- [November 22 — planner-led guide audit](2026-11-22-planner-guide-audit.md).
+
+- [November 22 — general planner and persistent handoff notes](2026-11-22-general-planner.md).
 
 - [November 21 — planner delegation, verification and memory](2026-11-21-planner-delegation.md).
 - [November 18 — context retrieval prompt trials](2026-11-18-context-prompt-repair.md).
@@ -84,3 +98,5 @@ The guide and examples are copied from the local Lain source tree at `projects/d
 - [Pi backend through the existing model session extension](2026-11-16-pi-model-extension.md) — implementation, control checks and terminal comparison.
 
 - [Queryable context: implementation and negative pilot — November 17](2026-11-17-queryable-context.md) (controlled gates pass; indexed acceptance failed; all runs terminal).
+
+- [Soul self-compaction and speaker provenance](2026-11-26-self-compaction.md)
