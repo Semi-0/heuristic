@@ -33,5 +33,5 @@
                                                      :status (:status (ex-data e)))))
                         (throw e)))]
       (write-record! dir (str call ".response.json.gz")
-                     (stamp (assoc base :response (select-keys result [:kind :text :http-status :usage :finish-reason :truncated?]))))
+                     (stamp (assoc base :response (select-keys result [:kind :text :tool-calls :http-status :usage :finish-reason :truncated?]))))
       result)))
