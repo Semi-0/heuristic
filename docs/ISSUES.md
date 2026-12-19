@@ -1,5 +1,7 @@
 # Remaining issues and limits
 
+Shared reasoning consumed most of its time on truncated calls. Two typed action attempts exhausted their repair on a mixed read and script batch. [Flash solo results](2026-12-18-flash-actions.md)
+
 The BITS lead serialized two jobs despite a public tree interface suitable for independent development. The measured 6.36× time ratio comes from one pair with no concurrent model calls and substantial solo rework. The benchmark supplies the three observable condition names. Hidden score parity and a signed release do not establish parallel decomposition or general speedup. [Evidence](2026-12-16-goal-dispatch-research.md#completed-bits-comparison)
 
 The Shopify reviewer can approve a complete report after checking a single metric. The paired review measures whether a reviewer finds a counterexample. Full metric coverage and an implementer repair loop remain outside that run. [Reviewer contract](2026-12-16-shopify-paired-review.md#prompt-and-repair-feedback)

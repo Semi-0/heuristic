@@ -1,5 +1,7 @@
 # Current status and evidence
 
+All 30 solo runs passed replay. There were 23 correct releases and 16 exact deliveries. [Flash solo results](2026-12-18-flash-actions.md)
+
 December 16, 12:09 UTC. The host thermal watchdog interrupted the first Almanac team. Its parser passed, two workers were dispatched and neither made a model request. The solo is frozen and the team retry is subject to normal watchdog admission. [Evidence](2026-12-16-goal-dispatch-research.md#first-almanac-team-attempt)
 
 December 16, 09:34 UTC. The three-project Flash replication started with Almanac solo. Both repetitions use the same public and hidden contracts. [Launch and protocol](2026-12-16-goal-dispatch-research.md#three-project-delivery-replication)

@@ -1,5 +1,7 @@
 # Heuristic documentation
 
+December 18–19, 2026. Three projects and two repeats per client. [Flash solo results](2026-12-18-flash-actions.md)
+
 [Browse the 100-study experiment archive](https://semi-0.github.io/heuristic/) · [Autolith source review](autolith-comparison.md)
 
 [Live incident intake self-improvement trial](2026-12-01-intake-policy.md)

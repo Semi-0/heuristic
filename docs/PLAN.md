@@ -1,5 +1,7 @@
 # Plan and acceptance gates
 
+Keep the baseline as default. Evaluate the separate sandboxed command profile independently of the original five-way comparison. [Flash solo results](2026-12-18-flash-actions.md)
+
 Evaluate six paired delivery ratios across three projects, report unsuccessful arms, and compare the first passing owned writes to the final delivery clock. [Replication protocol](https://github.com/Semi-0/The-Wired/tree/4113c81d5b8070760e28445a6fc25222a20b1a65/benchmarks/goal-replication)
 
 The Flash solo and authored-only BITS team have been scored. Graph authorship, dependence-gated dispatch and exact-version integration passed. The two jobs ran serially. Parallelism and live repair remain untested by this pair. [Evidence](2026-12-16-goal-dispatch-research.md#completed-bits-comparison)

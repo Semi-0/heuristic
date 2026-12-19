@@ -65,6 +65,25 @@
         (is (string? (:repair result)))
         (is (nil? (:source result)))))))
 
+(deftest command-batches
+  (let [command (call 0 "run_command" {:command "ls -R"})
+        read-call (call 1 "read_file" {:path "check.py"})
+        batch (response command read-call)
+        shell (actions/decode-command batch)]
+    (is (= "(cli:run :command \"ls -R\")\n(file:read \"check.py\")" (:source shell)))
+    (is (:repair (actions/decode batch)))
+    (is (:repair (actions/decode-command (response (call 0 "run_script" {:path "ls"})))))
+    (doseq [next-call [(call 1 "run_command" {:command "pwd"})
+                       (call 1 "finish" {:answer "ok"})
+                       (call 1 "write_file" {:path "script" :content "echo ok"})
+                       (call 1 "evaluate_lain" {:source "(reply 1)"})]]
+      (let [response (actions/decode-command (response command next-call))]
+        (is (str/includes? (:repair response) "Rejected functions run_command, "))
+        (is (nil? (:source response)))))
+    (let [raw "printf '%s' '\") (reply \"bad\")'"]
+      (is (= (list 'cli:run :command raw)
+             (edn/read-string (:source (actions/decode-command (response (call 0 "run_command" {:command raw}))))))))))
+
 (deftest streamed-deltas
   (let [seen (atom 0)
         packets [(fragment 0 {:id "a" :type "function" :function {:name "read_"}})

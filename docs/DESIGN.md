@@ -1,5 +1,7 @@
 # Current design
 
+The optional [typed action translator](../src/lain_harness/action_tools.clj) turns complete batches into ordinary Lain source. [Completion](../src/lain_harness/completion.clj) preserves the raw provider event in the private trace. The normal launcher retains its source interface. [Flash solo results](2026-12-18-flash-actions.md)
+
 The BITS benchmark keeps one native Flash lead across authored graph planning, progress updates and integration. The lead sees high-level conditions and evidence while the workers receive implementation details. Its Lain graph authorizes ready work. Versioned component receipts, an executable integration check and a decision on the exact candidate govern final acceptance. [Research and protocol](2026-12-16-goal-dispatch-research.md)
 
 Database benchmark repair prompts direct each role back to its own artifact. The goal compiler includes valid symbols in expression errors. [Trial runner](/home/lain/projects/wired-qwen4-workers/benchmarks/database-inquiry/trial.py) · [Goal compiler](/home/lain/projects/wired-qwen4-workers/benchmarks/packet-decoder/graph.clj)
