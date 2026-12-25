@@ -1,0 +1,244 @@
+<style>
+#flash-link,#fx a{color:#8ce4cf;text-decoration:none;font-size:.88rem;font-weight:600}
+#flash-link{margin-left:auto}
+#flash-link:hover,#fx a:hover{text-decoration:underline}
+body.fx-on>header,body.fx-on>main:not(#fx),#fx[hidden]{display:none}
+#fx{padding:0 0 2rem;--hot:#b6482b;--cool:#315cb7;font-variant-numeric:tabular-nums}
+#fx header{padding:.95rem 0}
+#fx .fx-row{display:flex;align-items:center;justify-content:space-between;gap:.65rem;flex-wrap:wrap}
+#fx .fx-chip{border-radius:20px;background:#d9f6ec;color:#006856;padding:.22rem .7rem;font-size:.78rem;font-weight:650}
+#fx .paused{background:#ffefd7;color:#854c10}
+#fx .fx-head{margin:1.2rem auto}
+#fx .fx-sm{font-size:.84rem;color:var(--sub)}
+#fx button{font-weight:550}
+#fx #fx-now{background:#193953;color:white;border-color:#193953}
+#fx select{max-width:100%}
+#fx .fx-content{display:grid;grid-template-columns: minmax(0,1.9fr) minmax(325px,1fr);gap:1rem;align-items:start}
+#fx .fx-bar{padding:.8rem 1rem;border-bottom:1px solid var(--line);font-size:.88rem}
+#fx .fx-replay{padding:.8rem 1rem;border-top:1px solid var(--line)}
+#fx input{accent-color:var(--teal);width:100%;margin:0;cursor:pointer;height:1.7rem}
+#fx .fx-graph{padding:1.1rem;background:radial-gradient(#bbcbd957 .9px,transparent .9px) 0 0/14px 14px,#f8fbfd}
+#fx .fx-end{margin:auto;max-width:380px;text-align:center;border-radius:10px;padding:.55rem;border:1px solid #b5c5d5;background:white}
+#fx .fx-end b,#fx .fx-end small{display:block}
+#fx .fx-edges{height:28px;display:block;width:100%;color:#96acbf}
+#fx .fx-columns,#fx .fx-ports{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#fx .fx-lane{border:1px solid #b5c5d5;background:white;padding:.9rem;border-radius:12px;min-width:0}
+#fx .fx-ports{margin:.65rem 0;gap:.45rem}
+#fx .fx-port{padding:.55rem;border-radius:8px;background:#f6f8fa;color:#67788d;border:1px solid #dfe7ef}
+#fx .fx-port b{display:block;font-size:.88rem;text-transform:capitalize}
+#fx .fx-win{background:#e2f8f0;color:#006755;border-color:#83cbb8}
+#fx .fx-live{background:#eaf1ff;color:#32599e;border-color:#9cbbf3}
+#fx .fx-fail{background:#fff0eb;color:#9e3b24;border-color:#e8ad9d}
+#fx .fx-lane h3{display:flex;align-items:center;gap:.45rem}
+#fx .fx-lane h3:before{content:"";width:.65rem;height:.65rem;background:var(--cool);border-radius:60%}
+#fx .fx-lane+div h3:before{background:#8958b7}
+#fx .fx-state{font-size:.88rem;font-weight:550;margin:.2rem 0;color:#385976}
+#fx .fx-split{border-top:1px solid var(--line);padding:.9rem 1rem;line-height:1.6}
+#fx .fx-pick{background:#d9f6ec;border-radius:5px;padding:.2rem .4rem;color:#006755}
+#fx .fx-counters{display:flex;gap:1rem;font-size:.84rem;flex-wrap:wrap;color:var(--sub)}
+#fx .fx-counters b{color:var(--dark)}
+#fx .fx-log{overflow:auto;max-height:520px;scrollbar-gutter:stable}
+#fx .fx-log button{display:grid;grid-template-columns:4rem 1fr;gap:.5rem;text-align:left;width:100%;border:0;border-bottom:1px solid #ecf0f3;border-radius:0;padding:.58rem .9rem;align-items:start;font-size:.84rem}
+#fx .fx-log button:first-child{background:#edf4ff}
+#fx .fx-log small{display:block;font-size:.78rem;color:var(--sub)}
+#fx .fx-log .fx-k-backjump{color:var(--hot)}
+#fx .fx-log .fx-k-policy{color:var(--teal)}
+#fx .fx-log time{color:var(--sub);font-weight:400}
+#fx .fx-bottom{padding:1rem 0}
+#fx .fx-results{margin-top:1rem;overflow:hidden}
+#fx .fx-table{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.4rem;border-top:1px solid #e4e9ef;align-items:center;padding:.5rem 1rem}
+#fx .fx-table button{text-align:left}
+#fx .fx-table button[aria-pressed=true]{box-shadow:0 0 0 2px var(--cool)}
+#fx .fx-table button:disabled{opacity:.6;cursor:default}
+@media(max-width:900px){#fx .fx-content{display:block}#fx .fx-activity{margin-top:1rem}#fx .fx-log{max-height:315px}}
+@media(max-width:660px){#fx .fx-lane{padding:.58rem}#fx .fx-graph{padding:.6rem}#fx .fx-columns{gap:.52rem}#fx .fx-ports{grid-template-columns:1fr;gap:.26rem}#fx .fx-port{padding:.28rem .4rem}#fx .fx-port b{font-size:.79rem}#fx .fx-sm,#fx .fx-state{font-size:.78rem}#fx .fx-table{padding:.5rem .65rem;font-size:.79rem}#fx .fx-table button{padding:.35rem;font-size:.78rem}#fx .fx-counters{gap:.65rem}#fx select{flex:1;min-width:0}#fx .fx-controls{width:100%}#fx .fx-head h1{font-size:1.4rem}#fx .fx-lane h3{font-size:.88rem}#fx .fx-lane h3:before{display:none}header .wrap{flex-wrap:wrap}#flash-link{font-size:.8rem}}
+</style>
+<main id="fx" hidden>
+<header><div class="wrap fx-row"><div class="brand">Lain <span>Observatory</span></div><a href="#goal">SWE replay ↗</a></div></header>
+<div class="wrap">
+<div class="fx-row fx-head">
+<div><h1 id="fx-title">Flash goal graph</h1><p id="fx-run" class="fx-sm">Reading the assignment journal…</p></div>
+<div class="fx-row fx-controls"><select aria-label="Select assignment" id="fx-job"></select><button id="fx-now">Follow live</button></div>
+</div>
+<div class="fx-content">
+<section>
+<div class="fx-row fx-bar"><div class="fx-counters" id="fx-counts"></div><span class="fx-chip" id="fx-status" role="status">Connecting</span></div>
+<div id="fx-graph" class="fx-graph"></div>
+<div class="fx-split" id="fx-split"></div>
+<div class="fx-replay">
+<div class="fx-row"><b id="fx-t"></b><span id="fx-pos" class="fx-sm"></span>
+<div><button id="fx-prev" aria-label="Previous event">‹</button> <button id="fx-play">Play</button> <button id="fx-next" aria-label="Next event">›</button></div></div>
+<input type="range" min="0" value="0" step="1" id="fx-range" aria-label="Replay events">
+</div>
+</section>
+<section class="fx-activity">
+<div class="fx-row fx-bar"><h2>Activity</h2><select id="fx-filter" aria-label="Filter activity"><option value="key">Key events</option><option value="probe">Check choices</option><option value="jump">Backjumps</option><option value="all">All events</option></select></div>
+<div class="fx-log" id="fx-log"></div></section>
+</div>
+<section class="fx-results"><div class="fx-row fx-bar"><h2>Assignment results</h2><span class="fx-sm" id="fx-done"></span></div><div id="fx-results"></div></section>
+<p class="fx-sm fx-bottom">Each branch works on its own files. The first ready candidate with four public passes goes to the independent grader. Times include planning and the final public check. The activity feed omits commands, prompts and private test cases.</p>
+</div>
+</main>
+<script>
+;(() => {
+  const ui = id => document.getElementById('fx-'+id)
+  const text = (id,val) => ui(id).textContent=val
+  const cap = s => s[0].toUpperCase()+s.slice(1)
+  const label = j => cap(j.name)+' · '+cap(j.arm)+' · Pass '+j.passNo
+  const fmt = t => Math.floor(t/60)+'m '+String(Math.floor(t%60)).padStart(2,'0')+'s'
+  const stamp = t => Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
+  const labels = {assignment:'Assignment started',runtime:'Interpreter ready',seek:'Opened proof',reproduce:'Stub failed as expected',model_request:'Model requested',command:'Running command',feedback:'Feedback returned',backjump:'Backjump to repair',known:'Reused refutation',ready:'Ready submitted',closed:'Workers closed'}
+  const effects = {launch:'Launch both workers',freeze:'Budget reached',repair:'Request repair',deliver:'Approve candidate',verified:'All public groups passed',check:'Request all four checks',ask:'Ask for the next action'}
+  const detail = (e,j) => {
+    switch(e.k) {
+      case 'policy':return e.costs ? (e.split?'Choose ':'Fallback to ')+j.ports[e.port]+' · '+e.pool+' hypotheses' : effects[e.effect]
+      case 'check':return (e.cached?'Reusing ':'Checking ')+j.ports[e.port]
+      case 'receipt':return cap(j.ports[e.port])+' '+e.passed+'/'+e.total+' · '+(e.ok?'pass':'fail')
+      case 'model_response':return (e.truncated?'Length stop':'Reply')+' · '+e.tokens+' tokens'
+      case 'resume':return e.join?'Both proof obligations met':e.failed?'Candidate refuted':'Reproduction verified'
+      case 'observation':return e.changed?'Candidate changed':e.ok?'Command completed':'Command failed'
+      case 'selection':return cap(e.winner)+' selected'
+      case 'grade':return j.delivered?'Delivered':j.correct?'Correct without delivery':'Grading failed'
+      default:return labels[e.k]
+    }
+  }
+  const link = bottom => '<svg class="fx-edges" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0V14M25 28V14H75V28" '+(bottom?'transform="translate(0 28) scale(1 -1)"':'')+' stroke="currentColor" fill="none" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>'
+  let feed, at, selected=null, pos=null, play=null, stale=false, fetching=false
+  const active = () => feed.trials.findLastIndex(j=>j.events.length)
+  const index = () => selected??active()
+  const current = () => feed.trials[index()]
+  const n = () => pos??current().events.length-1
+  const stop = () => {clearInterval(play);play=null;text('play','Play')}
+  const jump = k => {selected=index();pos=Math.min(current().events.length-1,Math.max(0,k));paint()}
+  const pick = i => {stop();selected=i;pos=null;ui('log').scrollTop=0;paint()}
+  const branch = () => ({status:'Waiting',results:[],calls:0,jumps:0,version:0})
+  function replay(events) {
+    const lanes={construct:branch(),integrate:branch()}
+    let proof=false, joined=false, winner, probe, graded=false, closed=false
+    for (const e of events) {
+      if(e.k==='resume'){proof=true;joined=e.join}
+      if(e.k==='selection')winner=e.winner
+      if(e.k==='grade')graded=true
+      if(e.k==='closed')closed=true
+      const w=lanes[e.a]
+      if(!w)continue
+      if(e.k==='model_request'){w.calls++;w.began=e.t;w.status='Waiting for model'}
+      if(e.k==='model_response')w.status=e.truncated?'Length stop':'Model replied'
+      if(e.k==='command')w.status='Using shell'
+      if(e.k==='observation'&&e.changed){w.results=[];w.version++;w.status='Edited files'}
+      if(e.k==='policy'){w.status=effects[e.effect];if(e.costs)probe=e}
+      if(e.k==='check'){w.status='Checking '+current().ports[e.port];w.results[e.port]=e}
+      if(e.k==='receipt'){w.status=e.ok?'Check passed':'Check failed';w.results[e.port]=e}
+      if(e.k==='backjump'){w.jumps++;w.status='Repair needed'}
+      if(e.k==='ready')w.status='Submitted'
+    }
+    return {lanes,proof,joined,winner,probe,graded,closed}
+  }
+  function lane(role,w,j,g){
+    const won=role===g.winner
+    const status=won?'Selected':g.closed?'Stopped':w.status
+    const timer=status==='Waiting for model'?'<div class="fx-sm" data-began="'+w.began+'"></div>':''
+    const cells=j.ports.map((p,i)=>{
+      const r=w.results[i], pending=r?.k==='check'
+      const color=!r?'':pending?'fx-live':r.ok?'fx-win':'fx-fail'
+      return '<div class="fx-port '+color+'"><b>'+p+'</b><small>'+(!r?'Pending':pending?'Checking':r.passed+'/'+r.total+(r.ok?' passed':' failed'))+'</small></div>'
+    }).join('')
+    return '<div class="fx-lane"><h3>'+cap(role)+'</h3><div class="fx-state">'+status+'</div>'+timer+'<div class="fx-sm">'+w.calls+(w.calls===1?' call':' calls')+' · '+w.jumps+(w.jumps===1?' jump':' jumps')+'</div><div class="fx-ports">'+cells+'</div><span class="fx-sm">'+(w.version?'Revision '+w.version:'Original files')+'</span></div>'
+  }
+  function graph(j,g){
+    const verdict=g.graded?(j.delivered?'Delivered':j.correct?'Correct without delivery':'Failed grading'):g.winner?'Independent grading':g.joined?'Public proof complete':'Awaiting a ready candidate'
+    const note=g.graded?(j.correct?'Public and held-out checks passed':'One or more checks failed'):g.winner?cap(g.winner)+' selected':'Either worker can finish'
+    ui('graph').innerHTML='<div class="fx-end '+(g.proof?'fx-win':'fx-live')+'"><b>Implement '+cap(j.name)+'</b><small>'+(g.proof?'Failing stub reproduced':'Opening the proof')+'</small></div>'+link(false)+'<div class="fx-columns">'+Object.entries(g.lanes).map(([role,w])=>lane(role,w,j,g)).join('')+'</div>'+link(true)+'<div class="fx-end '+(g.graded?(j.delivered?'fx-win':'fx-fail'):g.winner?'fx-live':'')+'"><b>'+verdict+'</b><small>'+note+'</small></div>'
+    const e=g.probe
+    ui('split').innerHTML = !e ? '<b>'+(j.arm==='adaptive'?'Adaptive diagnostics':'Parallel diagnostics')+'</b><p class="fx-sm">'+(j.arm==='adaptive'?'Waiting for a candidate to test.':'Each new candidate requests all four public groups at once.')+'</p>' :
+      '<b>Last choice · '+cap(e.a)+' · '+stamp(e.t)+'</b><p class="fx-sm">'+e.pool+' of 10 hypotheses fit. '+(e.split?'Lowest worst-case survivor count wins.':'No split possible. Check the first untested group.')+(e.cached?' Reused decision.':'')+'</p><div>'+e.costs.map(([i,c])=>'<span class="'+(e.port===i?'fx-pick':'fx-sm')+'">'+j.ports[i]+' '+c+'</span>').join(' &nbsp; ')+'</div>'
+  }
+  function activity(j,events){
+    const mode=ui('filter').value
+    const show=e=>mode==='all'||(mode==='jump'?e.k==='backjump':mode==='probe'?e.costs:
+      (e.costs||['backjump','receipt','model_request','selection','ready','grade','known','reproduce','assignment'].includes(e.k)||e.changed||e.join))
+    const log=ui('log')
+    log.innerHTML=events.map((e,i)=>show(e)?'<button data-tick="'+i+'" class="fx-k-'+e.k+'"><time>'+stamp(e.t)+'</time><span>'+detail(e,j)+'<small>'+cap(e.a)+'</small></span></button>':'').reverse().join('') || '<p class="fx-bar">No matching events up to this point.</p>'
+  }
+  function table(){
+    const done=feed.trials.filter(j=>j.duration!=null)
+    text('done',done.length+' of '+feed.trials.length+' graded · '+done.filter(j=>j.delivered).length+' delivered')
+    const cell=(j)=>{
+      const i=feed.trials.indexOf(j)
+      return '<button data-job="'+i+'" aria-pressed="'+(i===index())+'" '+(!j.events.length?'disabled':'')+' class="'+(j.duration!=null?(j.delivered?'fx-win':'fx-fail'):j.events.length?'fx-live':'')+'">'+
+        (j.duration!=null?(j.delivered?'Delivered · ':'Undelivered · ')+fmt(Math.round(j.duration)):j.events.length?(feed.status==='running'?'Running':'Stopped'):'Queued')+'</button>'
+    }
+    const pairs = feed.trials.filter(x=>x.arm==='parallel').map(p=>{
+      const a=feed.trials.find(x=>x.name===p.name&&x.passNo===p.passNo&&x.arm==='adaptive')
+      return '<div class="fx-table"><b>'+cap(p.name)+' · '+p.passNo+'</b>'+cell(p)+cell(a)+'</div>'
+    })
+    ui('results').innerHTML='<div class="fx-table fx-sm"><span>Task · Pass</span><span>Parallel DDB</span><span>Adaptive DDB</span></div>'+pairs.join('')
+  }
+  function clock(){
+    if(!feed||index()<0)return
+    const j=current(), age=(performance.now()-at)/1000
+    const old=stale||Date.now()/1000-feed.at>25
+    const replay=pos!==null, live=feed.status==='running'&&j.duration==null
+    const t=replay?j.events[n()].t:j.duration??(live?Math.max(0,feed.at-j.start+(old?0:age)):j.events.at(-1).t)
+    for(const el of ui('graph').querySelectorAll('[data-began]'))el.textContent=fmt(Math.max(0,t-Number(el.dataset.began)))+' in flight'
+    text('t',fmt(t)+(replay?' · Replay':j.duration!=null?' · Public freeze':' · Elapsed'))
+    text('status',old&&feed.status==='running'?'Feed delayed':replay?'Replay':live?'● Live':j.duration!=null?'Graded':'Stopped')
+    ui('status').classList.toggle('paused',replay||old&&feed.status==='running')
+    text('now',feed.status==='running'?'Follow live':'Latest')
+    const running=feed.trials[active()]
+    text('run',(feed.status==='running'?'Running '+label(running):'Campaign '+feed.status)+' · Updated '+new Date(feed.at*1000).toLocaleTimeString([],{hour12:false}))
+  }
+  function paint(){
+    if(!feed||index()<0)return
+    const j=current(), events=j.events.slice(0,n()+1), g=replay(events)
+    text('title',label(j))
+    const menu=ui('job')
+    if(menu.options.length!==active()+1)menu.replaceChildren(...feed.trials.slice(0,active()+1).map((j,i)=>new Option(label(j),i)))
+    menu.value=index()
+    const count=k=>events.filter(e=>e.k===k).length
+    ui('counts').innerHTML=[['Calls',count('model_request')],['Checks',count('receipt')],['Backjumps',count('backjump')],['Feedback',count('feedback')]].map(([k,v])=>'<span><b>'+v+'</b> '+k+'</span>').join('')
+    text('pos','Event '+events.length+' / '+j.events.length)
+    ui('range').max=j.events.length-1
+    ui('range').value=n()
+    graph(j,g);activity(j,events);table();clock()
+  }
+  ui('job').onchange=e=>pick(+e.target.value)
+  ui('results').onclick=e=>{const b=e.target.closest('button[data-job]');if(b){pick(+b.dataset.job);window.scrollTo(0,0)}}
+  ui('now').onclick=()=>{stop();selected=pos=null;ui('log').scrollTop=0;paint();update()}
+  ui('filter').onchange=paint
+  ui('log').onclick=e=>{const b=e.target.closest('button[data-tick]');if(b){stop();jump(+b.dataset.tick);ui('log').scrollTop=0}}
+  ui('range').oninput=e=>{if(feed){stop();jump(+e.target.value)}}
+  ui('next').onclick=()=>{if(feed){stop();jump(n()+1)}}
+  ui('prev').onclick=()=>{if(feed){stop();jump(n()-1)}}
+  ui('play').onclick=()=>{
+    if(!feed||play)return stop()
+    if(n()===current().events.length-1)jump(0)
+    text('play','Pause')
+    play=setInterval(()=>{if(n()>=current().events.length-1)stop();else jump(n()+1)},320)
+  }
+  async function update(){
+    if(ui('graph').closest('main').hidden||fetching||feed&&feed.status!=='running')return
+    fetching=true
+    try{
+      const response=await fetch('/index.json',{cache:'no-store',signal:AbortSignal.timeout(8000)})
+      if(!response.ok)throw Error()
+      const next=(await response.json()).flash
+      if(!next?.trials?.length)throw Error()
+      const previous=feed&&current()
+      feed=next;at=performance.now();stale=false
+      if(!previous||previous.start!==current().start||previous.events.length!==current().events.length)paint()
+      else {clock();if(!play)table()}
+    }catch{stale=true;text('status','Feed unavailable')}
+    finally{fetching=false}
+  }
+  const route=()=>{
+    const active=location.hash==='#flash'
+    document.body.classList.toggle('fx-on',active)
+    document.getElementById('fx').hidden=!active
+    document.title=(active?'Flash goals':'SWE-bench')+' · Lain Observatory'
+    if(active){window.scrollTo(0,0);update()}else stop()
+  }
+  addEventListener('hashchange',route)
+  setInterval(update,4000);setInterval(clock,1000);route()
+})()
+</script>

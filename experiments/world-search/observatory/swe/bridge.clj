@@ -106,6 +106,7 @@
                 {:keys [op ticket value calls source child board experiment id call event nodes target prior observations capacity revision reserve origin]}]
   (case op
     "seek" (seek programs (:proof programs) capacity reserve)
+    "project" [cursor (@(:project-query programs) {:event event})]
     "dispatch" [cursor (policy @frontier cursor :next {:board (decode-board board)})]
     "reserve" [cursor {:reserved (isolate/reserve! planners preload)}]
     "react" [cursor (policy @frontier cursor :react {:event event})]
@@ -164,10 +165,17 @@
         ;; seek still samples a fresh goal world, tickets and proof state.
         goal (delay (composed "seek"))
         proof (proof-program goal)
+        project? (= "1" (System/getenv "LAIN_FLASH_PROJECTS"))
+        project-query (delay
+                        (search/prepare-query
+                         (search/open-flow lib
+                           (mapv (fn [id] [id (slurp (io/resource (str "observatory/" id ".lain")))])
+                                 ["feedback" "strategies" "flash/policy"]))
+                         :next))
         editions (into {} (for [n (range 1 (inc current-edition))] [n (trusted-programs lib n goal proof)]))
         transport (completion/completion-transport
                    {:timeout-ms 7200000 :temperature 1.0 :enable-thinking true
-                    :reasoning-effort "xhigh" :max-tokens 12288 :stream? true
+                    :reasoning-effort "xhigh" :max-tokens (if project? 8192 12288) :stream? true
                     :decode-response #(json/read-str % :key-fn keyword)})]
     (try
       (loop [cursors {} draining []]
@@ -184,6 +192,7 @@
                                    [nil {:idle idle?}]
                                    (handle lib transport
                                            (cond-> programs
+                                             project? (assoc :project-query project-query)
                                              (= "seek" op) (assoc :proof (proof-for programs idle?))) session
                                            (if-let [owner (:owner session)]
                                              (live/state owner 'swe:active)

@@ -1,5 +1,7 @@
 # Remaining issues and limits
 
+The [Flash comparison](2026-12-25-flash-ddb.md#diagnostic-choices-and-feedback) showed that adaptive returned early on 22 failures but evaluated 16 more candidates and issued 77 more requests. On the second Snailfish assignment 667 s elapsed after the winning bytes passed public tests. On the first, public checks missed a faulty solution. Three tasks repeated twice with ten fixed predictions leave agent-authored strategy selection untested.
+
 The [three-task Flash comparison](2026-12-25-swe-observatory.md#final-results-for-graph-mo4de0nm) has two shared successes. SymPy accounts for 70.7% of the time saved. The historical agent had no explicit reply cap, three of its replies exceeded the current cap and the new solver used concurrent agents. Four retired requests have no token counts. The agents ran parallel trials and Sphinx showed a selective backjump, but no live agent invoked the adaptive hypothesis selector. The result cannot attribute the measured gain to any one change.
 
 [Planner callbacks](2026-12-25-swe-observatory.md#planner-library-scopes) still cost about ten seconds together in each warm case. The first reading took 6.60–7.01 seconds to trigger another measurement. This is one ordered pair of scripted passes. It cannot establish a live speedup or predict whether a model will make fewer calls. [The historical Django slowdown](2026-12-24-swe-observatory.md#where-the-historical-time-went) was dominated by time during model requests.

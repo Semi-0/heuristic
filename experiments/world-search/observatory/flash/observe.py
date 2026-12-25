@@ -1,0 +1,150 @@
+"""Append a read-only Flash view to an archived SWE Observatory export."""
+import argparse
+import json
+import math
+import os
+from pathlib import Path
+import tempfile
+import time
+
+HERE = Path(__file__).resolve().parent
+PORTS = {"aplenty": ["syntax", "route", "volume", "integration"],
+         "snailfish": ["syntax", "addition", "magnitude", "integration"],
+         "almanac": ["syntax", "point", "ranges", "integration"]}
+WORKERS = ("construct", "integrate")
+KINDS = {"assignment", "runtime", "seek", "reproduce", "resume", "model_request",
+         "model_response", "command", "observation", "policy", "check", "receipt",
+         "feedback", "backjump", "known", "ready", "selection", "closed"}
+
+
+def read(path):
+    return json.loads(path.read_text())
+
+
+def bounded(v, limit=1_000_000):
+    if type(v) is not int or not 0 <= v <= limit:
+        raise ValueError("Unexpected count")
+    return v
+
+
+def seconds(t):
+    if type(t) not in (int, float) or not math.isfinite(t) or t < 0:
+        raise ValueError("Unexpected timestamp")
+    return round(t, 3)
+
+
+def event(e, ports):
+    # Positive field list only. Even a failed observation can contain source,
+    # input examples, a traceback or a command, all of which stay private.
+    k, actor = e["kind"], e["role"]
+    if k not in KINDS or actor not in (*WORKERS, "architect", "goal"):
+        raise ValueError("Unexpected project event")
+    row = dict(t=seconds(e["seconds"]), k=k, a=actor)
+    if k == "observation":
+        row.update(changed=e["changed"] is True, ok=e["exit"] == 0)
+    elif k == "policy":
+        d = e["decision"]
+        if d["effect"] not in ("launch", "freeze", "repair", "deliver", "verified", "check", "ask"):
+            raise ValueError("Unexpected effect")
+        row.update(effect=d["effect"], cached=e["cached"] is True)
+        if "choice" in d:
+            row.update(pool=bounded(len(d["remaining"]), 10), port=bounded(d["ports"][0], 3),
+                       split=d["choice"]["selected"] != "none",
+                       costs=[[bounded(i, 3), bounded(n, 10)] for i, n in
+                              zip(d["options"], d["choice"]["costs"], strict=True)])
+    elif k in ("receipt", "check"):
+        row["port"] = ports.index(e["port"])
+        if k == "receipt":
+            r = e["outcome"]
+            row.update(ok=r["ok"] is True, passed=bounded(r["passed"]), total=bounded(r["total"]))
+        else:
+            row.update(cached=e["cached"] is True)
+    elif k == "model_response":
+        row.update(tokens=bounded((e.get("usage") or {}).get("completion_tokens", 0)),
+                   truncated=e.get("finish") == "length")
+    elif k == "resume":
+        row.update(join=e["state"]["status"] == "completed" and e["state"]["support"] == 2,
+                   failed=e["input"]["value"] is False)
+    elif k == "selection":
+        row["winner"] = WORKERS[WORKERS.index(e["winner"])]
+        row["ready"] = e["ready"] is True
+    return row
+
+
+def trial(root, task):
+    project, arm, block = (task[k] for k in ("project", "arm", "block"))
+    ports = PORTS[project]
+    if arm not in ("parallel", "adaptive") or block not in ("1-" + project, "2-" + project):
+        raise ValueError("Unknown assignment")
+    path = root / (block + "-" + arm)
+    result = dict(name=project, arm=arm, passNo=int(block[0]), ports=ports, events=[])
+    journal = path / "events.jsonl"
+    if not journal.exists():
+        return result
+    # Observe the final grade before the journal so its prerequisites are present.
+    grade = read(path / "result.json") if (path / "result.json").exists() else None
+    with journal.open("rb") as src:
+        for line in src:
+            if not line.endswith(b"\n"):
+                break
+            e = json.loads(line)
+            if not result["events"]:
+                if e["kind"] != "assignment" or e["ports"] != ports or e["task"] != task:
+                    raise ValueError("Assignment changed")
+                result["start"] = seconds(e["start"])
+            result["events"].append(event(e, ports))
+    if grade:
+        result.update(duration=seconds(grade["seconds"]), delivered=grade["delivered"] is True,
+                      correct=grade["correct"] is True)
+        result["events"].append(dict(k="grade", a="goal", t=seconds(grade["includingGrading"])))
+    return result
+
+
+def frame(root):
+    terminal = root / "terminal.json"
+    status = ("complete" if read(terminal)["status"] == "complete" else "interrupted") if terminal.exists() else "running"
+    jobs = [trial(root, t) for t in read(root / "plan.json")["tasks"]]
+    return dict(trials=jobs, status=status, at=seconds(time.time()))
+
+
+def atomic(path, text):
+    with tempfile.NamedTemporaryFile(dir=path.parent, mode="w", delete=False) as out:
+        out.write(text)
+    os.replace(out.name, path)
+
+
+def page(previous):
+    marker = '<div class="actions"><button id="load">'
+    if previous.count(marker) != 1 or previous.count("</body>") != 1:
+        raise ValueError("Expected the archived SWE page")
+    nav = '<a id="flash-link" href="#flash">Flash goals ↗</a>'
+    return previous.replace(marker, nav + marker).replace("</body>", (HERE / "view.html").read_text() + "</body>")
+
+
+def publish(root, archive, out, once):
+    if out.resolve() == archive.resolve():
+        raise ValueError("Use an independent archive")
+    base = read(archive / "index.json")
+    if "flash" in base or not base["completion"]:
+        raise ValueError("Expected a finished SWE snapshot")
+    html = page((archive / "index.html").read_text())
+    first = True
+    while True:
+        payload = frame(root)
+        atomic(out / "index.json", json.dumps(dict(base, flash=payload), separators=(",", ":"), allow_nan=False))
+        if first:
+            atomic(out / "index.html", html)
+            first = False
+        if once or payload["status"] != "running":
+            break
+        time.sleep(4)
+
+
+if __name__ == "__main__":
+    os.umask(0o077)
+    parser = argparse.ArgumentParser(description=__doc__)
+    for key in ("run", "archive", "out"):
+        parser.add_argument(key, type=Path)
+    parser.add_argument("--once", action="store_true")
+    args = parser.parse_args()
+    publish(args.run, args.archive, args.out, args.once)

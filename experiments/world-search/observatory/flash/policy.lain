@@ -1,0 +1,56 @@
+;; Four public contracts. A hypothesis predicts failures (1) or passes (0)
+;; on three components and their integration. No prediction is a receipt.
+(define project:hypotheses
+  (data:vector (data:vector 0 0 0 0)
+    (data:vector 1 0 0 0) (data:vector 0 1 0 0) (data:vector 0 0 1 0)
+    (data:vector 0 0 0 1)
+    (data:vector 1 0 0 1) (data:vector 0 1 0 1) (data:vector 0 0 1 1)
+    (data:vector 0 1 1 1) (data:vector 1 1 1 1)))
+(define project:choose
+  (probe:rank
+    (network [pool port]
+      (define yes (data:count (data:supersets pool (data:record port 0))))
+      (define no (data:count (data:supersets pool (data:record port 1))))
+      (if (< yes no) no yes))
+    probe:strongest))
+
+(define project:probe
+  (network [rows open]
+    (define evidence (data:zipmap (data:column rows :id) (data:column rows :value)))
+    (define remaining (data:supersets project:hypotheses evidence))
+    (define choice (project:choose remaining open))
+    (define winner (data:get choice :selected))
+    ;; Absence of a split, including an empty pool, never waives a test.
+    (data:record :effect "check" :ports (data:vector (if (= winner :none) (data:first open) winner))
+      :remaining remaining :choice choice :options open)))
+
+(define project:inspect
+  (network [s]
+    (define rows (data:get s :rows))
+    (define open (data:exclude (data:vector 3 0 1 2) (data:column rows :id)))
+    (define failures (data:supersets rows (data:record :value 1)))
+    (define components (data:exclude (data:column failures :id) (data:vector 3)))
+    (if (or (< 0 (data:count components))
+            (and (data:empty? open) (< 0 (data:count failures))))
+      (data:record :effect "repair")
+      (if (data:empty? open)
+        (data:record :effect (if (= true (data:get s :ready)) "deliver" "verified"))
+        (if (= "adaptive" (data:get s :arm))
+          (project:probe rows open)
+          (data:record :effect "check" :ports open))))))
+
+(define project:decide
+  (network [input]
+    (define s (data:get input :event))
+    (data:record :done
+      (if (data:has? s :launch)
+        (data:record :effect "launch" :workers
+          (data:vector
+            (data:record :id "construct" :brief "Build the complete solution from the component contracts.")
+            (data:record :id "integrate" :brief "Work backwards from the integration contract. Solve the complete project.")))
+        (if (data:has? s :candidates)
+          (data:record :effect "freeze" :id
+            (data:get (data:first ((feed:highest :passed) (data:get s :candidates))) :id))
+          (if (or (= true (data:get s :changed)) (= true (data:get s :ready)))
+            (project:inspect s) (data:record :effect "ask")))))))
+(flow:machine (data:record :next project:decide))

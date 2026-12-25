@@ -1,5 +1,7 @@
 # Plan and acceptance gates
 
+The [six paired Flash assignments](2026-12-25-flash-ddb.md#final-results) verified evidence-dependent selection. Adaptive missed both the speed and delivery targets against parallel. The comparison with historical solo agents is descriptive. Keep generalization and agent-authored hypothesis selection open.
+
 The [three-issue SWE comparison](2026-12-25-swe-observatory.md#final-results-for-graph-mo4de0nm) met the observed resolution and matched-time targets on this sample. Keep the general speed and adaptive-selection claims open. Separate the benefit of the selector from tool concurrency and prompt changes using matched resources, generation limits and repeated observations. Require traces of live choices that change with evidence. The research goal is paused and no further benchmark is authorized.
 
 The [scoped planner](2026-12-25-swe-observatory.md#planner-library-scopes) passed the local comparison for identical decisions, source histories, proof hashes and verified patches at lower elapsed time. Keep measuring first request, feedback, planning, total time and resolution separately. The speed objective still requires matching model settings, resource limits and official outcomes against Heuristic. New SWE runs require separate authorization.
