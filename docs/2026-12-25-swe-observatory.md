@@ -1,5 +1,85 @@
 # Comparing two Lain policies on one observation
 
+## Live three-task comparison
+
+### Final results for graph-mo4de0nm
+
+December 25, 03:34 CET. **Lain resolved three of three within two hours per issue. Historical Heuristic resolved two of three.** On the two issues both solved, Lain took 599.61 s against 2,997.82 s, **5.00× faster** including planning and selected verification. Including official grading gives 817.34 s against 3,205.38 s, **3.92× faster**. Sphinx contributes to resolution and resource totals only. The sample supports a gain on these cases. No agent invoked the adaptive hypothesis selector.
+
+[Private replay](/home/lain/reports/lain-swe-observatory/index.html#goal) · [Run-specific copy](/home/lain/reports/lain-swe-observatory/launch-2026-12-25-0309/review/index.html#goal) · [Score](/home/lain/reports/lain-swe-observatory/launch-2026-12-25-0309/review/score.log) · [Audit data](/home/lain/reports/lain-swe-observatory/launch-2026-12-25-0309/review/audit.json) · [Audit script](/home/lain/reports/lain-swe-observatory/launch-2026-12-25-0309/review/audit.py)
+
+| Issue | Lain to freeze | Grade | Through grade | Historical Heuristic to freeze | Historical grade | Matched speedup |
+|---|---:|---:|---:|---:|---:|---:|
+| [Django 12155](/home/lain/reports/lain-swe-observatory/graph-mo4de0nm/runs/django__django-12155-lain/grades.json) | 491.84 s | 85.90 s | 577.74 s | 1,193.42 s, solved | 78.27 s | 2.43× |
+| [SymPy 13480](/home/lain/reports/lain-swe-observatory/graph-mo4de0nm/runs/sympy__sympy-13480-lain/grades.json) | 107.77 s | 131.83 s | 239.60 s | 1,804.40 s, solved | 129.29 s | 16.74× |
+| [Sphinx 9230](/home/lain/reports/lain-swe-observatory/graph-mo4de0nm/runs/sphinx-doc__sphinx-9230-lain/grades.json) | 301.25 s | 83.48 s | 384.73 s | 439.72 s, unresolved | 84.05 s | — |
+
+The three [terminal entries](/home/lain/reports/lain-swe-observatory/graph-mo4de0nm/terminal.json) say complete. The [watchdog receipt](/home/lain/.local/state/lain-watchdog/receipts/13973ab9d1ac4841b8a99c8daffb5679.json) records exit 0 without interruption or signals. The [service](/home/lain/reports/lain-swe-observatory/launch-2026-12-25-0309/launch.log) ran for 20m 02.470s, used 179.475 CPU seconds and peaked at 1.8G with zero swap. The three issue clocks total 900.86 s and grading adds 301.21 s. Another 0.40 s fell outside those intervals. Historical totals over all attempts were 3,437.54 s plus 291.61 s grading. Totals use unrounded clocks.
+
+[score.py](../experiments/world-search/observatory/swe/score.py) verified the [archive](/home/lain/experiments/swe-verified-20/manifest.json), first three identities, control eligibility, scorecard, patch hashes, graded inputs and outcomes. Each arm had one valid grade per case on the first attempt. The additional read-only audit checked all six official reports, the journal links, check identities, selected candidate bytes, per-worker deadlines and provider messages. No patches, tests or model requests were rerun. [Browser verification](/home/lain/reports/lain-swe-observatory/launch-2026-12-25-0309/review/browser.log) covered all three timelines, scrub and Latest on both the private file and the existing Meshnet viewer. The export omits private agent code, raw prompts and shell output.
+
+### Which checks selected the fixes
+
+Each issue had one accepted regression command. Each exited 1 on a clean base and 0 on the corresponding winning patch. Each join listed exactly that command's identifier. The frozen patch matched the winning candidate, grader input and reported digest. The official grader independently tested the change. There were no additional agent-selected preservation checks.
+
+* **Django**. [Reproduction](/home/lain/reports/lain-swe-observatory/graph-mo4de0nm/runs/django__django-12155-lain/events.jsonl) checked that an unindented summary and indented details produce the expected unindented details. Its [patch](/home/lain/reports/lain-swe-observatory/graph-mo4de0nm/runs/django__django-12155-lain/submission.patch) skips the first line when finding the common indent and defaults to zero. The regression and all six preservation tests passed. The reproduction agent supplied the winning patch.
+* **SymPy**. [Implementation](/home/lain/reports/lain-swe-observatory/graph-mo4de0nm/runs/sympy__sympy-13480-lain/events.jsonl) checked that substituting 2 into `coth(log(tan(x)))` yields a number. The base raised a name error. The [fix](/home/lain/reports/lain-swe-observatory/graph-mo4de0nm/runs/sympy__sympy-13480-lain/submission.patch) corrects `cotm` to `cothm`. The patch is byte-identical to [Heuristic’s](/home/lain/experiments/swe-verified-20/runs/sympy__sympy-13480-heuristic/submission.patch). The regression and all 43 preservation tests passed.
+* **Sphinx**. [Reproduction](/home/lain/reports/lain-swe-observatory/graph-mo4de0nm/runs/sphinx-doc__sphinx-9230-lain/events.jsonl) built HTML and checked for `x (dict(str, str))` in the rendered text. The initial candidate only added a diagnostic test. The winning [left trial](/home/lain/reports/lain-swe-observatory/graph-mo4de0nm/runs/sphinx-doc__sphinx-9230-lain/submission.patch) splits the type and argument name from the right, retaining spaces inside the type. The regression and all 44 preservation tests passed. Heuristic passed the 44 preservation tests and missed the regression.
+
+The [Sphinx timeline](/home/lain/reports/lain-swe-observatory/launch-2026-12-25-0309/review/index.html#goal) shows selective recovery. The diagnostic candidate appeared at 231.16 s and the left trial proposed the fix at 287.58 s. Conditional checks started at 287.03 and 288.00 s before the clean-base failure was accepted at 293.17 s. The diagnostic candidate failed at 298.35 s. DDB reopened only the implementation obligation at the same checkpoint at 298.97 s (event 278). The scheduler retained the accepted regression and the independent check already in flight. It pruned the failed candidate, recorded the left trial's pass at 301.07 s and joined at 301.25 s (event 296). No repeat of the failed pair or further model request occurred. The winning edit predated the backjump.
+
+### Wall time, overlap and feedback
+
+The [issue clock](../experiments/world-search/observatory/swe/graph_solve.py) starts before opening the search and stops after copying the verified submission. It includes runtime acquisition, reading, planning, agent startup, exploration, coordination, integration, checks and synchronization. Historical [pilot.py](/home/lain/experiments/swe-verified-20/pilot.py) starts at task delivery after checkout and JVM readiness and stops just before exporting the diff. Its timing therefore excludes more setup. The comparison uses the recorded historical time without adding an estimate. No mandatory architect call or agent-authored planning job ran. Opening the existing Lain policy still cost time.
+
+| Issue | Workers started, reproduce / implement | First request | Policy operations, gross time | Winning patch ready | Verified join | CLI calls / peak active | Time with multiple CLI calls |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Django | 24.619 / 24.620 s | 25.75 s | 58 in 44.47 s | 484.22 s | 491.84 s | 16 / 2 | 8.02 s |
+| SymPy | 1.510 / 1.512 s | 1.82 s | 23 in 6.79 s | 93.39 s | 107.77 s | 7 / 2 | 13.94 s |
+| Sphinx | 1.320 / 1.321 s | 1.58 s | 86 in 29.75 s | 287.58 s | 301.25 s | 23 / 3 | 13.91 s |
+
+Django's first seek took 15.59 s including 6.38 s of interpreter acquisition. Source reading took 0.09 s, then first dispatch took 8.94 s. The next two issues reused the interpreter and spent 0.35 and 0.33 s on seek. Policy activity totaled 81.01 s and overlapped model and tool work. The three tasks ran sequentially. Within them the two agents had simultaneous requests for 552.87 s including requests retired at the join. Shell calls overlapped for 35.87 s. Those durations do not measure seconds saved.
+
+| Mutually exclusive wall time, seconds | Django | SymPy | Sphinx | Total |
+|---|---:|---:|---:|---:|
+| At least one request that returned a reply | 431.94 | 50.20 | 262.81 | 744.95 |
+| CLI outside those requests | 16.92 | 30.63 | 20.20 | 67.75 |
+| Policy outside both | 31.43 | 6.36 | 7.83 | 45.62 |
+| Other elapsed time | 11.54 | 20.58 | 10.41 | 42.53 |
+
+These are interval unions in table order. Reply time runs from journal request to collection. CLI uses request and result events. Policy uses the measured duration ending at each decision. The remainder includes host work, checkout and patch handling, waiting and synchronization where other clocks do not cover them. These clocks cannot isolate each cost. Including requests with no reply gives 842.50 s with some request active. Interrupted generation can overlap useful work. Totals can differ by rounding.
+
+| Issue | Lain sent / replied | Heuristic calls | Lain reported tokens | Heuristic tokens | Returned completion tokens, Lain / Heuristic |
+|---|---:|---:|---:|---:|---:|
+| Django | 13 / 12 | 6 | 75,563 | 88,782 | 19,432 / 40,564 |
+| SymPy | 5 / 4 | 8 | 11,803 | 110,275 | 1,336 / 61,594 |
+| Sphinx | 21 / 19 | 8 | 138,915 | 93,849 | 10,404 / 13,357 |
+| Total | 39 / 35 | 22 | 226,281 | 292,906 | 31,172 / 115,515 |
+
+All 35 returned replies ended normally. Four requests on retiring branches ended with transport I/O exceptions within 20 ms of freeze, one on Django, one on SymPy and two on Sphinx. They have no usage receipts. All requests and elapsed time count. Token totals omit any partial generation on those four calls. Two Sphinx replies failed to provide valid JSON and the following requests carried correction instructions.
+
+**Where the speedup appeared.** The 2,398.21 s saved on matched issues includes 1,696.63 s from SymPy alone (70.7%). Historical Heuristic spent 2,964.34 s inside model requests on those two issues. Lain spent 558.75 s with any request outstanding, including the two unfinished calls, and 482.14 s with a request that returned a reply. Completed generations used 20,768 completion tokens versus 102,158. SymPy's implementation agent supplied both the check and the edit while the other agent's first request remained outstanding. These observations locate most of the time difference during model work. They cannot isolate the contribution of shorter replies, better context, different policies or concurrency.
+
+**Feedback actually sent.** The private audit matched every provider request to its journal ID, worker deadline and instruction and evidence hashes. Every request included the issue, actor status, open goals, shared evidence section and remaining seconds. The initial boards had three clean source excerpts per Django worker, one per SymPy worker and none for Sphinx. Of 29 direct commands, 27 had a subsequent request from that agent. All 27 contained the output, including one with control characters normalized. Two of those requests ended without a reply. The last two edits passed to verification with no further request from their authors. Median time from CLI result to the next request was 4.76 s (range 4.15–11.94). The median to record work completion was 3.69 s and from that record to the next request was 0.98 s. These separate medians need not sum. Returned replies spent a median 24 ms and a maximum 51 ms queued for collection.
+
+**Parallel exploration and its limits.** The agents ran six child shell trials in three pairs via `try`. Django ran two pairs. Its first result reached a new request at 123.50 s, before the second result was shared at 126.36 s. The second pair also triggered a request after one result. All four observations reached requests that returned replies. Reusing the first pair's names was rejected without relaunching it. SymPy used `alongside` to check the base during an edit. Sphinx used it for a probe and two trials together. Its last reproduction request at 294.79 s contained both proposals, both trial findings and the accepted check. It ended without a reply. The refutation at 299.14 s reached the scheduler after the last model request.
+
+**Adaptive selection remains untested with a live author.** All 39 system messages offered `probe:next` and `strategy:screen`. No response used either combinator. The journal contains zero isolated planning actions, authored strategies or check-order revisions. The direct trial groups used the existing frontier. Parallel exploration, conditional verification and one selective recovery occurred. This experiment provides no evidence of an incremental speedup from adaptive hypothesis selection or self-improvement.
+
+The [historical manifest](/home/lain/experiments/swe-verified-20/manifest.json) and new transport agree on Flash, temperature 1.0, thinking on and xhigh effort. Historical Heuristic used one agent, a 7,200 s issue budget and no explicit 12,288-token reply cap. Three historical replies exceeded that cap. The current run used two workers per issue with independent deadlines. Both arms faced the same two-hour scoring cutoff. Prompt construction, feedback, generation limits, resource use and run dates differ. Three issues, two shared successes, and one attempt per method per issue cannot establish general speed or reliability. The research goal stays paused. Any further campaign requires separate authorization.
+
+### Launch record
+
+December 25, 03:14 CET. The user authorized one new three-task campaign against archived Heuristic. [Run graph-mo4de0nm](/home/lain/reports/lain-swe-observatory/graph-mo4de0nm/protocol.json) uses the first three pinned cases in order, Django 12155, SymPy 13480 and Sphinx 9230. The comparison excludes the cancelled ddb-whnm36bb run. Score official grades, verified solutions inside the historical two-hour issue window and time to first verified solution on matched successes. Count planning, exploration, model work, tools, checks, orchestration, synchronization and submission once in full issue wall time. Report grading separately. Track actual use of agent-authored Lain, concurrent trials and adaptive selection independently.
+
+The [source snapshot](/home/lain/reports/lain-swe-observatory/launch-2026-12-25-0309/source.sha256) at `c77bccbff030af5ca02bb44b241109f474e1d0ed` matched all 249 recorded pins. Embedded runtime `9f8516b3706a2eaa6b1f8816fc4395dc9ff4af16`. Protocol 3 and controller 36 use the Lain scheduler with an optional isolated planner. The protocol's `planner=false` disables the former mandatory up-front architect. The solver has up to eight actors, three simultaneous model calls, three tool slots, 60 trials, width three, depth two, four revisions, one idle planner reservation and four uses per planner process. Each actor has its own 7,200-second deadline. [Provider verification](/home/lain/reports/lain-swe-observatory/launch-2026-12-25-0309/verify-traces.log) confirmed Flash, temperature 1.0, thinking on, xhigh effort and 12,288 maximum completion tokens. Both initial requests contained the hypothesis selection and screening guidance.
+
+[Preflight](/home/lain/reports/lain-swe-observatory/launch-2026-12-25-0309/preflight.log) verified the model, repository revisions, controls and image pins. [Watchdog admission](/home/lain/reports/lain-swe-observatory/launch-2026-12-25-0309/admitted.json) followed two minutes of recovery. The user requested a 2 GiB floor. Recovery requires 3 GiB available. The [registered driver](/home/lain/reports/lain-swe-observatory/launch-2026-12-25-0309/launch.txt) reserves six GiB and four CPUs under `lain-test-13973ab9d1ac4841b8a99c8daffb5679.service`. Docker and the model server remain external. CPU and thermal stop rules are unchanged.
+
+At 03:16 CET Django was running with no official grade. Reproduction and implementation requested inference at 25.75 seconds. Two tool trials started at 110.57 seconds, overlapped from 111.62 seconds and returned at 112.20 and 116.43 seconds. Trial concurrency alone does not demonstrate adaptive selection. SymPy and Sphinx were waiting. The one-time monitor used the same notification identity and lock as the [completion task](/home/lain/reports/lain-swe-observatory/graph-mo4de0nm/wake-task.json) while the scheduler was handling an expired task. [Delivery](/home/lain/reports/lain-swe-observatory/graph-mo4de0nm/wake-delivery.json) succeeded. The final replay above replaces the temporary loopback view.
+
+## Local development history
+
 [Planner library scopes](#planner-library-scopes) compares feedback latency and verified wall time across four paired repairs.
 
 [Choosing the next measurement](#choosing-the-next-measurement) follows four hypotheses as a Lain policy selects two of three checks and delegates a repair.

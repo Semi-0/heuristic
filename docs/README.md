@@ -1,5 +1,7 @@
 # Heuristic documentation
 
+[Three-task SWE results against historical Heuristic](2026-12-25-swe-observatory.md#final-results-for-graph-mo4de0nm) · [Private replay](/home/lain/reports/lain-swe-observatory/launch-2026-12-25-0309/review/index.html#goal) · [Timing and feedback](2026-12-25-swe-observatory.md#wall-time-overlap-and-feedback)
+
 [Planner library scopes](2026-12-25-swe-observatory.md#planner-library-scopes) · [Paired timings](/home/lain/reports/lain-swe-observatory/planner-profile-2026-12-25/paired.log) · [Decision replay](/home/lain/reports/lain-swe-observatory/planner-profile-2026-12-25/final.html#doubled-distance/question-2)
 
 [Choosing the next measurement](2026-12-25-swe-observatory.md#choosing-the-next-measurement) · [First decision](/home/lain/reports/lain-swe-observatory/active-questions-2026-12-25/final.html#doubled-distance/question-1) · [Test the sign](/home/lain/reports/lain-swe-observatory/active-questions-2026-12-25/final.html#reversed-distance/question-2) · [Measure a long interval](/home/lain/reports/lain-swe-observatory/active-questions-2026-12-25/final.html#doubled-distance/question-2)
