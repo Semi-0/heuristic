@@ -129,7 +129,13 @@ def frame(root):
                 elapsed = stopped - job["start"]
                 if elapsed >= job["events"][-1]["t"]:
                     job["events"].append(dict(k="interrupted", a="goal", t=seconds(elapsed)))
-    return dict(trials=jobs, status=status, at=seconds(time.time()))
+    frame = dict(trials=jobs, status=status, at=seconds(time.time()))
+    progress = root / "progress.json"
+    if status == "running" and progress.exists():
+        waiting = read(progress).get("coolingFor")
+        if waiting:
+            frame["cooling"] = read(root / "plan.json")["tasks"].index(waiting)
+    return frame
 
 
 def atomic(path, text):

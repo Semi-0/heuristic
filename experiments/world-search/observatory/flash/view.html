@@ -211,7 +211,9 @@ body.fx-on>header,body.fx-on>main:not(#fx),#fx[hidden]{display:none}
     ui('status').classList.toggle('paused',replay||old&&feed.status==='running')
     text('now',feed.status==='running'?'Follow live':'Latest')
     const running=feed.trials[active()]
-    text('run',(feed.status==='running'?'Running '+label(running):'Campaign '+feed.status)+' · Updated '+new Date(feed.at*1000).toLocaleTimeString([],{hour12:false}))
+    const cooling=feed.trials[feed.cooling]
+    const phase=cooling?'Cooling before '+label(cooling):running.duration!=null?'Between assignments':'Running '+label(running)
+    text('run',(feed.status==='running'?phase:'Campaign '+feed.status)+' · Updated '+new Date(feed.at*1000).toLocaleTimeString([],{hour12:false}))
   }
   function paint(){
     if(!feed||index()<0)return

@@ -1,5 +1,13 @@
 # Current status and evidence
 
+December 25, 09:01 CET. [All 12 Flash slot trials are graded](2026-12-25-flash-slots.md#final-results). Four slots delivered 6/6 with 191 requests. Eight delivered 5/6 with 308. Four was 1.25× faster across five matches. The [submission delay](2026-12-25-flash-slots.md#what-accounted-for-the-difference) explained 96.4% of the aggregate gap. The earlier fixed pair delivered 6/6 with 116 requests. [Private replay](/home/lain/reports/lain-flash-slots-20261225-finish/view/final/index.html#slots) · [Audit](/home/lain/reports/lain-flash-slots-20261225-finish/summary.json). The original four-slot Blazux service was restored and verified.
+
+December 25, 08:07 CET. [The authorized Flash second pass](2026-12-25-flash-slots.md#second-pass-started) is running. The original six grades and traces were verified. The first new requests matched the original protocol. The private Meshnet graph at `#slots` follows [the continuation](/home/lain/reports/lain-flash-slots-20261225-finish/run/progress.json).
+
+December 25, 08:01 CET. The [continuation launcher](2026-12-25-flash-slots.md#continuation-startup) lacked Clojure on its service path. It exited before inference. Six grades remain. The corrected environment passed the controlled no-inference check.
+
+December 25, 07:58 CET. [Finishing the six ungraded trials](2026-12-25-flash-slots.md#authorized-continuation) was authorized after the thermal stop. The second pass is queued for the same Blazux configuration. The first six grades are preserved, with a separate [progress file](/home/lain/reports/lain-flash-slots-20261225-pass2/run/progress.json).
+
 December 25, 07:52 CET. [The Flash slot comparison stopped during trial seven](2026-12-25-flash-slots.md#interrupted-comparison) after a critical temperature reading. The six graded trials yielded 3/3 deliveries at four slots and 2/3 at eight. Four was 1.61× faster on two shared deliveries. Five trials never started. Blazux is restored and independently verified at four slots. [Partial audit](/home/lain/reports/lain-flash-slots-20261225/partial.json) · [Replay](/home/lain/reports/lain-flash-slots-20261225/view/final/index.html#slots). No retry.
 
 December 25, 07:46 CET. [First pass across three Flash projects](2026-12-25-flash-slots.md#first-pass) delivered 3/3 with four slots and 2/3 with eight. Four slots finished sooner on both matched successes. The eight-slot Snailfish candidate passed publicly and failed independent grading. The second pass is running. The DDB research goal has resumed. No additional campaigns are authorized.

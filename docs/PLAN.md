@@ -1,6 +1,6 @@
 # Plan and acceptance gates
 
-[Dynamic Flash capacity](2026-12-25-flash-slots.md#interrupted-comparison) reached both ceilings. The thermal stop left only the first pass paired. Keep the reversed-order comparison open. Require separate authorization for any more provider work. Test voluntary release, capacity reuse after acknowledged cancellation, retained independent evidence and stale results offline.
+The [two-pass Flash comparison](2026-12-25-flash-slots.md#final-results) is complete. Future offline controls should separate public verification, unchanged-file handoff and independent correctness. Keep the two-worker baseline. Check that releasing workers preserves good alternatives when a public pass is misleading. New campaigns need separate authorization.
 
 The [six paired Flash assignments](2026-12-25-flash-ddb.md#final-results) verified evidence-dependent selection. Adaptive missed both the speed and delivery targets against parallel. The comparison with historical solo agents is descriptive. Keep generalization and agent-authored hypothesis selection open.
 

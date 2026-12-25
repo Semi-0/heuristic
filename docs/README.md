@@ -1,6 +1,6 @@
 # Heuristic documentation
 
-[Flash DDB with four and eight available slots](2026-12-25-flash-slots.md#interrupted-comparison) · [Private partial audit](/home/lain/reports/lain-flash-slots-20261225/partial.json)
+[Flash DDB with four and eight available slots](2026-12-25-flash-slots.md#final-results) · [Private final audit](/home/lain/reports/lain-flash-slots-20261225-finish/summary.json)
 
 [Flash programming assignments with parallel and adaptive DDB](2026-12-25-flash-ddb.md#final-results) · [Private results](/home/lain/reports/lain-flash-ddb-20261225/run/terminal.json)
 

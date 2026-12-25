@@ -1,5 +1,90 @@
 # Four and eight available model slots in Flash DDB
 
+## Final results
+
+December 25, 09:01 CET. **Four slots delivered 6/6 assignments within two hours and eight slots delivered 5/6.** On five blocks where both delivered, four won four times. Its geometric speedup was **1.25×** including setup and verification. The earlier fixed pair also delivered 6/6 with 116 requests, compared with 191 at four and 308 at eight. These results favor keeping the initial pair small. They do not establish an optimal worker count.
+
+This report supersedes the [interrupted comparison](#interrupted-comparison). There are three different programming projects, each repeated twice with the order of the ceilings reversed. The six second-pass trials all delivered. The only failure was the first eight-slot Snailfish submission, which passed all public cases but only 93/144 held-out cases. A thermal interruption produced no submission and is accounted for separately. The study used the predefined [Lain expansion policy](../experiments/world-search/observatory/flash/slots.lain) and parallel public checks throughout. No agent wrote a new allocation rule or replaced a worker during these trials.
+
+### Trial measurements
+
+[Download all 12 rows and matched controls as CSV](2026-12-25-flash-slots.csv). Each row repeats the corresponding historical times and flags for its block. Filter on delivery for both methods before dividing times.
+
+All times are seconds. Setup ends at the first request. Policy sums the time spent on Lain decisions. Public is the first passing candidate on any branch. Selected is the first public pass of the submitted bytes by the winning worker. Handoff runs from that pass through submission, cancellation and public recheck. Freeze is the full assignment wall to the frozen submission. Graded includes independent evaluation and cleanup. The intervals overlap. Calls count issued model requests, feedback counts messages observed in subsequent requests and jumps count distinct DDB repairs. A pass requires explicit submission and all public and held-out checks within the protocol.
+
+| Project and pass | Slots | Grade | Setup | Policy | Public | Selected | Handoff | Freeze | Graded | Calls | Feedback | Jumps |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Aplenty 1 | 4 | Pass | 16.02 | 7.53 | 126.97 | 249.77 | 11.07 | 260.83 | 260.99 | 40 | 36 | 10 |
+| Aplenty 1 | 8 | Pass | 0.72 | 7.77 | 306.00 | 306.00 | 45.18 | 351.18 | 351.37 | 55 | 47 | 11 |
+| Snailfish 1 | 4 | Pass | 0.72 | 6.19 | 196.98 | 740.14 | 3.72 | 743.85 | 744.45 | 31 | 27 | 9 |
+| Snailfish 1 | 8 | Fail | 0.74 | 4.71 | 224.39 | 224.39 | 10.67 | 235.06 | 235.60 | 38 | 30 | 7 |
+| Almanac 1 | 4 | Pass | 0.72 | 5.00 | 194.06 | 268.33 | 38.06 | 306.39 | 306.56 | 24 | 20 | 5 |
+| Almanac 1 | 8 | Pass | 0.74 | 8.13 | 202.80 | 252.70 | 337.97 | 590.66 | 590.86 | 63 | 55 | 14 |
+| Aplenty 2 | 4 | Pass | 0.77 | 2.99 | 194.19 | 194.19 | 8.10 | 202.29 | 202.46 | 23 | 19 | 2 |
+| Aplenty 2 | 8 | Pass | 15.30 | 11.90 | 156.58 | 758.66 | 22.80 | 781.46 | 781.69 | 86 | 78 | 12 |
+| Snailfish 2 | 4 | Pass | 0.75 | 7.65 | 261.01 | 814.38 | 10.72 | 825.10 | 825.60 | 51 | 47 | 9 |
+| Snailfish 2 | 8 | Pass | 0.74 | 3.04 | 201.16 | 201.16 | 2.71 | 203.87 | 204.44 | 28 | 20 | 2 |
+| Almanac 2 | 4 | Pass | 0.74 | 3.73 | 264.57 | 264.57 | 18.65 | 283.22 | 283.42 | 22 | 18 | 5 |
+| Almanac 2 | 8 | Pass | 0.74 | 5.45 | 287.19 | 287.19 | 63.59 | 350.79 | 350.97 | 38 | 30 | 5 |
+
+### What accounted for the difference
+
+Across the five shared deliveries, four slots took **1,877.84 s** and eight took **2,277.97 s** through freeze. The corresponding totals including grading were 1,879.04 s and 2,279.33 s. The geometric mean of paired time ratios was 1.2514 through freeze and 1.2517 through grading. Dividing the totals instead gives 1.21×.
+
+The selected versions passed publicly after a combined 1,791.25 s at four slots and 1,805.71 s at eight. Handoff added 86.59 s and 472.26 s respectively. **385.67 s of the 400.13 s difference (96.4%) came after the winning bytes passed.** The first eight-slot Almanac handoff alone took 337.97 s. Aggregate policy time differed by 9.38 s on matched deliveries. These are measurements of overlapping intervals, not a causal model. Which bytes ultimately won is known only in retrospect. Accepting any public pass immediately could reduce reliability.
+
+The second Snailfish pair went the other way. Eight slots delivered in 203.87 s versus 825.10 s at four. The winning construct worker was already in the starting pair. The extra workers cannot be credited with that gain from this observation. On second-pass Aplenty the early public pass at 156.58 s was followed by edits. The actual winning bytes passed at 758.66 s. Earlier green signals and final delivery times answer different questions.
+
+| Across all six blocks | Four slots | Eight slots |
+| --- | ---: | ---: |
+| Correct deliveries | 6 | 5 |
+| Median seconds among deliveries | 294.81 | 351.18 |
+| Model requests issued / replies consumed | 191 / 173 | 308 / 266 |
+| Feedback messages delivered | 167 / 167 | 260 / 260 |
+| Backjumps | 40 | 51 |
+| Distinct public checks launched | 232 | 292 |
+| Consumed response usage, input and output tokens | 989,761 | 1,292,829 |
+| Total policy seconds | 33.09 | 40.99 |
+| Total setup seconds | 19.72 | 18.97 |
+
+All 12 assignments reached their ceilings in both the dispatch journals and server samples. About two seconds separated provider samples. None captured a queue or a preemption. This leaves short waits and bandwidth contention unmeasured. Usage totals exclude unfinished responses. The paired trials used 499 requests. Including the interrupted 70 adds up to 569 requests. The failed environment startup generated none.
+
+### Historical controls
+
+Each speedup is the geometric mean of baseline time divided by time for that slot limit on shared clean deliveries. Wins are counted for the new limit. The earlier two-worker run used the same parallel public checks with a different server ceiling. The historical solo agents used their own orchestration protocols. The two passes cover only three unique projects.
+
+| Baseline | Baseline delivered | Four-slot wins / matched | Four-slot speedup | Eight-slot wins / matched | Eight-slot speedup |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Fixed pair](2026-12-25-flash-ddb.md#final-results) | 6/6 | 3/6 | 0.96× | 2/5 | 0.82× |
+| Historical Heuristic | 4/6 | 4/4 | 4.41× | 3/3 | 5.59× |
+| Historical Autolith | 4/6 | 3/4 | 1.21× | 2/4 | 1.08× |
+
+Autolith had six correct frozen packages and four clean deliveries. On the four Heuristic matches, historical time totaled 8,983.63 s and four slots totaled 2,158.57 s. Eight slots shared fewer successes with Heuristic. Comparing its 5.59× with 4.41× would therefore mix task sets. On the six matches with the fixed pair, four slots took 2,621.69 s versus 2,301.40 s for the pair. A higher ceiling did not yield a dependable improvement.
+
+### Completion evidence
+
+The [terminal record](/home/lain/reports/lain-flash-slots-20261225-finish/run/terminal.json) includes all 12 results. The [watchdog receipt](/home/lain/.local/state/lain-watchdog/receipts/b655ce6b19ed46acbb04ce9b629dba7b.json) and [launcher](/home/lain/reports/lain-flash-slots-20261225-finish/finished.json) agree on a clean exit. The [audit](/home/lain/reports/lain-flash-slots-20261225-finish/audit_slots.py) checked the original six copies, source and protocol pins, requests, sampling and deadlines, journal dependencies, refutations, feedback, frozen package digests and recorded grades. The [independent summary](/home/lain/reports/lain-flash-slots-20261225-finish/summarize.py) reconstructed the matched ratios from recorded times. [Per-trial evidence](/home/lain/reports/lain-flash-slots-20261225-finish/verified.json) and [totals](/home/lain/reports/lain-flash-slots-20261225-finish/summary.json) remain private. Graders were not rerun.
+
+The first assignment began at 06:59:38 CET. The last grade finished at 08:57:12. The elapsed **1 h 57 min 34 s** includes the interruption, restart and service transitions between passes. The 12 graded assignments occupied **1 h 25 min 38 s**, including setup and independent grading. The second pass took 50 min 57 s including 6 min 48 s of cooling. The remaining 25 min 07 s across the full campaign includes the interrupted trial, environment startup failure, and time outside the scored assignments and cooling. The interval from the first service transition through final restoration was 2 h 04 min 02 s. These campaign times are separate from the per-assignment deadline.
+
+The [original service](/home/lain/reports/lain-flash-slots-20261225-finish/restored.json) was restored at 09:00:23 CET. An [independent check](/home/lain/reports/lain-flash-slots-20261225-finish/checked-health.json) verified the original image, model, loopback binding, four sequences and healthy endpoint, with the temporary service stopped. The [private replay](/home/lain/reports/lain-flash-slots-20261225-finish/view/final/index.html#slots) matches the 12 frozen durations, results, admissions and request counts. The [hosted browser test](/home/lain/reports/lain-flash-slots-20261225-finish/view/browser.log) checked all 12 grade labels, worker lanes, mobile width and navigation to the earlier Flash and SWE views.
+
+## Second pass started
+
+December 25, 08:07 CET. The original container was confirmed healthy at 08:02:59 before the [new service window](/home/lain/reports/lain-flash-slots-20261225-finish/window.log). The corrected launcher runs under `lain-test-b655ce6b19ed46acbb04ce9b629dba7b.service`. The [fresh Aplenty trial](/home/lain/reports/lain-flash-slots-20261225-finish/run/2-aplenty-slots8/events.jsonl) opened at 08:06:42. Both first requests began 15.30 s into the assignment. The first four provider traces matched the pinned Flash model, temperature 1.0, thinking on, xhigh reasoning, 8,192-token request cap and original 7,200 s assignment deadline. Two generations overlapped in server samples. [Progress](/home/lain/reports/lain-flash-slots-20261225-finish/run/progress.json) and the redacted replay use the new archive.
+
+## Continuation startup
+
+December 25, 08:01 CET. The [first continuation launcher](/home/lain/reports/lain-flash-slots-20261225-pass2/launch.log) exited with code 1 before inference at 07:59:49. The user service path lacked the Clojure executable. The assignment journal contains just its opening record and there were no new requests or grades. The deployment automatically began restoring the original service. The [corrected environment](/home/lain/reports/lain-flash-slots-20261225-finish/preflight.log) explicitly includes the local Clojure and Java tools. It passed the controlled preflight under the watchdog in 24.93 s with no provider calls. The [fresh archive](/home/lain/reports/lain-flash-slots-20261225-finish/run/provenance.json) carries forward only graded records from the original pass.
+
+## Authorized continuation
+
+December 25, 07:58 CET. The user requested completion of the six ungraded trials after the interruption. The [continuation](/home/lain/reports/lain-flash-slots-20261225-pass2/run/provenance.json) is queued for the same eight-sequence deployment under the original watchdog limits. The machine had cooled to 49.8°C and the watchdog admitted work again. The earlier [interruption](#interrupted-comparison) remains in the record. The original, ungraded Aplenty trial is excluded from paired success times and retained for resource accounting.
+
+The [driver](/home/lain/reports/lain-flash-slots-20261225-pass2/finish.py) verifies the exact original order, policy, adapter, role network, runtime, grader and baseline. The new archive starts with byte-identical copies of the six frozen packages, results and journals, plus their 251 request traces. The remaining six use fresh workspaces. The first of those trials includes the cost of reopening the interpreter. No suspended process or partial agent work is reused.
+
+Before each new assignment the driver checks for about 30 seconds of watchdog samples at or below 65°C and an idle server. It charges this cooling time to campaign wall time separately from the 7,200 s assignment limit. The earlier pass did not have these pauses. The model, thinking, temperature, token cap, concurrency, prompts, checks and stopping rule are unchanged. The new allocation research is outside this snapshot.
+
 ## Interrupted comparison
 
 December 25, 07:52 CET. The campaign stopped at **07:49:01 CET** after **49 min 23 s**. Six trials were graded, one stopped without a grade and five never opened. There was no retry. The [first pass](#first-pass) is the only complete set of pairs. **Four slots delivered 3/3 and eight delivered 2/3.** All five successful deliveries were within two hours. Four was **1.61× faster** on the two shared successes, by geometric mean of eight-slot time divided by four-slot time. The planned reversed-order replication is missing. This is exploratory evidence from three projects, with no established optimal width.

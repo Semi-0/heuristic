@@ -1,5 +1,7 @@
 # Current design
 
+The [Flash replay publisher](../experiments/world-search/observatory/flash/observe.py) displays inter-trial cooling separately from solver activity and projects a launcher stop when a journal ends without grading. [The browser check](../experiments/world-search/observatory/flash/browser-test.cjs) compares completed grade labels and worker lanes against the redacted data. [Final slot evidence](2026-12-25-flash-slots.md#completion-evidence) keeps both execution windows and the interrupted attempt distinct.
+
 [Flash allocation](../experiments/world-search/observatory/flash/slots.lain) accepts a width network and an ordered list of roles. On a timer, new refutation, length stop or change in public success, it selects unseen roles within the available capacity. The [host](../experiments/world-search/observatory/flash/pilot_projects.py) enforces the ceiling, starts isolated workspaces and records observed occupancy. [The study](2026-12-25-flash-slots.md#what-varies) keeps parallel verification fixed.
 
 The [Flash observer](../experiments/world-search/observatory/flash/observe.py) reads complete assignment events and atomically updates the existing Observatory export with a separate Flash field. The [viewer](../experiments/world-search/observatory/flash/view.html) reconstructs each worker's current public checks, resets them when the candidate changes and distinguishes a proof from an independent grade. It can replay recorded choices without rereading private model text or executing agent code.

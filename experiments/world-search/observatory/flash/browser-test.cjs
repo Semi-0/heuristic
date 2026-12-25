@@ -54,6 +54,18 @@ const [mode,dir]=process.argv.slice(2)
   assert.ok(await p.isVisible('#fx-graph'))
   if(new URL(p.url()).hash==='#slots'){
     await p.waitForSelector('#fx-graph .fx-lane')
+    if((await p.innerText('#fx-run')).includes('Campaign complete')){
+      const data=(await (await p.request.get(new URL('/index.json',home).href)).json()).slots
+      assert.equal(data.status,'complete')
+      assert.equal(await p.locator('#fx-results button:enabled').count(),data.trials.length)
+      for(const [i,t] of data.trials.entries()){
+        await p.selectOption('#fx-job',String(i))
+        assert.equal(await p.locator('.fx-lane').count(),t.events.filter(e=>e.k==='admitted').length)
+        assert.match(await p.innerText('#fx-graph'),t.delivered?/Delivered/:t.correct?/Correct without delivery/:/Failed grading/)
+      }
+      console.log('Verified',data.trials.length,'completed slot trials')
+      await p.click('#fx-now')
+    }
     const ceiling=Number((await p.innerText('#fx-title')).match(/(4|8) slots/)[1])
     const lanes=await p.locator('.fx-lane').count()
     assert.ok(lanes>=2&&lanes<=ceiling)

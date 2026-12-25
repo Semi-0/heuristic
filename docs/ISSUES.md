@@ -1,6 +1,6 @@
 # Remaining issues and limits
 
-The [interrupted slot comparison](2026-12-25-flash-slots.md#interrupted-comparison) lost its second pass to a thermal stop. Eight slots missed independent correctness on Snailfish. On Almanac the selected files sat unchanged for 337.97 s after passing public checks. Neither a larger team nor an earlier public pass guarantees a faster correct delivery.
+The [completed slot comparison](2026-12-25-flash-slots.md#final-results) covers three projects repeated twice. One trial was restarted after a thermal stop and cooling was added between second-pass trials. The selected files passed much earlier than the handoff on one eight-slot run, while a different public pass failed independent grading. The tradeoff between prompt handoff and correctness remains open.
 
 The [Flash comparison](2026-12-25-flash-ddb.md#diagnostic-choices-and-feedback) showed that adaptive returned early on 22 failures but evaluated 16 more candidates and issued 77 more requests. On the second Snailfish assignment 667 s elapsed after the winning bytes passed public tests. On the first, public checks missed a faulty solution. Three tasks repeated twice with ten fixed predictions leave agent-authored strategy selection untested.
 
