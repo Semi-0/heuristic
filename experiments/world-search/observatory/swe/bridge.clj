@@ -84,7 +84,7 @@
   ;; Concurrent owners need separate compiler identities.
   (if idle? (:proof programs) (proof-program (:goal programs))))
 
-(defn- seek [{:keys [goal frontier policy-source]} proof capacity reserve]
+(defn- seek [{:keys [goal frontier policy-source project-query]} proof capacity reserve]
   (let [reused (realized? proof)
         start (System/nanoTime)
         compiled @proof
@@ -95,6 +95,10 @@
             sampled (System/nanoTime)
             setup (policy @frontier c :configure
                           (cond-> {:reserve (or reserve 0)} capacity (assoc :capacity capacity)))
+            setup (if (and project-query capacity)
+                    (update setup :limits
+                      (fn [limits] (@project-query {:event {:configure limits :capacity capacity}})))
+                    setup)
             configured (System/nanoTime)]
         [boundary (merge (report c events) setup
                          {:program @goal :policy @policy-source :contract (:contract @frontier)
@@ -170,7 +174,8 @@
                         (search/prepare-query
                          (search/open-flow lib
                            (mapv (fn [id] [id (slurp (io/resource (str "observatory/" id ".lain")))])
-                                 ["feedback" "strategies" "flash/policy"]))
+                                 ["feedback" "strategies" "teams" "scheduling"
+                                  "flash/slots" "flash/policy"]))
                          :next))
         editions (into {} (for [n (range 1 (inc current-edition))] [n (trusted-programs lib n goal proof)]))
         transport (completion/completion-transport

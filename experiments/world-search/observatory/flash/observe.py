@@ -11,8 +11,9 @@ HERE = Path(__file__).resolve().parent
 PORTS = {"aplenty": ["syntax", "route", "volume", "integration"],
          "snailfish": ["syntax", "addition", "magnitude", "integration"],
          "almanac": ["syntax", "point", "ranges", "integration"]}
-WORKERS = ("construct", "integrate")
-KINDS = {"assignment", "runtime", "seek", "reproduce", "resume", "model_request",
+WORKERS = ("construct", "integrate", "examples", "boundaries", "reference",
+           "invariants", "represent", "validate")
+KINDS = {"admitted", "assignment", "runtime", "seek", "reproduce", "resume", "model_request",
          "model_response", "command", "observation", "policy", "check", "receipt",
          "feedback", "backjump", "known", "ready", "selection", "closed"}
 
@@ -47,6 +48,12 @@ def event(e, ports):
         if d["effect"] not in ("launch", "freeze", "repair", "deliver", "verified", "check", "ask"):
             raise ValueError("Unexpected effect")
         row.update(effect=d["effect"], cached=e["cached"] is True)
+        if "admitted" in e["input"]:
+            row.update(added=bounded(len(d["workers"]), 8),
+                       refuted=bounded(e["input"]["refutations"]),
+                       stops=bounded(e["input"]["truncated"]),
+                       green=bounded(e["input"]["green"], 8),
+                       wake=bounded(d["wake"]))
         if "choice" in d:
             row.update(pool=bounded(len(d["remaining"]), 10), port=bounded(d["ports"][0], 3),
                        split=d["choice"]["selected"] != "none",
@@ -59,6 +66,8 @@ def event(e, ports):
             row.update(ok=r["ok"] is True, passed=bounded(r["passed"]), total=bounded(r["total"]))
         else:
             row.update(cached=e["cached"] is True)
+    elif k == "admitted":
+        row["slot"] = bounded(e["slot"], 8)
     elif k == "model_response":
         row.update(tokens=bounded((e.get("usage") or {}).get("completion_tokens", 0)),
                    truncated=e.get("finish") == "length")
@@ -74,10 +83,14 @@ def event(e, ports):
 def trial(root, task):
     project, arm, block = (task[k] for k in ("project", "arm", "block"))
     ports = PORTS[project]
-    if arm not in ("parallel", "adaptive") or block not in ("1-" + project, "2-" + project):
+    if arm not in ("parallel", "adaptive", "slots4", "slots8") or block not in ("1-" + project, "2-" + project):
         raise ValueError("Unknown assignment")
     path = root / (block + "-" + arm)
     result = dict(name=project, arm=arm, passNo=int(block[0]), ports=ports, events=[])
+    if arm.startswith("slots"):
+        if task["slots"] != int(arm[-1]):
+            raise ValueError("Invalid slot count")
+        result["slots"] = int(arm[-1])
     journal = path / "events.jsonl"
     if not journal.exists():
         return result
@@ -103,7 +116,19 @@ def trial(root, task):
 def frame(root):
     terminal = root / "terminal.json"
     status = ("complete" if read(terminal)["status"] == "complete" else "interrupted") if terminal.exists() else "running"
+    receipt = root.parent / "finished.json"
+    if status == "running" and receipt.is_file():
+        status = "interrupted"
     jobs = [trial(root, t) for t in read(root / "plan.json")["tasks"]]
+    if status == "interrupted" and receipt.is_file():
+        # A terminated process cannot append a final journal event. Project
+        # its separate wrapper receipt without inferring a grade or winner.
+        stopped = seconds(read(receipt)["at"])
+        for job in jobs:
+            if job["events"] and "duration" not in job:
+                elapsed = stopped - job["start"]
+                if elapsed >= job["events"][-1]["t"]:
+                    job["events"].append(dict(k="interrupted", a="goal", t=seconds(elapsed)))
     return dict(trials=jobs, status=status, at=seconds(time.time()))
 
 
@@ -113,25 +138,31 @@ def atomic(path, text):
     os.replace(out.name, path)
 
 
-def page(previous):
+def page(previous, paired=False):
     marker = '<div class="actions"><button id="load">'
     if previous.count(marker) != 1 or previous.count("</body>") != 1:
         raise ValueError("Expected the archived SWE page")
     nav = '<a id="flash-link" href="#flash">Flash goals ↗</a>'
+    if paired:
+        nav = '<a id="flash-link" href="#slots">Slot comparison ↗</a>'
     return previous.replace(marker, nav + marker).replace("</body>", (HERE / "view.html").read_text() + "</body>")
 
 
-def publish(root, archive, out, once):
+def publish(root, archive, out, once, history=None):
     if out.resolve() == archive.resolve():
         raise ValueError("Use an independent archive")
     base = read(archive / "index.json")
     if "flash" in base or not base["completion"]:
         raise ValueError("Expected a finished SWE snapshot")
-    html = page((archive / "index.html").read_text())
+    html = page((archive / "index.html").read_text(), history is not None)
+    if history:
+        base["flash"] = read(history)["flash"]
+        if base["flash"]["status"] != "complete":
+            raise ValueError("Expected a complete Flash replay")
     first = True
     while True:
         payload = frame(root)
-        atomic(out / "index.json", json.dumps(dict(base, flash=payload), separators=(",", ":"), allow_nan=False))
+        atomic(out / "index.json", json.dumps({**base, ("slots" if history else "flash"): payload}, separators=(",", ":"), allow_nan=False))
         if first:
             atomic(out / "index.html", html)
             first = False
@@ -146,5 +177,6 @@ if __name__ == "__main__":
     for key in ("run", "archive", "out"):
         parser.add_argument(key, type=Path)
     parser.add_argument("--once", action="store_true")
+    parser.add_argument("--history",type=Path)
     args = parser.parse_args()
-    publish(args.run, args.archive, args.out, args.once)
+    publish(args.run, args.archive, args.out, args.once, args.history)

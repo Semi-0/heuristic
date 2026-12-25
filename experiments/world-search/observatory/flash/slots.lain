@@ -1,0 +1,53 @@
+;; A portfolio maps observations to an ordered batch of new roles and an alarm.
+;; Select only unseen roles. The alarm is relative to the assignment start.
+(define portfolio:expand
+  (network [roles width]
+    (network [board]
+      (define admitted (data:get board :admitted))
+      (define maximum (data:get board :capacity))
+      (define target (width board))
+      (define permitted (data:take (data:column roles :id) maximum))
+      (define wanted (data:take permitted (data:get target :count)))
+      (define compatible (data:exclude wanted admitted))
+      (define selected (schedule:fill maximum compatible (data:vector)))
+      (define exhausted (data:empty? (data:exclude permitted (data:concat admitted selected))))
+      (data:record :effect "launch"
+        :workers (data:values (data:index roles :id) selected)
+        :wake (if exhausted 0 (data:get target :wake))))))
+
+;; Use the same portfolio and checks at every capacity. The first two
+;; strategies are also the original fixed-pair baseline.
+(define project:pair
+  (data:vector
+    (data:record :id "construct" :brief "Build the complete solution from the component contracts.")
+    (data:record :id "integrate" :brief "Work backwards from the integration contract. Solve the complete project.")))
+(define project:roles
+  (data:concat project:pair
+    (data:vector
+      (data:record :id "examples" :brief "Solve the entire project. Derive a compact implementation from the examples and generalize it to the full contract.")
+      (data:record :id "boundaries" :brief "Solve the entire project. Check the boundary cases most likely to break a straightforward implementation.")
+      (data:record :id "reference" :brief "Solve the entire project. Start with a simple correct reference algorithm and address any scale constraints.")
+      (data:record :id "invariants" :brief "Solve the entire project by preserving the invariants of each transformation. Check for accidental mutation.")
+      (data:record :id "represent" :brief "Solve the entire project. Choose an internal representation that simplifies the most difficult operation.")
+      (data:record :id "validate" :brief "Solve the entire project. Validate the main operation independently on small inputs."))))
+
+(define project:limits
+  (network [requested base]
+    (define size (data:count project:roles))
+    (define team (schedule:team project:pair (data:record)
+      (data:merge base (data:record :agents size :actors size :tools 4))))
+    (data:get (schedule:configure requested team team) :limits)))
+
+;; A new refutation or length stop accelerates the next hedge. Timers
+;; cover long replies with no feedback. A public pass suspends expansion
+;; while its producer seeks an explicit handoff. No check is waived.
+(define project:width
+  (network [board]
+    (define n (+ (data:get board :refutations) (data:get board :truncated)))
+    (define t (data:get board :seconds))
+    (if (< 0 (data:get board :green)) (data:record :count 0 :wake 0)
+      (if (or (< 2 n) (< 134 t)) (data:record :count 8 :wake 0)
+        (if (or (< 1 n) (< 89 t)) (data:record :count 6 :wake 135)
+          (if (or (< 0 n) (< 44 t)) (data:record :count 4 :wake 90)
+            (data:record :count 2 :wake 45)))))))
+(define project:expand (portfolio:expand project:roles project:width))

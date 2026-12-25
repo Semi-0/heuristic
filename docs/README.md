@@ -1,5 +1,7 @@
 # Heuristic documentation
 
+[Flash DDB with four and eight available slots](2026-12-25-flash-slots.md#interrupted-comparison) · [Private partial audit](/home/lain/reports/lain-flash-slots-20261225/partial.json)
+
 [Flash programming assignments with parallel and adaptive DDB](2026-12-25-flash-ddb.md#final-results) · [Private results](/home/lain/reports/lain-flash-ddb-20261225/run/terminal.json)
 
 [Three-task SWE results against historical Heuristic](2026-12-25-swe-observatory.md#final-results-for-graph-mo4de0nm) · [Private replay](/home/lain/reports/lain-swe-observatory/launch-2026-12-25-0309/review/index.html#goal) · [Timing and feedback](2026-12-25-swe-observatory.md#wall-time-overlap-and-feedback)

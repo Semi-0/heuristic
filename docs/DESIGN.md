@@ -1,5 +1,7 @@
 # Current design
 
+[Flash allocation](../experiments/world-search/observatory/flash/slots.lain) accepts a width network and an ordered list of roles. On a timer, new refutation, length stop or change in public success, it selects unseen roles within the available capacity. The [host](../experiments/world-search/observatory/flash/pilot_projects.py) enforces the ceiling, starts isolated workspaces and records observed occupancy. [The study](2026-12-25-flash-slots.md#what-varies) keeps parallel verification fixed.
+
 The [Flash observer](../experiments/world-search/observatory/flash/observe.py) reads complete assignment events and atomically updates the existing Observatory export with a separate Flash field. The [viewer](../experiments/world-search/observatory/flash/view.html) reconstructs each worker's current public checks, resets them when the candidate changes and distinguishes a proof from an independent grade. It can replay recorded choices without rereading private model text or executing agent code.
 
 The [Flash project policy](../experiments/world-search/observatory/flash/policy.lain) ranks public checks on a fixed pool of predicted outcomes. Its [adapter](../experiments/world-search/observatory/flash/pilot_projects.py) supplies isolated checkouts, concurrent shell and grading effects, and observed outcomes to the [OpenSession bridge](../experiments/world-search/observatory/swe/bridge.clj). Predicted passes carry no proof. Every handoff requires the public receipts and the original driver. The independent held-out grader runs after freeze.

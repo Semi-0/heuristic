@@ -52,9 +52,16 @@ body.fx-on>header,body.fx-on>main:not(#fx),#fx[hidden]{display:none}
 #fx .fx-table button:disabled{opacity:.6;cursor:default}
 @media(max-width:900px){#fx .fx-content{display:block}#fx .fx-activity{margin-top:1rem}#fx .fx-log{max-height:315px}}
 @media(max-width:660px){#fx .fx-lane{padding:.58rem}#fx .fx-graph{padding:.6rem}#fx .fx-columns{gap:.52rem}#fx .fx-ports{grid-template-columns:1fr;gap:.26rem}#fx .fx-port{padding:.28rem .4rem}#fx .fx-port b{font-size:.79rem}#fx .fx-sm,#fx .fx-state{font-size:.78rem}#fx .fx-table{padding:.5rem .65rem;font-size:.79rem}#fx .fx-table button{padding:.35rem;font-size:.78rem}#fx .fx-counters{gap:.65rem}#fx select{flex:1;min-width:0}#fx .fx-controls{width:100%}#fx .fx-head h1{font-size:1.4rem}#fx .fx-lane h3{font-size:.88rem}#fx .fx-lane h3:before{display:none}header .wrap{flex-wrap:wrap}#flash-link{font-size:.8rem}}
+#fx .fx-wide .fx-ports{margin:.4rem 0}
+#fx .fx-wide .fx-lane{padding:.68rem}
+#fx .fx-wide .fx-port{padding:.28rem .4rem}
+#fx .fx-wide .fx-port b{font-size:.77rem}
+#fx .fx-wide .fx-port small{font-size:.74rem}
+#fx .fx-wide .fx-lane h3{font-size:.92rem}
+@media(min-width:1180px){#fx .fx-wide .fx-columns{grid-template-columns:repeat(4,1fr);gap:.6rem}#fx .fx-wide .fx-ports{grid-template-columns:1fr}}
 </style>
 <main id="fx" hidden>
-<header><div class="wrap fx-row"><div class="brand">Lain <span>Observatory</span></div><a href="#goal">SWE replay ↗</a></div></header>
+<header><div class="wrap fx-row"><div class="brand">Lain <span>Observatory</span></div><a href="#flash" id="fx-other" hidden>Earlier Flash replay</a><a href="#goal">SWE replay ↗</a></div></header>
 <div class="wrap">
 <div class="fx-row fx-head">
 <div><h1 id="fx-title">Flash goal graph</h1><p id="fx-run" class="fx-sm">Reading the assignment journal…</p></div>
@@ -84,20 +91,22 @@ body.fx-on>header,body.fx-on>main:not(#fx),#fx[hidden]{display:none}
   const ui = id => document.getElementById('fx-'+id)
   const text = (id,val) => ui(id).textContent=val
   const cap = s => s[0].toUpperCase()+s.slice(1)
-  const label = j => cap(j.name)+' · '+cap(j.arm)+' · Pass '+j.passNo
+  const label = j => cap(j.name)+' · '+(j.slots?j.slots+' slots':cap(j.arm))+' · Pass '+j.passNo
   const fmt = t => Math.floor(t/60)+'m '+String(Math.floor(t%60)).padStart(2,'0')+'s'
   const stamp = t => Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
   const labels = {assignment:'Assignment started',runtime:'Interpreter ready',seek:'Opened proof',reproduce:'Stub failed as expected',model_request:'Model requested',command:'Running command',feedback:'Feedback returned',backjump:'Backjump to repair',known:'Reused refutation',ready:'Ready submitted',closed:'Workers closed'}
   const effects = {launch:'Launch both workers',freeze:'Budget reached',repair:'Request repair',deliver:'Approve candidate',verified:'All public groups passed',check:'Request all four checks',ask:'Ask for the next action'}
   const detail = (e,j) => {
     switch(e.k) {
-      case 'policy':return e.costs ? (e.split?'Choose ':'Fallback to ')+j.ports[e.port]+' · '+e.pool+' hypotheses' : effects[e.effect]
+      case 'admitted':return 'Admitted to slot '+e.slot
+      case 'policy':return e.added!==undefined?(e.added?'Add '+e.added+' workers':'Keep current team'):e.costs ? (e.split?'Choose ':'Fallback to ')+j.ports[e.port]+' · '+e.pool+' hypotheses' : effects[e.effect]
       case 'check':return (e.cached?'Reusing ':'Checking ')+j.ports[e.port]
       case 'receipt':return cap(j.ports[e.port])+' '+e.passed+'/'+e.total+' · '+(e.ok?'pass':'fail')
       case 'model_response':return (e.truncated?'Length stop':'Reply')+' · '+e.tokens+' tokens'
       case 'resume':return e.join?'Both proof obligations met':e.failed?'Candidate refuted':'Reproduction verified'
       case 'observation':return e.changed?'Candidate changed':e.ok?'Command completed':'Command failed'
       case 'selection':return cap(e.winner)+' selected'
+      case 'interrupted':return 'Runner stopped before grading'
       case 'grade':return j.delivered?'Delivered':j.correct?'Correct without delivery':'Grading failed'
       default:return labels[e.k]
     }
@@ -110,16 +119,22 @@ body.fx-on>header,body.fx-on>main:not(#fx),#fx[hidden]{display:none}
   const n = () => pos??current().events.length-1
   const stop = () => {clearInterval(play);play=null;text('play','Play')}
   const jump = k => {selected=index();pos=Math.min(current().events.length-1,Math.max(0,k));paint()}
-  const pick = i => {stop();selected=i;pos=null;ui('log').scrollTop=0;paint()}
+  const pick = i => {if(!feed)return;stop();selected=i;pos=null;ui('log').scrollTop=0;paint()}
   const branch = () => ({status:'Waiting',results:[],calls:0,jumps:0,version:0})
   function replay(events) {
-    const lanes={construct:branch(),integrate:branch()}
+    const lanes=current().slots?{}:{construct:branch(),integrate:branch()}
+    let busy=0, peak=0, choice
     let proof=false, joined=false, winner, probe, graded=false, closed=false
     for (const e of events) {
       if(e.k==='resume'){proof=true;joined=e.join}
       if(e.k==='selection')winner=e.winner
       if(e.k==='grade')graded=true
       if(e.k==='closed')closed=true
+      if(e.k==='admitted')lanes[e.a]=branch()
+      if(e.added!==undefined)choice=e
+      if(e.k==='model_request')peak=Math.max(peak,++busy)
+      if(e.k==='model_response')busy--
+      if(e.k==='closed')busy=0
       const w=lanes[e.a]
       if(!w)continue
       if(e.k==='model_request'){w.calls++;w.began=e.t;w.status='Waiting for model'}
@@ -132,7 +147,8 @@ body.fx-on>header,body.fx-on>main:not(#fx),#fx[hidden]{display:none}
       if(e.k==='backjump'){w.jumps++;w.status='Repair needed'}
       if(e.k==='ready')w.status='Submitted'
     }
-    return {lanes,proof,joined,winner,probe,graded,closed}
+    const interrupted=events.at(-1)?.k==='interrupted'
+    return {lanes,busy,peak,choice,proof,joined,winner,probe,graded,interrupted,closed:closed||interrupted}
   }
   function lane(role,w,j,g){
     const won=role===g.winner
@@ -146,17 +162,24 @@ body.fx-on>header,body.fx-on>main:not(#fx),#fx[hidden]{display:none}
     return '<div class="fx-lane"><h3>'+cap(role)+'</h3><div class="fx-state">'+status+'</div>'+timer+'<div class="fx-sm">'+w.calls+(w.calls===1?' call':' calls')+' · '+w.jumps+(w.jumps===1?' jump':' jumps')+'</div><div class="fx-ports">'+cells+'</div><span class="fx-sm">'+(w.version?'Revision '+w.version:'Original files')+'</span></div>'
   }
   function graph(j,g){
-    const verdict=g.graded?(j.delivered?'Delivered':j.correct?'Correct without delivery':'Failed grading'):g.winner?'Independent grading':g.joined?'Public proof complete':'Awaiting a ready candidate'
-    const note=g.graded?(j.correct?'Public and held-out checks passed':'One or more checks failed'):g.winner?cap(g.winner)+' selected':'Either worker can finish'
+    const verdict=g.interrupted?'Interrupted':g.graded?(j.delivered?'Delivered':j.correct?'Correct without delivery':'Failed grading'):g.winner?'Independent grading':g.joined?'Public proof complete':'Awaiting a ready candidate'
+    const note=g.interrupted?'No independent grade':g.graded?(j.correct?'Public and held-out checks passed':'One or more checks failed'):g.winner?cap(g.winner)+' selected':'Any worker can finish'
+    ui('graph').classList.toggle('fx-wide',Object.keys(g.lanes).length>2)
     ui('graph').innerHTML='<div class="fx-end '+(g.proof?'fx-win':'fx-live')+'"><b>Implement '+cap(j.name)+'</b><small>'+(g.proof?'Failing stub reproduced':'Opening the proof')+'</small></div>'+link(false)+'<div class="fx-columns">'+Object.entries(g.lanes).map(([role,w])=>lane(role,w,j,g)).join('')+'</div>'+link(true)+'<div class="fx-end '+(g.graded?(j.delivered?'fx-win':'fx-fail'):g.winner?'fx-live':'')+'"><b>'+verdict+'</b><small>'+note+'</small></div>'
+    if(j.slots){
+      const c=g.choice
+      ui('split').innerHTML='<b>'+Object.keys(g.lanes).length+' workers admitted · '+g.busy+(g.interrupted?' unanswered at stop':' requests in flight')+' · Peak '+g.peak+' of '+j.slots+'</b><p class="fx-sm">'+
+        (c?'Last allocation at '+stamp(c.t)+' · '+c.refuted+' refutations · '+c.stops+' length stops · '+c.green+' passing'+(c.wake&&!g.closed?' · Next timer at '+stamp(c.wake):''):'Waiting for the first allocation.')+'</p>'
+      return
+    }
     const e=g.probe
     ui('split').innerHTML = !e ? '<b>'+(j.arm==='adaptive'?'Adaptive diagnostics':'Parallel diagnostics')+'</b><p class="fx-sm">'+(j.arm==='adaptive'?'Waiting for a candidate to test.':'Each new candidate requests all four public groups at once.')+'</p>' :
       '<b>Last choice · '+cap(e.a)+' · '+stamp(e.t)+'</b><p class="fx-sm">'+e.pool+' of 10 hypotheses fit. '+(e.split?'Lowest worst-case survivor count wins.':'No split possible. Check the first untested group.')+(e.cached?' Reused decision.':'')+'</p><div>'+e.costs.map(([i,c])=>'<span class="'+(e.port===i?'fx-pick':'fx-sm')+'">'+j.ports[i]+' '+c+'</span>').join(' &nbsp; ')+'</div>'
   }
   function activity(j,events){
     const mode=ui('filter').value
-    const show=e=>mode==='all'||(mode==='jump'?e.k==='backjump':mode==='probe'?e.costs:
-      (e.costs||['backjump','receipt','model_request','selection','ready','grade','known','reproduce','assignment'].includes(e.k)||e.changed||e.join))
+    const show=e=>mode==='all'||(mode==='jump'?e.k==='backjump':mode==='probe'?e.costs||e.added!==undefined:
+      (e.costs||['admitted','backjump','receipt','model_request','selection','ready','grade','interrupted','known','reproduce','assignment'].includes(e.k)||e.changed||e.join))
     const log=ui('log')
     log.innerHTML=events.map((e,i)=>show(e)?'<button data-tick="'+i+'" class="fx-k-'+e.k+'"><time>'+stamp(e.t)+'</time><span>'+detail(e,j)+'<small>'+cap(e.a)+'</small></span></button>':'').reverse().join('') || '<p class="fx-bar">No matching events up to this point.</p>'
   }
@@ -165,14 +188,16 @@ body.fx-on>header,body.fx-on>main:not(#fx),#fx[hidden]{display:none}
     text('done',done.length+' of '+feed.trials.length+' graded · '+done.filter(j=>j.delivered).length+' delivered')
     const cell=(j)=>{
       const i=feed.trials.indexOf(j)
-      return '<button data-job="'+i+'" aria-pressed="'+(i===index())+'" '+(!j.events.length?'disabled':'')+' class="'+(j.duration!=null?(j.delivered?'fx-win':'fx-fail'):j.events.length?'fx-live':'')+'">'+
-        (j.duration!=null?(j.delivered?'Delivered · ':'Undelivered · ')+fmt(Math.round(j.duration)):j.events.length?(feed.status==='running'?'Running':'Stopped'):'Queued')+'</button>'
+      return '<button data-job="'+i+'" aria-pressed="'+(i===index())+'" '+(!j.events.length?'disabled':'')+' class="'+(j.duration!=null?(j.delivered?'fx-win':'fx-fail'):j.events.length&&feed.status==='running'?'fx-live':'')+'">'+
+        (j.duration!=null?(j.delivered?'Delivered · ':'Undelivered · ')+fmt(Math.round(j.duration)):j.events.length?(feed.status==='running'?'Running':'Stopped'):(feed.status==='running'?'Queued':'Not started'))+'</button>'
     }
-    const pairs = feed.trials.filter(x=>x.arm==='parallel').map(p=>{
-      const a=feed.trials.find(x=>x.name===p.name&&x.passNo===p.passNo&&x.arm==='adaptive')
-      return '<div class="fx-table"><b>'+cap(p.name)+' · '+p.passNo+'</b>'+cell(p)+cell(a)+'</div>'
+    const arms=[...new Set(feed.trials.map(t=>t.arm))]
+    const title=a=>a.startsWith('slots')?a.slice(5)+' slots':cap(a)+' DDB'
+    const pairs = feed.trials.filter(x=>x.arm===arms[0]).map(p=>{
+      const a=feed.trials.find(x=>x.name===p.name&&x.passNo===p.passNo&&x.arm===arms[1])
+      return '<div class="fx-table"><b>'+cap(p.name)+' · '+p.passNo+'</b>'+cell(p)+(a?cell(a):'')+'</div>'
     })
-    ui('results').innerHTML='<div class="fx-table fx-sm"><span>Task · Pass</span><span>Parallel DDB</span><span>Adaptive DDB</span></div>'+pairs.join('')
+    ui('results').innerHTML='<div class="fx-table fx-sm"><span>Task · Pass</span>'+arms.map(a=>'<span>'+title(a)+'</span>').join('')+'</div>'+pairs.join('')
   }
   function clock(){
     if(!feed||index()<0)return
@@ -204,7 +229,7 @@ body.fx-on>header,body.fx-on>main:not(#fx),#fx[hidden]{display:none}
   }
   ui('job').onchange=e=>pick(+e.target.value)
   ui('results').onclick=e=>{const b=e.target.closest('button[data-job]');if(b){pick(+b.dataset.job);window.scrollTo(0,0)}}
-  ui('now').onclick=()=>{stop();selected=pos=null;ui('log').scrollTop=0;paint();update()}
+  ui('now').onclick=()=>{if(!feed)return;stop();selected=pos=null;ui('log').scrollTop=0;paint();update()}
   ui('filter').onchange=paint
   ui('log').onclick=e=>{const b=e.target.closest('button[data-tick]');if(b){stop();jump(+b.dataset.tick);ui('log').scrollTop=0}}
   ui('range').oninput=e=>{if(feed){stop();jump(+e.target.value)}}
@@ -218,21 +243,36 @@ body.fx-on>header,body.fx-on>main:not(#fx),#fx[hidden]{display:none}
   }
   async function update(){
     if(ui('graph').closest('main').hidden||fetching||feed&&feed.status!=='running')return
+    const key=location.hash==='#slots'?'slots':'flash'
     fetching=true
     try{
       const response=await fetch('/index.json',{cache:'no-store',signal:AbortSignal.timeout(8000)})
       if(!response.ok)throw Error()
-      const next=(await response.json()).flash
+      const all=await response.json()
+      if(location.hash!=='#'+key)return
+      const next=all[key]
+      ui('other').hidden=!all.slots
       if(!next?.trials?.length)throw Error()
-      const previous=feed&&current()
+      const previous=feed&&current(), changed=feed?.status!==next.status
       feed=next;at=performance.now();stale=false
-      if(!previous||previous.start!==current().start||previous.events.length!==current().events.length)paint()
+      if(changed||!previous||previous.start!==current().start||previous.events.length!==current().events.length)paint()
       else {clock();if(!play)table()}
     }catch{stale=true;text('status','Feed unavailable')}
     finally{fetching=false}
   }
   const route=()=>{
-    const active=location.hash==='#flash'
+    const active=['#flash','#slots'].includes(location.hash)
+    stop();feed=null;selected=pos=null
+    ui('job').replaceChildren()
+    const slots=location.hash==='#slots'
+    ui('other').href=slots?'#flash':'#slots'
+    text('other',slots?'Earlier Flash replay':'Slot comparison')
+    ui('filter').value='key'
+    ui('filter').querySelector('[value=probe]').textContent=slots?'Allocation':'Check choices'
+    if(active){
+      for(const id of ['graph','counts','log','results','split','run','t','pos','done'])ui(id).replaceChildren()
+      text('title','Loading goal graph…');text('status','Connecting')
+    }
     document.body.classList.toggle('fx-on',active)
     document.getElementById('fx').hidden=!active
     document.title=(active?'Flash goals':'SWE-bench')+' · Lain Observatory'

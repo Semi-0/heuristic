@@ -1,5 +1,7 @@
 # Plan and acceptance gates
 
+[Dynamic Flash capacity](2026-12-25-flash-slots.md#interrupted-comparison) reached both ceilings. The thermal stop left only the first pass paired. Keep the reversed-order comparison open. Require separate authorization for any more provider work. Test voluntary release, capacity reuse after acknowledged cancellation, retained independent evidence and stale results offline.
+
 The [six paired Flash assignments](2026-12-25-flash-ddb.md#final-results) verified evidence-dependent selection. Adaptive missed both the speed and delivery targets against parallel. The comparison with historical solo agents is descriptive. Keep generalization and agent-authored hypothesis selection open.
 
 The [three-issue SWE comparison](2026-12-25-swe-observatory.md#final-results-for-graph-mo4de0nm) met the observed resolution and matched-time targets on this sample. Keep the general speed and adaptive-selection claims open. Separate the benefit of the selector from tool concurrency and prompt changes using matched resources, generation limits and repeated observations. Require traces of live choices that change with evidence. The research goal is paused and no further benchmark is authorized.

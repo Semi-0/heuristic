@@ -43,14 +43,14 @@
   (network [input]
     (define s (data:get input :event))
     (data:record :done
-      (if (data:has? s :launch)
-        (data:record :effect "launch" :workers
-          (data:vector
-            (data:record :id "construct" :brief "Build the complete solution from the component contracts.")
-            (data:record :id "integrate" :brief "Work backwards from the integration contract. Solve the complete project.")))
-        (if (data:has? s :candidates)
-          (data:record :effect "freeze" :id
-            (data:get (data:first ((feed:highest :passed) (data:get s :candidates))) :id))
-          (if (or (= true (data:get s :changed)) (= true (data:get s :ready)))
-            (project:inspect s) (data:record :effect "ask")))))))
+      (if (data:has? s :configure)
+        (project:limits (data:get s :capacity) (data:get s :configure))
+        (if (data:has? s :admitted) (project:expand s)
+          (if (data:has? s :launch)
+            (data:record :effect "launch" :workers project:pair)
+            (if (data:has? s :candidates)
+              (data:record :effect "freeze" :id
+                (data:get (data:first ((feed:highest :passed) (data:get s :candidates))) :id))
+              (if (or (= true (data:get s :changed)) (= true (data:get s :ready)))
+                (project:inspect s) (data:record :effect "ask")))))))))
 (flow:machine (data:record :next project:decide))

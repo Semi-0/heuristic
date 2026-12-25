@@ -1,5 +1,15 @@
 # Current status and evidence
 
+December 25, 07:52 CET. [The Flash slot comparison stopped during trial seven](2026-12-25-flash-slots.md#interrupted-comparison) after a critical temperature reading. The six graded trials yielded 3/3 deliveries at four slots and 2/3 at eight. Four was 1.61× faster on two shared deliveries. Five trials never started. Blazux is restored and independently verified at four slots. [Partial audit](/home/lain/reports/lain-flash-slots-20261225/partial.json) · [Replay](/home/lain/reports/lain-flash-slots-20261225/view/final/index.html#slots). No retry.
+
+December 25, 07:46 CET. [First pass across three Flash projects](2026-12-25-flash-slots.md#first-pass) delivered 3/3 with four slots and 2/3 with eight. Four slots finished sooner on both matched successes. The eight-slot Snailfish candidate passed publicly and failed independent grading. The second pass is running. The DDB research goal has resumed. No additional campaigns are authorized.
+
+December 25, 07:06 CET. [Both requested concurrency levels were observed](2026-12-25-flash-slots.md#live-capacity-check) on the first Aplenty pair. The four-slot arm delivered. The eight-slot arm had reached eight simultaneous generations and was still running. The private website at `#slots` follows the active assignment.
+
+December 25, 07:04 CET. The [first four-slot delivery](2026-12-25-flash-slots.md#first-live-delivery) passed all checks in 260.83 s. The eight-slot Aplenty trial opened next. The paired campaign remains in progress.
+
+December 25, 07:01 CET. [Four versus eight available Flash slots](2026-12-25-flash-slots.md) started at 06:59:38 CET. The first Aplenty trial expanded from two to four workers. The server measured four simultaneous requests. [Progress](/home/lain/reports/lain-flash-slots-20261225/run/progress.json) and the Meshnet Observatory at `#slots` follow the 12 trials.
+
 December 25, 05:44 CET. [All 12 Flash trials finished](2026-12-25-flash-ddb.md#final-results) in 1 h 36 min 52 s. Parallel DDB delivered 6/6 and adaptive DDB 5/6. Adaptive took 1.55× as long on their five matched deliveries. Parallel beat historical Heuristic on all four shared deliveries by a geometric mean of 6.00×. The [final replay and audit](2026-12-25-flash-ddb.md#completion-evidence) are available. The broader research goal remains paused.
 
 December 25, 04:26 CET. [Both first-pass Aplenty arms delivered](2026-12-25-flash-ddb.md#live-observation-and-first-pair). The Meshnet Observatory now follows the active Flash assignment at `#flash`, with replay and a link back to SWE. Snailfish adaptive was in progress at this checkpoint.

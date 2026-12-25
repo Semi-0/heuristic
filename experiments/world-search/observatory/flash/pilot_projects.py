@@ -35,7 +35,7 @@ def save(path, data):
     tmp.replace(path)
 
 
-def protocol():
+def protocol(slots=None):
     for file, pin in [("protocol", "f0d8e2ba8809690937e3c96595c50eb8f7f693fafc706d318ca0f0f2f57053b2"),
                       ("verified", "b2e0e274c3f99d2fccdb76066ac8e573ce2d02171f7aa6708afa8b8648959d81")]:
         require(digest(ARCHIVE / (file + ".json")) == pin, "Changed archive " + file)
@@ -48,6 +48,10 @@ def protocol():
                 and wired.digest(case.cases) == ref["public"]
                 and wired.digest(actors.prompt(case, "autolith")) == ref["prompts"]["autolith"]
                 and wired.digest(wired.cases(task, True)) == ref["hidden"], "Changed task " + name)
+    if slots:
+        require(slots in ([4], [8], [4, 8]), "Unsupported comparison")
+        return [dict(block=r["block"], project=r["project"], arm=f"slots{n}", slots=n)
+                for i, r in enumerate(spec["order"]) for n in (slots[::-1] if i % 2 else slots)]
     arms = ["parallel", "adaptive"]
     return [dict(block=r["block"], project=r["project"], arm=arm)
             for i, r in enumerate(spec["order"]) for arm in (arms[::-1] if i % 2 else arms)]
@@ -117,7 +121,7 @@ def parse(reply):
 
 
 class Assignment:
-    def __init__(self, path, case, arm, send, pool):
+    def __init__(self, path, case, arm, send, pool, slots=None):
         self.journal = solve.Journal(path)
         self.start = time.time()
         self.until = self.journal.start + LIMIT
@@ -128,6 +132,10 @@ class Assignment:
         self.elapsed = lambda: time.monotonic() - self.journal.start
         self.control = self.journal.event
         self.submissions = 0
+        self.slots = slots
+        self.capacity = slots or 2
+        self.next_wake = self.refutations = self.truncated = self.peak = 0
+        self.reconsider = False
 
     def policy(self, role, **event):
         start = time.monotonic()
@@ -158,6 +166,8 @@ class Assignment:
                 and retry["ticket"] != ticket["ticket"]
                 and self.send("known", ticket=retry["ticket"], experiment=key)["known"],
                 "Failed to retain refutation")
+        self.refutations += 1
+        self.reconsider = True
         self.control(worker.id, "backjump", candidate=key, checkpoint=retry["checkpoint"])
 
     def request(self, w, feedback=None):
@@ -172,30 +182,49 @@ class Assignment:
         if time.monotonic() >= self.until:
             return
         deadline = int((time.time() + self.until - time.monotonic()) * 1000)
-        uid = self.control(w.id, "model_request", deadline=deadline)
+        require(len(self.calls) < self.capacity and all(peer is not w for peer in self.calls.values()), "No free model slot")
+        uid = self.control(w.id, "model_request", deadline=deadline, occupied=len(self.calls)+1)
+        self.peak = max(self.peak, len(self.calls)+1)
         self.calls[uid] = w
         self.send("start", id=uid, call=dict(id=uid, messages=w.messages, deadline=deadline))
 
     def open(self):
-        self.proof("seek", capacity=2, reserve=0)
+        state = self.proof("seek", capacity=self.capacity, reserve=0)
+        require(state["limits"]["agents"] == self.capacity, "Interpreter clamped requested capacity")
         base = actors.package(self.case)
         stub = check(base, self.case.cases, "integration")
         require(not stub["ok"], "Expected failing stub")
         self.control("goal", "reproduce", outcome=stub)
         self.proof("resume", ticket=self.pending["reproduce"]["ticket"], value=True)
-        plan = self.policy("goal", launch=True)
-        require(plan["effect"] == "launch" and len(plan["workers"]) == 2, "Invalid project plan")
+        self.allocate()
+        require(bool(self.workers), "No initial workers")
+
+    def allocate(self):
+        base = actors.package(self.case)
+        if self.slots:
+            plan = self.policy("goal", admitted=list(self.workers), capacity=self.capacity,
+                               refutations=self.refutations, truncated=self.truncated,
+                               green=sum(w.green for w in self.workers.values()),
+                               seconds=int(self.elapsed()))
+        else:
+            plan = self.policy("goal", launch=True)
+        self.next_wake = plan.get("wake", 0)
+        self.reconsider = False
+        require(plan["effect"] == "launch" and len(self.workers)+len(plan["workers"]) <= self.capacity,
+                "Invalid project plan")
         text = actors.prompt(self.case, "autolith").replace("native editing tools", "shell commands")
         text = text.replace("the next native tool call, or a small batch of independent writes",
                             "one JSON command")
         for spec in plan["workers"]:
             role = spec["id"]
+            require(role.isascii() and role.isalpha() and role not in self.workers, "Invalid new role")
             work = self.path / role
             checkout(work, self.case)
             w = SimpleNamespace(id=role, work=work, files=base, key=wired.digest(base), results={},
-                                future=None, checks={}, messages=[
+                                future=None, checks={}, green=False, messages=[
                                     dict(role="system", content=OS_PROMPT),
                                     dict(role="user", content=text + "\n" + spec["brief"])])
+            self.control(role, "admitted", slot=len(self.workers)+1, ceiling=self.capacity)
             self.workers[role] = w
             self.request(w)
 
@@ -208,6 +237,9 @@ class Assignment:
         w.messages.append(dict(role="assistant", content=r.get("text") or "[empty response]"))
         action = parse(r)
         if not action:
+            if r.get("finish-reason") == "length":
+                self.truncated += 1
+                self.reconsider = True
             self.request(w, 'Nothing executed. Use a short {"command":"..."} or the literal ready. '
                          'The last finish reason was ' + str(r.get("finish-reason")))
         elif action.get("ready"):
@@ -243,6 +275,8 @@ class Assignment:
             note += "\nIndependent public results for " + w.key + " (repair failures):\n"
             note += json.dumps({self.ports[i]: r for i, r in w.results.items()})[:6500]
         elif effect == "verified":
+            w.green = True
+            self.reconsider = True
             note += "\nAll four public groups passed. Reply with the single word ready to submit."
         else:
             require(effect == "ask", "Unknown project decision")
@@ -256,6 +290,9 @@ class Assignment:
             key = wired.digest(files)
             changed = key != w.key
             if changed:
+                if w.green:
+                    self.reconsider = True
+                    w.green = False
                 w.files, w.key, w.results = files, key, {}
             self.control(w.id, "observation", candidate=w.key, changed=changed, **result)
             return self.inspect(w, False, changed, json.dumps(result))
@@ -280,6 +317,9 @@ class Assignment:
                     winner = self.reply(done)
                     if winner:
                         return winner, True
+            if self.slots and (self.reconsider or (self.next_wake and self.elapsed() >= self.next_wake)):
+                if time.monotonic() < self.until:
+                    self.allocate()
             time.sleep(.05)
         candidates = [dict(id=w.id, passed=sum(r["passed"] for r in w.results.values()))
                       for w in self.workers.values()]
@@ -335,6 +375,32 @@ def preflight():
             w.results = {i: {"ok": True} for i in range(4)}
             require(a.inspect(w, True, False, "") is w, "No controlled join")
             send("cancel")
+        for capacity in (4, 8):
+            folder=Path(tmp)/str(capacity)
+            folder.mkdir()
+            job=Assignment(folder, case, f"slots{capacity}", controlled, pool, capacity)
+            with sessions.issue(job.journal) as send:
+                job.open()
+                require(len(job.calls)==2 and job.next_wake==45,"Incorrect opening")
+                job.refutations=1
+                job.allocate()
+                require(len(job.calls)==4,"Failure did not open a second pair")
+                first=next(iter(job.workers.values()))
+                first.green=True
+                job.refutations=3
+                job.allocate()
+                require(len(job.calls)==4 and job.next_wake==0,"Expanded after public success")
+                first.green=False
+                job.refutations=1
+                job.truncated=1
+                job.allocate()
+                require(len(job.calls)==min(6,capacity),"Length stop did not increase demand")
+                job.journal.start-=135
+                job.allocate()
+                job.allocate()
+                require(len(job.calls)==job.peak==len(job.workers)==capacity,"Slot allocation mismatch")
+                print("Controlled peak",job.peak,"roles",list(job.workers))
+                send("cancel")
     print("Controlled preflight passed. No provider calls.")
 
 
@@ -363,7 +429,7 @@ def assignment(root, sessions, task):
     path.mkdir()
     spec = wired.PROJECTS[task["project"]]
     case = actors.receipt_case(spec)
-    job = Assignment(path, case, task["arm"], None, None)
+    job = Assignment(path, case, task["arm"], None, None, task.get("slots"))
     with sessions.issue(job.journal) as send, ThreadPoolExecutor(max_workers=4) as pool:
         job.send, job.pool = send, pool
         job.control("goal", "assignment", task=task, start=job.start, limit=LIMIT, ports=job.ports)
@@ -391,32 +457,47 @@ def assignment(root, sessions, task):
                    feedback=sum(e["kind"] == "feedback" for e in events),
                    choices=len(choices), informative=sum(e["decision"]["choice"]["selected"] != "none" for e in choices),
                    policySeconds=sum(e["elapsed"] for e in events if e["kind"] == "policy"))
+    summary.update(peakOutstanding=job.peak, workers=list(job.workers), truncations=job.truncated,
+                   measurements=len(job.tests))
     save(path / "result.json", summary)
     return summary
 
 
-def compare(results):
+def compare(results, baseline=None):
     from flash_audit import compare as matched
     blocks = load(ARCHIVE / "verified.json")["results"]
+    if baseline:
+        for row in load(baseline)["results"]:
+            if row["arm"] == "parallel":
+                blocks[row["block"]]["parallel"] = row
     for row in results:
         blocks[row["block"]][row["arm"]] = row
+    if results[0].get("slots"):
+        pairs = [(a,b) for b in ("slots4","slots8") for a in ("parallel","legacy","autolith")
+                 if all(a in v and b in v for v in blocks.values())]
+        if all("slots4" in v and "slots8" in v for v in blocks.values()):
+            pairs.append(("slots4","slots8"))
+        return {f"{a}/{b}": {key: matched(blocks,a,b,key) for key in ("delivered","correct")}
+                for a,b in pairs}
     return {f"{a}/{b}": {key: matched(blocks, a, b, key) for key in ("delivered", "correct")}
             for b in ("adaptive", "parallel") for a in ("parallel", "legacy", "autolith") if a != b}
 
 
-def run(root):
+def run(root, slots=None, baseline=None):
     root.mkdir(mode=0o700)
     started = time.time()
     completed = []
     terminal = dict(start=started, results=completed, status="interrupted")
     try:
-        tasks = protocol()
+        tasks = protocol(slots)
+        baseline_pin = digest(baseline) if baseline else None
         models = solve.pilot.http("/v1/models", timeout=5)["data"]
         require(any(m["id"] == solve.pilot.MODEL and m["root"] == solve.manifest()["model"]
                     for m in models), "Unmatched model")
         save(root / "plan.json", dict(tasks=tasks, model=solve.manifest()["model"], seconds=LIMIT,
                                       tokens=8192, policy=digest(HERE / "policy.lain"),
-                                      adapter=digest(Path(__file__))))
+                                      adapter=digest(Path(__file__)), baseline=baseline_pin,
+                                      allocation=digest(HERE / "slots.lain")))
         with solve.BridgeSessions(root) as sessions:
             for task in tasks:
                 print("Starting", task, time.time(), flush=True)
@@ -425,7 +506,8 @@ def run(root):
                 completed.append(row)
                 print("Finished", task, row["seconds"], row["delivered"], flush=True)
                 save(root / "progress.json", dict(current=None, completed=completed))
-        terminal.update(status="complete", comparisons=compare(completed))
+        require(not baseline or digest(baseline)==baseline_pin, "Changed baseline")
+        terminal.update(status="complete", comparisons=compare(completed, baseline))
     except BaseException as exc:
         terminal.update(error=type(exc).__name__)
         raise
@@ -441,8 +523,10 @@ if __name__ == "__main__":
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--test", action="store_true")
     group.add_argument("--run", type=Path)
+    parser.add_argument("--slots", type=int, nargs="+", choices=(4, 8))
+    parser.add_argument("--baseline", type=Path)
     args = parser.parse_args()
     if args.test:
         preflight()
     else:
-        run(args.run.resolve())
+        run(args.run.resolve(), args.slots, args.baseline)

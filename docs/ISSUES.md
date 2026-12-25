@@ -1,5 +1,7 @@
 # Remaining issues and limits
 
+The [interrupted slot comparison](2026-12-25-flash-slots.md#interrupted-comparison) lost its second pass to a thermal stop. Eight slots missed independent correctness on Snailfish. On Almanac the selected files sat unchanged for 337.97 s after passing public checks. Neither a larger team nor an earlier public pass guarantees a faster correct delivery.
+
 The [Flash comparison](2026-12-25-flash-ddb.md#diagnostic-choices-and-feedback) showed that adaptive returned early on 22 failures but evaluated 16 more candidates and issued 77 more requests. On the second Snailfish assignment 667 s elapsed after the winning bytes passed public tests. On the first, public checks missed a faulty solution. Three tasks repeated twice with ten fixed predictions leave agent-authored strategy selection untested.
 
 The [three-task Flash comparison](2026-12-25-swe-observatory.md#final-results-for-graph-mo4de0nm) has two shared successes. SymPy accounts for 70.7% of the time saved. The historical agent had no explicit reply cap, three of its replies exceeded the current cap and the new solver used concurrent agents. Four retired requests have no token counts. The agents ran parallel trials and Sphinx showed a selective backjump, but no live agent invoked the adaptive hypothesis selector. The result cannot attribute the measured gain to any one change.
