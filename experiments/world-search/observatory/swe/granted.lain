@@ -1,0 +1,12 @@
+;; The sole author keeps the conversation. Every new leaf must use a
+;; distinct grant from that author, including leaves created on a wake.
+(define swe:only-tools? (network [event] (data:equal? "solver" (data:get event :role))))
+(define swe:admit-plan (actor:require-tools swe:only-tools? swe:on-team))
+(define swe:responses
+  (actor:combine actor:responses
+    (data:record "probe" swe:on-base "guard" swe:on-base "done" swe:on-finish
+                 "try" swe:on-budget "compiled" swe:admit-plan "split" swe:admit-plan
+                 "revise" swe:on-revision)))
+(define swe:steps
+  (actor:combine swe:actions (actor:rule "measured" (actor:step :share :finish))))
+(define swe:respond (actor:respond swe:steps swe:responses (actor:step :invalid :request)))

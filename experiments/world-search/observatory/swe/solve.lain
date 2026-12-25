@@ -1,0 +1,20 @@
+;; The supervisor returns one Boolean per verified, agent-authored artifact.
+;; The public probe must fail on the clean base and pass on the patch.
+(define reproduces (= receipt0 true))
+(define repaired (= receipt1 true))
+(define integrated (and reproduces repaired))
+(define tester (agent :flash "reproduce" (data:vector :implement :repair)))
+(define developer (agent :flash "implement" (data:vector :implement :repair)))
+(define probe
+  (recover (implement tester
+             (data:record :id "reproduce" :port (cell:reference receipt0)
+                          :cell (cell:reference reproduces)))
+           agent:retry))
+(define patch
+  (recover (implement developer
+             (data:record :id "implement" :port (cell:reference receipt1)
+                          :cell (cell:reference repaired)))
+           agent:retry))
+(flow:begin (initial-situation (world:current))
+  (with-tracer (trace:continuations "run")
+    (then (both probe patch) (verify (cell:reference integrated)))))

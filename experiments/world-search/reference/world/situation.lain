@@ -1,0 +1,27 @@
+;; Situations explicitly retain their parents for branching and replay.
+(define initial-situation
+  (network [w] (data:record :world w :parent :none :action :initial)))
+(define world-of (network [s] (data:get s :world)))
+(define parent (network [s] (data:get s :parent)))
+(define action (network [s] (data:get s :action)))
+(define extend
+  (network [s a]
+    (data:record :parent s :action a :world (world:extend (world-of s) a))))
+(define observe (network [s target] (world:observe (world-of s) target)))
+(define possible?
+  (network [s a]
+    (if (world:action? (world-of s) a)
+      (if (= (data:get a :op) :tell)
+        (data:get (observe s (data:get a :cell)) :open?)
+        true)
+      false)))
+(define situation:history
+  (network [s actions]
+    (if (= (parent s) :none)
+      actions
+      (situation:history (parent s) (data:add actions (action s))))))
+(define actions (network [s] (data:reverse (situation:history s (data:vector)))))
+(define replay
+  (network [s path]
+    (if (data:empty? path) s
+      (replay (extend s (data:first path)) (data:rest path)))))

@@ -1,0 +1,10 @@
+(define swe:follow-up
+  (guide:section "follow-up" (data:record :continuation :offer)
+    "To react again without another request, return (strategy:then reply handler). A handler is a network [events budget] returning the next reply. Check fresh evidence even on settlement. Use unspent labels. (strategy:then-if-faster reply handler 250) asks you instead unless this callback plus a 250 ms margin took less than your last reply."))
+(define swe:instructions
+  (guide:reader (guide:join (guide:join swe:basics swe:teams)
+    (guide:join (guide:join swe:strategies swe:follow-up) swe:learning))))
+(define swe:allowed?
+  (actor:budgeted swe:room-for-plan? actor:cheaper?))
+(define swe:attach
+  (feed:attach (guide:with (actor:resume-with swe:trial-brief swe:allowed?) swe:instructions)))

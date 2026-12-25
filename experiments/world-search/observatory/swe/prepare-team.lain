@@ -1,0 +1,6 @@
+;; Eligibility depends on room for a plan, including tool-only plans.
+(define swe:staff (schedule:room-for-tools (data:get swe:limits :actors)))
+(define swe:prepare (schedule:preload (schedule:reserve 1000)))
+(define swe:reserve
+  (network [team allowance]
+    (swe:prepare (swe:staff team) allowance)))

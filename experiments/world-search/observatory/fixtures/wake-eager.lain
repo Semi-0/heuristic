@@ -1,0 +1,2 @@
+;; Same helper and objective as wake-repair, with immediate continuation.
+(define accepted (job "author" (data:vector) (data:vector "patch") "Try the simplest change"))

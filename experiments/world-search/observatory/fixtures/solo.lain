@@ -1,0 +1,21 @@
+;; A single author grants three commands. The first two hypotheses race.
+(define attempt (network [id port brief label]
+  (schedule:using (job id (data:vector) (data:vector port) brief) label)))
+(define first-fix (attempt "both" "draft" "Count both endpoints" "both"))
+(define rival-fix (attempt "rival" "patch" "Try reversed bounds" "reverse"))
+(define accepted (all-goals first-fix rival-fix))
+(define wake-on (data:vector "refutation"))
+(define baseline (strategy:fork strategy:prior "(define adjustment 2)"))
+(define contradicted
+  (feed:matching (data:record :kind "refutation" :source "solver/both")))
+(define on-wake
+  (network [events budget]
+    (let-cell [untried alternate proposal]
+      (define untried (strategy:revise baseline "adjustment" "1"))
+      (define alternate (and (< 0 (data:get budget :trials-left))
+        (and (= false (data:empty? (contradicted events)))
+             (= 1 (strategy:measure untried "adjustment")))))
+      (define proposal (attempt "inclusive" "patch" "Count the shared endpoint once" "correct"))
+      (if alternate
+        (data:put (strategy:continue proposal wake-on) :retain untried)
+        strategy:yield))))

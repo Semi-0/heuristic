@@ -1,0 +1,10 @@
+(let-cell [x]
+  (define choose-one (network [s] (flow:apply s (tell x 1))))
+  (define choose-two (network [s] (flow:apply s (tell x 2))))
+  (define read-x
+    (network [s]
+      (flow:return s (data:get (observe (data:get s :situation) (cell:reference x)) :value))))
+  (define explore (then (either choose-one choose-two) read-x))
+  (define result (flow:run (initial-situation (world:current)) explore))
+  (define answers (data:get result :answers))
+  (data:vector (data:get (data:first answers) :value) (data:get (data:peek answers) :value)))

@@ -1,0 +1,15 @@
+;; Keep a repair open briefly while an independently proposed answer is
+;; already under complete verification. The limit starts at publication.
+(define swe:repair-window?
+  (network [s]
+    (define board (data:get s :board))
+    (define rows (data:get board :observations))
+    (define stable (data:equal? (data:get board :pending-tests) 0))
+    (define reasons (data:vector
+      (data:has? (data:get s :branches) swe:reproduction)
+      (< 0 (data:count (offering (data:get board :offers) "base")))
+      (data:empty? (offering rows "failed")) (data:empty? (offering rows "pending"))))
+    (data:pick (data:has? board :fact-ms)
+      (data:pick (data:includes? reasons true) false stable) false)))
+(define swe:hold-repair (schedule:hold-for 1500))
+(define swe:repair-window (schedule:window swe:hold-repair))

@@ -1,0 +1,10 @@
+;; The right action owns the continuation. A clean check can run during
+;; compilation without taking that ownership away from the plan.
+(define swe:check-with-plan
+  (actor:alongside (data:vector :base) (data:vector :edit :adopt :fork :compile)))
+(define swe:share-alongside
+  (actor:alongside (data:vector :share) (data:vector :edit :adopt :fork :base)))
+(define swe:partners
+  (data:record "probe" swe:check-with-plan "guard" swe:check-with-plan
+               "share" swe:share-alongside))
+(define swe:pair (actor:pair-by swe:respond swe:partners swe:alongside))

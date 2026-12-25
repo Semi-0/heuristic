@@ -1,0 +1,52 @@
+;; The singleton cannot distinguish an omitted endpoint from reversed
+;; subtraction. Try the narrower intervention when both predict success.
+(define accepted (schedule:using
+  (job "sample" (data:vector) (data:vector "evidence") "Measure the singleton") "read"))
+(define wake-on (data:vector "trial"))
+(define reports (feed:matching (data:record :source "solver/sample" :kind "trial")))
+(define failed (feed:matching (data:record :source "solver/adjust" :kind "refutation")))
+(define feedback (data:vector "refutation"))
+
+;; Each policy returns a prediction and a network awaiting a fresh budget.
+(define local (strategy:fork strategy:prior
+  "(define offer (network [predicted task]
+     (data:record :predict predicted :launch
+       (strategy:instrument (network [slots] (if (< 0 slots) task :none))))))
+   (define repair (strategy:instrument (network [single]
+     (offer (+ single 1) (schedule:using
+       (job \"adjust\" (data:vector) (data:vector \"draft\") \"Add one endpoint\") \"add\")))))"))
+(define general (strategy:revise local "repair"
+  "(strategy:instrument (network [single]
+     (offer 1 (schedule:using
+       (job \"normalize\" (data:vector) (data:vector \"patch\") \"Use inclusive distance\") \"replace\"))))"))
+(define meets? (network [p] (= 1 (data:get p :predict))))
+(define compare-repairs
+  (event:compare reports :exit
+    (strategy:compare "repair"
+      (network [b a] (and (meets? b) (= false (meets? a)))))))
+
+(define launch
+  (network [choice budget]
+    (let-cell [result]
+      (define result (strategy:advance choice :launch (data:get budget :trials-left)))
+      (if (= :ready (data:get result :status)) (data:get result :value) :none))))
+
+(define on-wake
+  (network [events budget]
+    (define decision (compare-repairs local general events))
+    (if (= decision :none) strategy:yield
+      (let-cell [task alternative retry]
+        (define task (launch decision budget))
+        (define alternative (data:get decision :other))
+        (define retry
+          (network [more remaining]
+            (if (data:empty? (failed more)) strategy:yield
+              (let-cell [next]
+                (define next (launch alternative remaining))
+                (if (= next :none) strategy:yield
+                  (data:put (strategy:continue next feedback) :retain (data:get alternative :winner)))))))
+        (if (or (= task :none) (= false (meets? (data:get decision :value)))) strategy:yield
+          (let-cell [reply]
+            (define reply (strategy:adopt (strategy:continue task feedback) decision))
+            (if (= alternative :none) reply
+              (if (meets? (data:get alternative :value)) (strategy:then reply retry) reply))))))))

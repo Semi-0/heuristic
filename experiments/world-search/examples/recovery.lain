@@ -1,0 +1,14 @@
+(let-cell [x]
+  (define accepted (= x 2))
+  (define attempt (network [s] (flow:apply s (tell x 1))))
+  (define check (network [s] (flow:check s (cell:reference accepted))))
+  (define repair
+    (network [s]
+      (define failed (data:get s :situation))
+      (define proof (ddb:explain failed (data:get s :failure)))
+      (define prior (ddb:backjump failed proof))
+      (flow:next s :signal :ok :situation (extend prior (tell x 2)))))
+  (define plan (recover (then attempt check) (then repair check)))
+  (define result (flow:run (initial-situation (world:current)) plan))
+  (define repaired (data:get (data:first (data:get result :answers)) :situation))
+  (data:vector (data:get (action repaired) :value) (data:get (observe repaired (cell:reference accepted)) :value)))

@@ -1,0 +1,14 @@
+(define swe:metered (actor:meter swe:deliver actor:charge-requests))
+(define swe:assign (schedule:assignment swe:available))
+(define swe:compete (schedule:assignment (actor:independent swe:available swe:metered)))
+(define swe:normal (schedule:screen swe:assign swe:repair-window? swe:repair-window))
+(define swe:crowded (schedule:screen swe:compete swe:repair-window? swe:repair-window))
+(define swe:ready (schedule:before-by swe:can-inherit? swe:inherit-child
+                    (actor:when-crowded swe:normal swe:crowded)))
+(flow:machine
+  (data:record :reducers (data:concat swe:reducers (data:vector actor:reconsider
+                   schedule:inherit swe:inherit-child
+                   schedule:find-rival swe:hold-repair swe:repair-window schedule:alarm swe:assign swe:compete))
+               :next swe:ready :normal swe:normal :crowded swe:crowded :metered swe:metered
+               :compare lesson:compare :deliver swe:deliver :known swe:known :judge swe:verdict :contract swe:contract
+               :react swe:react :pair swe:pair :withdraw actor:withdraw-with-alternatives :configure swe:configure))

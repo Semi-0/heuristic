@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Search decisions · Lain Observatory</title>
+<style>
+/*STYLES*/
+#controls,#jump{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center}
+#controls{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));align-items:stretch}
+#controls button{padding:.52rem .45rem}
+#controls button[aria-pressed=true]{color:white;background:#087f71;border-color:#087f71}
+#jump button{font-size:.8rem}
+#jump strong{font-size:.85rem;margin-right:.45rem}
+.heading{padding-bottom:.8rem}
+#summary{padding:.75rem 0;color:#354d64}
+.heading{padding-top:1rem}
+.inspect .eventlog{max-height:200px}
+.inspect .contexts{max-height:178px}
+.inspect .contexts:has([data-reading]),.inspect .contexts:has(.guide[open]){max-height:280px}
+.inspect .contexts button{padding-block:.25rem}
+.inspect .contexts li{padding-block:.3rem}
+.mapbody{grid-template-columns:minmax(0,1.55fr) minmax(355px,1fr)}
+.grapharea{padding-block:14px}
+header small{font-weight:550;color:#a6f2d8}
+.canvas .node.waiting{background:#fff7d9}
+.canvas .node.skipped{color:#657283;background:#f0f3f5;border-style:dashed}
+footer{flex-wrap:wrap}
+@media(max-width:1230px){#controls{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(max-width:920px){#controls{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:640px){#controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){#controls button{padding:.42rem .5rem;font-size:.8rem}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="brand">Lain <span>Observatory</span></div><small>Offline replay</small></div></header>
+<main class="wrap">
+<div class="heading"><h1>How Lain chooses the next step</h1>
+<p>Real Lain decisions with scripted replies and <!--REPOSITORIES-->. The clocks include local test setup. No SWE grades or live model timings.</p></div>
+<nav id="controls" aria-label="Offline controls"></nav>
+<p id="summary"></p>
+<div id="jump" aria-label="Trace shortcuts"></div>
+<section id="goal"></section>
+<footer><span>Select a node or proof goal to inspect its evidence. Replay advances one event at a time.</span><span>Protocol 3 · Local controls</span></footer>
+</main>
+<script id="fixtures" type="application/json">/*DATA*/</script>
+<script>
+/*GRAPH*/
+const $=s=>document.querySelector(s)
+const {cases,examples}=JSON.parse($('#fixtures').textContent)
+const titles=cases.map(c=>c.title)
+const time=s=>s.toFixed(2)+'s'
+const refresh=()=>{}
+let chosen=0
+labels.winner='Verified edit'
+function choose(i){
+  chosen=i
+  resetGraph()
+  const {description,graph}=cases[i]
+  const startup=titles[i]==='On demand'||graph.events.some(e=>['sandbox-reserved','runtime-ready'].includes(e[2]))
+  graphTab=startup||graph.events.some(e=>e[2]==='check-pair')?'timing':
+    graph.details.some(d=>d.comparison||d.release)?'order':'evidence'
+  if(!validGraph(graph))throw Error('Invalid control graph')
+  const issue={lain:{graph,control:true,status:'complete',seconds:graph.events.at(-1)[0]}}
+  $('#summary').textContent=description
+  $('#controls').innerHTML=titles.map((title,k)=>
+    `<button data-case="${k}" aria-pressed="${i===k}">${escapeHTML(title)}</button>`).join('')
+  for(const btn of document.querySelectorAll('[data-case]'))btn.onclick=()=>choose(+btn.dataset.case)
+  $('#jump').innerHTML='<strong>Jump to</strong>'
+  const shortcut=(label,at,actor,tab)=>{
+    const btn=document.createElement('button')
+    btn.textContent=label
+    btn.onclick=()=>{
+      resetGraph()
+      graphPos=at
+      selectedGoal=actor
+      graphTab=tab==='instructions'?'context':tab
+      showGraph(issue)
+      if(tab==='instructions')$('.contexts .guide').open=true
+      const phase=document.querySelector('[data-plan-event="'+at+'"]')
+      if(phase)phase.open=true
+    }
+    $('#jump').append(btn)
+  }
+  const fixtures=new Set()
+  for(const f of graph.flows)if(f.fixture){
+    f.example=examples[f.fixture]
+    if(!fixtures.has(f.fixture))shortcut(f.fixture,f.visibleAfter,f.owner,'source')
+    fixtures.add(f.fixture)
+  }
+  const resumed=graph.details.find(d=>d.resume)
+  const choice=graph.details.find(d=>d.choice)
+  if(choice)shortcut('Compare costs',choice.visibleAfter,choice.owner,'evidence')
+  if(resumed)shortcut('Run continuation',resumed.visibleAfter,resumed.owner,'evidence')
+  const returned=graph.details.find(d=>d.resumed?.returned)
+  if(returned)shortcut('Return to author',returned.visibleAfter,returned.owner,'evidence')
+  const carried=graph.details.find(d=>d.resumed?.carried)
+  const comparisons=graph.details.filter(d=>d.hypotheses)
+  graph.flows.filter(f=>f.questions).forEach((f,i)=>shortcut('Question '+(i+1),f.visibleAfter,f.owner,'source'))
+  comparisons.forEach((d,i)=>shortcut('Predictions '+(i+1),d.visibleAfter,d.owner,'evidence'))
+  if(carried)shortcut('Continue watch',carried.visibleAfter,carried.owner,'evidence')
+  const next=graph.details.findLast(d=>d.wake?.carried)
+  if(next)shortcut('Watch result',next.visibleAfter,next.owner,'evidence')
+  const pulse=graph.details.find(d=>d.gate?.sources.length)
+  if(pulse)shortcut('First match',pulse.visibleAfter,pulse.owner,'evidence')
+  const gate=graph.details.find(d=>d.gate&&d.scheduling==='selected')
+  if(gate)shortcut('Release tool',gate.visibleAfter,gate.owner,'evidence')
+  const reactions=reactionClock(graph.events,graph.details,graph.nodes)
+  if(reactions.length)shortcut('Launch delay',reactions.at(-1).launch,null,'timing')
+  const later=graph.details.filter(d=>d.resume).slice(1)
+  later.forEach((row,i)=>shortcut('Continuation '+(i+2),row.visibleAfter,row.owner,'evidence'))
+  const trial=graph.details.find(d=>d.fact==='trial'&&d.exit!==undefined)
+  if(trial){
+    shortcut('First exit',trial.visibleAfter,trial.owner,'evidence')
+    const wake=graph.details.find(d=>d.scheduling==='selected'&&d.wake?.on.includes('trial'))
+    if(wake)shortcut('Trial decision',wake.visibleAfter,wake.owner,'evidence')
+  }
+  const timed=graph.details.filter(d=>d.plannerMs)
+  const opened=graph.details.find(d=>d.openingMs)
+  if(opened)shortcut('Opening time',opened.visibleAfter,opened.owner,'timing')
+  const firstRequest=firstRequestClock(graph.events,graph.details)
+  if(firstRequest)shortcut('First request',firstRequest.visibleAfter,firstRequest.owner,'timing')
+  if(timed.length)shortcut('Plan timing',timed[0].visibleAfter,timed[0].owner,'timing')
+  if(timed.length>1)shortcut('Last plan',timed.at(-1).visibleAfter,timed.at(-1).owner,'timing')
+  const refuted=new Set(graph.details.filter(d=>d.fact==='refutation').map(d=>d.visibleAfter))
+  const toolIds=new Set(graph.nodes.filter(n=>n.execution==='tool').map(n=>n.id))
+  const launches=graph.events.flatMap((e,i)=>e[2]==='launched'&&toolIds.has(e[1])?[i]:[])
+  if(launches.length){
+    const at=launches.at(-1)
+    shortcut('Tool jobs',at+1,graph.events[at][1],'events')
+    const result=graph.details.find(d=>toolIds.has(d.owner)&&d.fact==='trial')
+    if(result){
+      shortcut('Tool result',result.visibleAfter,result.owner,'evidence')
+      const request=graph.details.find(d=>d.context?.sources?.includes(result.visibleAfter))
+      if(request)shortcut('Result received',request.visibleAfter,request.owner,'context')
+    }
+  }
+  for(const d of graph.details.filter(d=>d.trialInputs))
+    shortcut(sharedInput(d.trialInputs)?'Shared observation':d.trialInputs.length?'Compare arrivals':'Recheck rule',
+      d.visibleAfter,d.owner,'evidence')
+  const revision=graph.details.findLast(d=>d.retainedOps?.includes('rewrite'))
+  if(revision)shortcut('Retained revision',revision.visibleAfter,revision.owner,'evidence')
+  for(const [field,title] of [['learnedFrom','Learn'],['inheritedFrom','Inherit']])
+    graph.details.filter(d=>d[field]).forEach((d,i)=>shortcut(title+' '+(i+1),d.visibleAfter,d.owner,'evidence'))
+  const revisions=revisionClock(graph.events,graph.details,graph.nodes)
+  if(revisions.length)shortcut('Feedback time',revisions.at(-1).launch,null,'timing')
+  const read=graph.details.find(d=>d.reading)
+  if(read)shortcut('Source lookup',read.visibleAfter,null,'timing')
+  const delivered=graph.details.filter(d=>d.context?.excerpts)
+  const guided=graph.details.filter(d=>d.context?.guide)
+  if(guided.length)shortcut('Instructions',guided[0].visibleAfter,guided[0].owner,'instructions')
+  if(guided.length>1)shortcut('Latest instructions',guided.at(-1).visibleAfter,guided.at(-1).owner,'instructions')
+  if(delivered.length)shortcut('Opening context',delivered.at(-1).visibleAfter,null,'context')
+  for(const [op,label] of [['sandbox-reserved','Reserve sandbox'],['planning','Start planning'],['sandbox-claimed','Use sandbox']]){
+    const index=graph.events.findIndex(e=>e[2]===op)
+    if(index>=0&&startup)shortcut(label,index+1,graph.events[index][1],'timing')
+  }
+  const wait=graph.details.find(d=>d.wake?.state==='waiting')
+  if(wait)shortcut('Wait for helper',wait.visibleAfter,wait.owner,'evidence')
+  const blocked=graph.details.find(d=>d.wake?.initial&&d.wake.state==='waiting')
+  if(blocked)shortcut('Waiting job',blocked.visibleAfter,blocked.owner,'evidence')
+  const settled=graph.details.find(d=>d.wake?.initial&&d.wake.state==='settled'&&d.scheduling==='selected')
+  if(settled)shortcut(settled.wake.roles.length>1?'Both reports received':'Report received',settled.visibleAfter,settled.owner,'evidence')
+  const target=graph.nodes.find(n=>providersOf(n.upon).length>1)
+  if(target){
+    const retired=graph.events.flatMap((e,i)=>e[2]==='retired'&&providersOf(target.upon).includes(e[1])?[i+1]:[])
+    const first=graph.events.findIndex(e=>e[1]===target.id&&['selected','retired'].includes(e[2]))
+    if(retired[0]&&retired[0]<=first)shortcut('One path left',retired[0],target.id,'evidence')
+    // Both cancellations belong to one decision. The owner can record
+    // the consumer before the provider, so show the complete change.
+    if(retired[1]&&graph.events[first]?.[2]==='retired')
+      shortcut('Last path closed',Math.max(first+1,retired[1]),target.id,'evidence')
+  }
+  const notice=graph.details.find(d=>d.handoff)
+  if(notice){
+    shortcut('Shared finding',notice.visibleAfter,notice.owner,'evidence')
+    const first=graph.details.find(d=>d.owner!==notice.owner&&d.context?.sources.includes(notice.visibleAfter))
+    if(first)shortcut('Peer received',first.visibleAfter,first.owner,'context')
+  }
+  const cut=graph.details.find(d=>d.scheduling==='deadline')
+  if(cut)shortcut('Withdraw helper',cut.visibleAfter,cut.owner,'evidence')
+  const expired=graph.details.find(d=>d.wake?.state==='expired'&&d.scheduling==='selected')
+  if(expired)shortcut('Resume on timeout',expired.visibleAfter,expired.owner,'evidence')
+  const pause=graph.details.find(d=>d.repair)
+  if(pause){
+    shortcut('Defer repair',pause.visibleAfter,pause.owner,'evidence')
+    const resume=graph.details.find(d=>d.owner===pause.owner&&d.scheduling==='selected'&&d.visibleAfter>pause.visibleAfter)
+    if(resume)shortcut('Resume repair',resume.visibleAfter,resume.owner,'evidence')
+  }
+  for(const [state,label] of [['waiting','Wait for probe'],['expired','Probe deadline']]){
+    const d=graph.details.find(d=>d.delay?.state===state)
+    if(d)shortcut(label,d.visibleAfter,d.owner,'evidence')
+  }
+  const wakes=graph.details.filter(d=>d.wake?.origin&&d.scheduling==='selected').map(d=>{
+    const fact=graph.details.find(f=>f.fact&&f.visibleAfter===d.wake.origin)
+    return {d,fact,title:(d.wake.initial?'Start on ':'Resume on ')+fact.fact}
+  })
+  for(const {d,fact,title} of wakes){
+    const duplicate=wakes.some(other=>other.d!==d&&other.title===title)
+    shortcut(title+(duplicate?' · '+goalName(fact.owner):''),d.visibleAfter,d.owner,'evidence')
+  }
+  const check=graph.events.findIndex(e=>e[2]==='check-pair')
+  if(check>=0){
+    const planned=graph.events[check][3].endsWith(' + split')
+    shortcut(planned?'Check and plan':'Check and fix',check+1,graph.events[check][1],'timing')
+  }
+  const patch=graph.events.findIndex(e=>e[2]==='candidate')
+  if(patch>=0)shortcut('First patch',patch+1,graph.events[patch][1],'timing')
+  const probe=graph.details.find(d=>d.evidence==='receipt'&&d.port==='reproduce'&&d.value===true)
+  if(probe)shortcut('Regression accepted',probe.visibleAfter,probe.owner,'timing')
+  for(const [phase,label] of [['start','Check in parallel'],['held','Hold result'],['discard','Discard result'],['admit','Use check']]){
+    const d=graph.details.find(d=>d.preview===phase)
+    if(d)shortcut(label,d.visibleAfter,d.owner,'timing')
+  }
+  const pending=new Map()
+  for(const d of graph.details.filter(d=>d.preview)){
+    if(d.preview==='start'||d.preview==='held')pending.set(d.origin,d.preview)
+    else pending.delete(d.origin)
+    if(pending.size>1&&[...pending.values()].every(s=>s==='held')){
+      shortcut('Both results held',d.visibleAfter,null,'timing')
+      break
+    }
+  }
+  const pair=graph.events.findIndex(e=>e[2]==='planning'&&e[3])
+  if(pair>=0){
+    const work=graph.events.findIndex((e,i)=>i>pair&&['working','launched'].includes(e[2]))
+    if(work>=0)shortcut('Concurrent work',work+1,graph.events[pair][1],'timing')
+  }
+  const briefing=graph.details.find(d=>d.context?.sources.some(i=>refuted.has(i)))
+  if(briefing)shortcut('Repair context',briefing.visibleAfter,briefing.owner,'context')
+  const offer=graph.details.findLast(d=>d.context?.recall)
+  if(offer)shortcut('Private command',offer.visibleAfter,offer.owner,'context')
+  const reuse=graph.details.findLast(d=>d.evidence==='reuse')
+  if(reuse)shortcut('Reuse probe',reuse.visibleAfter,reuse.owner,'evidence')
+  for(const d of graph.details.filter(d=>d.comparison)){
+    shortcut(d.comparison.reason==='improved'?'New order':'Keep order',d.visibleAfter,d.owner,'order')
+  }
+  const changed=graph.details.find(d=>d.verification?.some(g=>g.origin&&g.priorSlot!==graph.details.find(t=>t.comparison)?.comparison.priorSlot))
+  if(changed)shortcut('Failure moved',changed.visibleAfter,null,'order')
+  const stop=graph.details.find(d=>d.release==='stopping')
+  const released=graph.details.findLast(d=>d.release==='released')
+  if(stop)shortcut('Stop check',stop.visibleAfter,null,'timing')
+  if(released)shortcut('Slot released',released.visibleAfter,null,'evidence')
+  const unused=graph.details.find(d=>d.evidence==='superseded')
+  if(unused)shortcut('Superseded check',unused.visibleAfter,unused.owner,'evidence')
+  for(const [op,label] of [['deferred','Wait for check'],['backjump','Backjump'],['pruned','Prune'],['winner','Verified edit']]){
+    const index=graph.events.findIndex(e=>e[2]===op&&(op!=='deferred'||!['helpers','provider','rival','gate'].includes(e[3])))
+    if(index>=0)shortcut(label,index+1,graph.events[index][1],op==='winner'&&graphTab==='order'?'order':'evidence')
+  }
+  showGraph(issue)
+}
+const [anchor,panel]=location.hash.split('/')
+const linked=titles.findIndex(t=>anchor==='#'+t.toLowerCase().replaceAll(' ','-'))
+choose(linked<0?0:linked)
+if(panel==='timing')$('[data-panel="timing"]').click()
+if(panel==='opening')[...document.querySelectorAll('#jump button')].find(b=>b.textContent==='Opening time')?.click()
+if(panel==='request')[...document.querySelectorAll('#jump button')].find(b=>b.textContent==='First request')?.click()
+if(panel==='phases')[...document.querySelectorAll('#jump button')].find(b=>b.textContent==='Plan timing')?.click()
+if(panel==='feedback')[...document.querySelectorAll('#jump button')].find(b=>b.textContent==='Feedback time')?.click()
+if(panel==='reserve')[...document.querySelectorAll('#jump button')].find(b=>b.textContent==='Reserve sandbox')?.click()
+if(panel==='held')[...document.querySelectorAll('#jump button')].find(b=>b.textContent==='Both results held')?.click()
+if(panel==='peer')[...document.querySelectorAll('#jump button')].find(b=>b.textContent==='Peer received')?.click()
+if(panel==='start')[...document.querySelectorAll('#jump button')].find(b=>b.textContent==='Start on finding')?.click()
+if(panel==='compare')[...document.querySelectorAll('#jump button')].find(b=>b.textContent==='Compare arrivals')?.click()
+if(panel==='sample')[...document.querySelectorAll('#jump button')].find(b=>b.textContent==='Shared observation')?.click()
+if(panel==='revision')[...document.querySelectorAll('#jump button')].find(b=>b.textContent==='Retained revision')?.click()
+if(/^(learn|inherit|predictions|question)-[1-9]$/.test(panel)){
+  const text=panel[0].toUpperCase()+panel.slice(1).replace('-',' ')
+  Array.from(document.querySelectorAll('#jump button')).find(b=>b.textContent===text)?.click()
+}
+if(panel==='resume')[...document.querySelectorAll('#jump button')].find(b=>b.textContent==='Run continuation')?.click()
+if(panel==='return')[...document.querySelectorAll('#jump button')].find(b=>b.textContent==='Return to author')?.click()
+if(panel==='watch')[...document.querySelectorAll('#jump button')].find(b=>b.textContent==='Continue watch')?.click()
+if(panel==='signal')[...document.querySelectorAll('#jump button')].find(b=>b.textContent==='First match')?.click()
+if(panel==='release')[...document.querySelectorAll('#jump button')].find(b=>b.textContent==='Release tool')?.click()
+if(panel==='launch')[...document.querySelectorAll('#jump button')].find(b=>b.textContent==='Launch delay')?.click()
+if(panel==='result')[...document.querySelectorAll('#jump button')].find(b=>b.textContent==='Watch result')?.click()
+if(panel==='pair')[...document.querySelectorAll('#jump button')].find(b=>b.textContent==='Check and plan')?.click()
+if(panel==='cost')[...document.querySelectorAll('#jump button')].find(b=>b.textContent==='Compare costs')?.click()
+if(/^resume-[2-9]$/.test(panel))[...document.querySelectorAll('#jump button')].find(b=>b.textContent==='Continuation '+panel.slice(7))?.click()
+if(panel==='outcome')[...document.querySelectorAll('#jump button')].find(b=>b.textContent==='Trial decision')?.click()
+if(panel==='instructions')[...document.querySelectorAll('#jump button')].find(b=>b.textContent==='Instructions')?.click()
+if(panel==='latest')[...document.querySelectorAll('#jump button')].find(b=>b.textContent==='Latest instructions')?.click()
+if(panel==='repair')[...document.querySelectorAll('#jump button')].find(b=>b.textContent==='Defer repair')?.click()
+if(panel==='received')[...document.querySelectorAll('#jump button')].find(b=>b.textContent==='Result received')?.click()
+if(panel==='path')[...document.querySelectorAll('#jump button')].find(b=>b.textContent==='One path left')?.click()
+</script>
+</body></html>

@@ -1,0 +1,30 @@
+;; Check the endpoint while an independent analyst investigates.
+(define task (network [name port brief]
+  (job name (data:vector) (data:vector port) brief)))
+(define accepted
+  (all-goals (schedule:using (task "edge" "evidence-edge" "Test one endpoint") "read")
+             (task "analyst" "evidence-other" "Investigate the range contract")))
+(define wake-on (wake:exit 1))
+(define inspect (feed:matching (data:record :source "implement/edge" :kind "trial" :exit 1)))
+(define rejected (feed:matching (data:record :source "implement/both" :kind "refutation")))
+(define candidate (schedule:using (task "both" "draft" "Count both endpoints") "both"))
+(define fix (task "inclusive" "patch" "Add the missing endpoint"))
+(define feedback (data:vector "refutation"))
+(define on-wake
+  (network [reports resources]
+    ;; Preserve the diagnosis and the strategy in this lexical scope.
+    (define diagnosis (inspect reports))
+    (define initial (strategy:fork strategy:prior "(define adjustment 2)"))
+    (define revise
+      (network [evidence budget]
+        (define alternative (strategy:revise initial "adjustment" "1"))
+        (define confirmed (and (= false (data:empty? diagnosis))
+                               (= false (data:empty? (rejected evidence)))))
+        (define usable (and confirmed (< 0 (data:get budget :trials-left))))
+        (define ready (and usable (= 1 (strategy:measure alternative "adjustment"))))
+        (define configure (if ready schedule:using (network [task label] task)))
+        (define result (strategy:continue (configure fix "correct") feedback))
+        (if ready (data:put result :retain alternative) result)))
+    (define proposal (strategy:continue candidate feedback))
+    (if (data:empty? diagnosis) (strategy:continue fix feedback)
+      (strategy:then proposal revise))))

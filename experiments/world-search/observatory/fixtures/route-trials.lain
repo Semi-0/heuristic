@@ -1,0 +1,7 @@
+(define inspect (network [name port]
+  (schedule:using (job name (data:vector) (data:vector port) "Check the range") name)))
+(define accepted (all-goals (inspect "sign" "evidence-sign") (inspect "edge" "evidence-edge")))
+(define wake-on (wake:exit 1))
+(define matches (feed:matching (data:record :source "implement/edge" :kind "trial" :exit 1)))
+(define correction (job "correct" (data:vector) (data:vector "patch") "Repair the inclusive count"))
+(define on-wake (route:resume (route:using matches correction "apply") (data:vector "refutation")))

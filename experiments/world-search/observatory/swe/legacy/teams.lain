@@ -1,0 +1,22 @@
+;; Abstract proof obligations need not have distinct actors. The application
+;; defines its minimal crew and its normal crew. Capacity bounds both.
+(define schedule:team
+  (network [members owners limits]
+    (data:record :members members :owners owners :limits limits)))
+(define schedule:configure
+  (network [capacity solo parallel]
+    (define maximum (data:get (data:get parallel :limits) :agents))
+    (define width (data:pick (< capacity maximum) capacity maximum))
+    (define selected (data:pick (< width 2) solo parallel))
+    (data:put selected :limits (data:put (data:get selected :limits) :agents width))))
+
+;; At most one idle process may be reserved while a call is outstanding.
+;; Waiting on a reply does not authorize evaluating any generated source.
+(define schedule:reserve
+  (network [delay-ms]
+    (network [team allowance]
+      (define limits (data:get team :limits))
+      (define room (< (data:count (data:get team :members)) (data:get limits :actors)))
+      (define idle (< 0 (data:get limits :planner-idle)))
+      (define can-reserve (and room (and idle (< 0 allowance))))
+      (data:put team :limits (data:put limits :reserve-after-ms (data:pick can-reserve delay-ms 0))))))

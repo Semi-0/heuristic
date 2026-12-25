@@ -1,0 +1,7 @@
+;; Release the editor on a diagnosis while the mapper keeps working.
+(define mapper (job "mapper" (data:vector) (data:vector "evidence") "Share a diagnosis, then check its scope"))
+(define edit (job "editor" (data:vector) (data:vector "patch") "Use the diagnosis to correct the cause"))
+(define early (wake:either (wake:on "finding") (wake:on "proposal")))
+(define editor (schedule:by (schedule:upon edit "mapper" early) (schedule:fixed 0)))
+(define wake-on (wake:project (wake:on "refutation")))
+(define accepted (all-goals editor mapper))

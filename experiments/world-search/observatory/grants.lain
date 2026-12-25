@@ -1,0 +1,21 @@
+;; A job bound to an existing operation needs no new reasoning agent.
+;; Check the proposal first, then check every job again on admission.
+;; A saved network runs the same admission rule on each new group.
+(define actor:require-tools
+  (network [restricted? admit]
+    (network [s]
+      (let-cell [event request decision proposing allowed bindings complete reject]
+        (define event (data:get (data:get s :context) :event))
+        (define request (data:get s :item))
+        (define decision (admit s))
+        (define proposing (data:equal? "split" (data:get request :kind)))
+        (define allowed (data:has? request :grants))
+        (define bindings (data:pick (data:has? event :bindings)
+                           (data:get event :bindings) (data:vector)))
+        (define complete (data:equal? (data:count bindings)
+                           (data:get (data:get event :budget) :units)))
+        (define reject (data:record :done
+          (actor:step (data:pick proposing :capacity :unbound) :request)))
+        (data:pick (and (restricted? event)
+                        (data:equal? false (data:pick proposing allowed complete)))
+          reject decision)))))

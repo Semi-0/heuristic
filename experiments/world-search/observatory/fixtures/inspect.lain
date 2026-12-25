@@ -1,0 +1,14 @@
+;; The agent may replace either diagnosis with a known operation.
+;; The receiver can use the first result from either kind of job.
+(define inspect (network [name port brief]
+  (job name (data:vector) (data:vector port) brief)))
+(define lower (inspect "lower" "evidence-low" "Check singleton ranges"))
+(define upper (inspect "upper" "evidence-high" "Check the high endpoint"))
+(define fix (inspect "fix" "patch" "Use the measured endpoint convention"))
+(define race
+  (network [prepare]
+    (all-goals
+      (all-goals (prepare lower "singleton") (prepare upper "endpoint"))
+      (schedule:listen fix (data:vector "lower" "upper") (data:vector "trial" "finding")))))
+(define accepted (race schedule:using))
+(define wake-on (data:vector "refutation"))

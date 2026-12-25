@@ -1,0 +1,10 @@
+;; Start one inspection by tool and another by a reasoning agent.
+;; Both examine the same issue. Keep only the initial policy source.
+(define retain-strategy
+  (strategy:fork strategy:root "(define automatic (network [x] false))"))
+(define inspect (network [name port]
+  (job name (data:vector) (data:vector port) "Report the endpoint convention")))
+(define accepted
+  (all-goals (schedule:using (inspect "sample" "evidence-tool") "read")
+             (inspect "analyst" "evidence-model")))
+(define wake-on (data:vector))

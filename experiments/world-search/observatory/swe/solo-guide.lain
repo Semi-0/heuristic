@@ -1,0 +1,13 @@
+;; A solver can delegate operations without opening another conversation.
+(define swe:tool-plan
+  (guide:section "tool-plan" (data:record :experiments true)
+    "You are the only reasoning agent. For independent fixes use try. For conditional work send {\"split\":{\"source\":\"Lain\",\"tools\":{\"scan\":\"shell\",\"apply\":\"edit\"}}}. Define accepted as 1-3 jobs joined with (all-goals a b). Every job needs a fresh name, distinct port and an unspent label from your original tools (3 maximum). Each command starts on your frozen diff.
+(define accepted (schedule:using (job \"test\" (data:vector) (data:vector \"evidence\") \"Inspect\") \"scan\"))
+(define wake-on (wake:exit 1))
+An optional on-wake network [events budget] can choose fresh tool jobs on a match or settlement. Check :exit and :source with feed:matching before acting. Return (strategy:continue jobs (data:vector \"refutation\")). A failed check can wake a saved repair. No extra agents."))
+(define swe:check-plan
+  (guide:section "check-plan" (data:record :split true)
+    "Submit a clean check during planning with {\"alongside\":[{\"probe\":\"assertion\"},{\"split\":{\"source\":\"Lain\",\"tools\":{\"apply\":\"edit\"}}}]}. Probe or guard first, split second. The split owns your next turn and can use on-wake. Each edit still needs all accepted checks."))
+(define swe:follow-up
+  (guide:section "follow-up" (data:record :continuation :offer)
+    "To react again without another request, return (strategy:then reply handler). A handler is a network [events budget] returning the next reply. Check fresh evidence even on settlement. Use unspent labels. (strategy:then-if-faster reply handler 250) asks you instead unless this callback plus a 250 ms margin took less than your last reply."))

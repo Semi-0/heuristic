@@ -1,0 +1,16 @@
+(define independent
+  (network [role port brief]
+    (job role (data:vector) (data:vector port) brief)))
+
+(define digits
+  (independent "digits" "number" "Decode a digit from its ASCII code."))
+(define symbols
+  (independent "symbols" "operator" "Recognize the three arithmetic symbols."))
+(define arithmetic
+  (independent "arithmetic" "calculate" "Implement the arithmetic evaluator."))
+(define interpreter
+  (job "interpreter" (data:vector "digits" "symbols" "arithmetic")
+       (data:vector "interpret") "Compose the parser and evaluator."))
+(define accepted
+  (all-goals (all-goals digits symbols)
+             (all-goals arithmetic interpreter)))

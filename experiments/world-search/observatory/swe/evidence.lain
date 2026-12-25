@@ -1,0 +1,6 @@
+;; A pair of providers and their consumer require three available jobs.
+(define swe:provider-brief
+  (network [offer state]
+    (define packet (swe:team-brief offer state))
+    (define enough (and (data:get packet :split) (< 2 (data:get state :actors))))
+    (data:pick enough (data:put packet :providers true) packet)))

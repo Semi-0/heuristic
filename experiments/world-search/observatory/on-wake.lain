@@ -1,0 +1,22 @@
+;; A plan can reserve the issuer's next turn. Pairing with a foreground
+;; operation would give two continuations the same turn.
+(define actor:with-continuation
+  (network [admit]
+    (network [s]
+      (define event (data:get (data:get s :context) :event))
+      (define armed (data:equal? true (data:get event :continuation)))
+      (define paired (data:equal? true (data:get event :background)))
+      (data:pick (and armed paired)
+        (data:record :done (actor:step :incompatible :request)) (admit s)))))
+
+;; The issuing plan selects the signal. The application still decides
+;; whether to allocate the next turn to its network or to the agent.
+(define actor:resume-with
+  (network [brief allowed?]
+    (network [offer state]
+      (define packet (brief offer state))
+      (define ready (and (data:has? offer :signal) (data:has? offer :continuation)))
+      (define permitted (allowed? offer packet state))
+      (define active (and ready permitted))
+      (define intent (data:pick active :invoke :offer))
+      (data:pick permitted (data:put packet :continuation intent) packet))))

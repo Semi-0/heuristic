@@ -1,0 +1,14 @@
+;; Compare two policies on the same pair of events. A proposal is still
+;; being verified. A refutation can guide the next repair immediately.
+(define eager (strategy:fork strategy:root
+  "(define react (network [kind] true))"))
+(define patient (strategy:revise eager "react"
+  "(network [kind] (= kind \"refutation\"))"))
+(define requests
+  "(if (react \"refutation\") (if (react \"proposal\") 2 1) 3)")
+(define retain-strategy (strategy:prefer eager patient requests))
+(define trial-results (data:vector (strategy:measure eager requests)
+                                   (strategy:measure patient requests)))
+(define experiment (strategy:fork retain-strategy "(define triggers (wake:project react))"))
+(define wake-on (data:get (world:observe (world-of experiment) "triggers") :value))
+(define accepted (job "author" (data:vector) (data:vector "patch") "Try the simplest change"))

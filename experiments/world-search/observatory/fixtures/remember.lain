@@ -1,0 +1,51 @@
+;; Every reply can offer the same operations on the same frozen seed.
+;; Record a restriction only on a refutation from the selected job.
+(define policy
+  (if (data:empty? (actions strategy:prior))
+    (strategy:fork strategy:prior
+      "(define old-rule :none) (define may-use (network [option] true))")
+    strategy:prior))
+
+;; Rebuild the menu in a disposable child. Only the rule survives a return.
+(define reuse-grants false)
+(define choose
+  (network [rules]
+    (let-cell [menu]
+      (define menu (strategy:fork rules
+        "(define options (data:vector
+           (data:record :goal :inclusive :edit :increment :name \"plus\" :source \"solver/plus\"
+                        :reject \"(strategy:except old-rule (data:record :goal :inclusive :edit :increment))\")
+           (data:record :goal :inclusive :edit :decrement :name \"minus\" :source \"solver/minus\"
+                        :reject \"(strategy:except old-rule (data:record :goal :inclusive :edit :decrement))\")
+           (data:record :goal :inclusive :edit :normalize :name \"distance\" :source \"solver/distance\"
+                        :reject \"(strategy:except old-rule (data:record :goal :inclusive :edit :normalize))\")))
+         (define chosen (strategy:select may-use options))"))
+      (data:get (observe menu "chosen") :value))))
+(define issue
+  (network [choice]
+    (let-cell [label]
+      (define label (data:get choice :name))
+      (schedule:using
+        (job label (data:vector) (data:vector "patch") "Check inclusive range length") label))))
+(define wake-on (data:vector "refutation"))
+(define learn
+  (network [rules choice]
+    (let-cell [watch refine proceed]
+      (define watch (feed:matching
+        (data:record :kind "refutation" :source (data:get choice :source))))
+      (define refine (network [current signal budget]
+        (strategy:wrap current "may-use" "old-rule" (data:get choice :reject))))
+      (define proceed
+        (network [updated signal budget]
+          (if (or (= 0 (data:get budget :trials-left)) (= 0 (data:get budget :actors-left)))
+            strategy:yield
+            (let-cell [next-choice]
+              (define next-choice (choose updated))
+              (if (= next-choice :none) strategy:yield
+                (strategy:then (strategy:continue (issue next-choice) wake-on)
+                               (learn updated next-choice)))))))
+      (if reuse-grants (strategy:learn-with rules watch refine proceed)
+        (strategy:learn rules watch refine)))))
+(define proposal (choose policy))
+(define accepted (issue proposal))
+(define on-wake (learn policy proposal))

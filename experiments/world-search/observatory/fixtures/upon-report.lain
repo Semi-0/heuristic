@@ -1,0 +1,6 @@
+;; Same assignments, with a final report required before the edit.
+(define mapper (job "mapper" (data:vector) (data:vector "evidence") "Share a diagnosis, then check its scope"))
+(define edit (job "editor" (data:vector "mapper") (data:vector "patch") "Use the diagnosis to correct the cause"))
+(define editor (schedule:by edit (schedule:fixed 0)))
+(define wake-on (wake:project (wake:on "refutation")))
+(define accepted (all-goals editor mapper))

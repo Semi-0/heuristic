@@ -1,0 +1,15 @@
+;; The lookup table for symbols can feed arithmetic while a separate
+;; decoder is still occupied. The final interpreter needs all three.
+(define fast (schedule:fixed 1))
+(define front (schedule:during :open 0 fast))
+(define symbols (schedule:by
+  (job "symbols" (data:vector) (data:vector "operator") "Define the operator codes.") fast))
+(define digits (schedule:by
+  (job "digits" (data:vector) (data:vector "number") "Decode an ASCII digit.") front))
+(define arithmetic (schedule:by
+  (job "arithmetic" (data:vector "symbols") (data:vector "calculate")
+    "Implement arithmetic using the assigned operator codes.") (schedule:during :repair 0 fast)))
+(define interpreter
+  (job "interpreter" (data:vector "digits" "arithmetic")
+       (data:vector "interpret") "Combine both decoders and the calculation."))
+(define accepted (all-goals (all-goals symbols digits) (all-goals arithmetic interpreter)))

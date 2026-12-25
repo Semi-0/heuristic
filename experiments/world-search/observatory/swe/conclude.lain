@@ -1,0 +1,4 @@
+(flow:machine
+  (data:record :reducers swe:reducers
+               :next swe:dispatch :compare lesson:compare :deliver swe:deliver :known swe:known :judge swe:verdict :contract swe:contract
+               :react swe:react :pair swe:pair :withdraw actor:withdraw :configure swe:configure))

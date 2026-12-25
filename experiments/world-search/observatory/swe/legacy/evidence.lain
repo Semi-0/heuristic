@@ -1,0 +1,1 @@
+(define swe:attach (feed:attach swe:provider-brief))

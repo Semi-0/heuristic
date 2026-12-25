@@ -2,7 +2,7 @@
 
 Heuristic explores executable agent memory: a model builds Lain networks that later tasks can inspect, reuse, compose and reconstruct from saved source.
 
-**Latest experiment, November 21.** A Flash planner commissioned two implementation workers through Lain. The live network reused their pricing functions to check new invoices. The planner covered one of the two advertised discount rules. See the [experiment and memory design](docs/2026-11-21-planner-delegation.md) for the controlled and real results.
+**November 21 experiment.** A Flash planner commissioned two implementation workers through Lain. The live network reused their pricing functions to check new invoices. The planner covered one of the two advertised discount rules. See the [experiment and memory design](docs/2026-11-21-planner-delegation.md) for the controlled and real results.
 
 ## Start here
 
@@ -13,6 +13,7 @@ Heuristic explores executable agent memory: a model builds Lain networks that la
 | [Plan and acceptance gates](docs/PLAN.md) | Original phases, next experiments and criteria for completion |
 | [Remaining issues](docs/ISSUES.md) | Known limitations, failure modes and unresolved research questions |
 | [Documentation index](docs/README.md) | Dated experiments, original proposal and historical reports |
+| [Composable search tutorial](experiments/world-search/README.md) | Run immutable search, goal repair and candidate evaluation in Lain |
 
 ## Runtime boundary
 

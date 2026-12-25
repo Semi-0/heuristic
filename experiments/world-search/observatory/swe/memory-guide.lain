@@ -1,0 +1,6 @@
+(define swe:plan-book
+  (guide:join (guide:join swe:check-plan swe:follow-up)
+    (guide:join
+      (guide:section "yield" (data:record :continuation :offer)
+        "Return strategy:yield for fresh instructions without starting jobs. To retain a revision on return use (strategy:learn situation view refine) as on-wake. It calls (refine situation first-matched-event budget) or yields if the view is empty. Return a revised situation or :none. The next split inherits the source as strategy:prior.")
+      swe:compare)))

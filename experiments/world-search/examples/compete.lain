@@ -1,0 +1,23 @@
+;; A locally consistent guess can still fail the actual objective.
+;; The other plan must be allowed to finish.
+(let-cell [x]
+  (define local (< 0 x))
+  (define target (= x 2))
+  (define wait (network [s] (flow:await s (cell:reference x) flow:id)))
+  (define direct (network [s] (flow:apply s (tell x 1))))
+  (define fast
+    (network [s work] (then direct (verify (cell:reference local)))))
+  (define question
+    (goal (cell:reference target) (data:vector (producer (cell:reference x) wait))))
+  (define pending
+    (flow:iterate (flow:machine
+      (data:record :situation (initial-situation (world:current)) :value question
+        :next (goal:compete fast (goal:arrange both))))))
+  (define outstanding (flow:requests pending))
+  (define receipt (data:put (data:first outstanding) :value 2))
+  (define solved (flow:iterate (flow:resume pending receipt)))
+  (data:record :before (data:get pending :status)
+               :open (data:count outstanding)
+               :failed (data:count (data:get pending :failures))
+               :after (data:get solved :status)
+               :answer (data:get (data:first (data:get solved :answers)) :value)))

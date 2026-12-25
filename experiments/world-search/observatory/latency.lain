@@ -1,0 +1,17 @@
+;; Compare the most recent admitted callback with its author's last
+;; request. Neither measurement includes the future work of a new job.
+(define actor:cheaper?
+  (network [sample]
+    (< (+ (data:get sample :split-ms) (data:get sample :margin-ms))
+       (data:get sample :reply-ms))))
+
+;; The application can substitute either predicate. Unconditional plans
+;; have no sample and retain their normal wake behaviour.
+(define actor:budgeted
+  (network [allowed? prefer?]
+    (network [offer packet state]
+      (define conditional (data:has? offer :wake-cost))
+      (define sample (data:pick conditional (data:get offer :wake-cost)
+        (data:record :reply-ms 0 :split-ms 0 :margin-ms 0)))
+      (and (allowed? offer packet state)
+           (or (data:equal? false conditional) (prefer? sample))))))

@@ -1,0 +1,3 @@
+(define swe:room-for-plan?
+  (network [offer packet state] (data:get packet :split)))
+(define swe:attach (feed:attach (actor:resume-with swe:experiment-brief swe:room-for-plan?)))

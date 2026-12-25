@@ -1,0 +1,56 @@
+# Dependency-directed backtracking
+
+Run `./run.sh example one`, `./run.sh example pythagorean` and `./run.sh example proofs`. The [one-variable](../examples/one.lain), [triple](../examples/pythagorean.lain) and [proof](../examples/proofs.lain) programs exercise the [solver](../search/ddb.lain), [knowledge networks](../search/knowledge.lain), [resolution](../search/resolution.lain) and [proof checks](../search/proof.clj). See the [exhaustive tests](../tests/search_test.clj) and [negative proof tests](../tests/ddb_test.clj).
+
+## Surface language
+
+```scheme
+(let-cell [a b c]
+  (domain a (range 1 5))
+  (domain b (range 1 5))
+  (domain c (range 1 5))
+  (require (= (+ (* a a) (* b b)) (* c c)))
+  (solve ddb a b c))
+```
+
+| Signature | Contract |
+|---|---|
+| `(domain x xs)` | Declares one finite domain for a lexical cell. Values must be distinct usable scalars. Empty domains are exhaustive by construction. `(range lo hi)` includes both integer endpoints. |
+| `(require boolean)` | Declares a required Boolean in the sampled graph. Multiple clauses become one conjunction. The adapter rewrites a wire to a literal into a wire to a fresh cell and a required equality. Named destinations retain their ordinary direction. |
+| `(solve policy x ...)` | Last form of one lexical `let-cell`. Enumerate in declaration order, projecting distinct tuples in the requested output order. At least one domain, output and requirement are required. Malformed declarations fail expansion. |
+| `(ddb state)` | The default first-class handler for a checked failure inside the solver. Returns a step that carries the proof into learning. A unary wrapper can delegate to it. |
+
+The [adapter](../search/adapter.clj) expands the call into `(solve policy root choices test outputs)`, which drives `(search:begin policy root choices test outputs)`. Supply a sampled world, a vector of cell/domain records, a required goal/event pair and output IDs. For manual steps use the [host cursor](execution.md). Completion gives `:completed` or `:unsatisfiable`, `:answers`, `:knowledge`, output IDs and counters. A pending final goal or invalid result gives `:pending` or `:error`. Any answers so far are partial. An unavailable domain can also leave the outer result pending.
+
+## Decomposition
+
+The [original policy](../reference/search/choice.lain) stored one parent world per frame and classified complete assignments. The caller still writes `(solve ddb a b c)`. The new [choice network](../search/choice.lain) dispatches this reusable attempt for each unpruned proposal.
+
+```scheme
+(then (recover (then publish classify) policy) search:continue)
+```
+
+Publish extends the current situation once. [Classify](../search/contradiction.lain) inspects every settled prefix. A current false **required** Boolean needs a current contradiction marker with the same evidence. The marker comes from merging that Boolean with true justified by the same premises. A transient marker alone cannot trigger recovery. True still requires enumeration of the remaining domains. Pending at a prefix allows further assignments. The continuation returned in `:value` selects learning, descent, answer or a terminal condition.
+
+```text
+S0 → a=1 → b=4 → failure depending on a alone
+ ↑                 │
+ └─ parent of a ←──┘   discard b's frame, try a=2
+                       all a values failed → resolve away a
+```
+
+Frames retain the declared values, remaining alternatives, prefix literals, failures and a permanent success bit. The situation chain supplies all checkpoints. Knowledge travels in the step, outside the situations. Each solve starts empty. No answer is a failure proof.
+
+## Proof operations
+
+| Signature | Result, evidence and rejection rules |
+|---|---|
+| `(ddb:explain s evidence)` | Takes a full false or contradictory observation. Re-observes it at `s`, projects supported tells to `:literals` and preserves external versions in `:context`. Returns a failure record scoped by `:root-id`. Missing or changed evidence fails. |
+| `(ddb:learn knowledge explanation)` | Starts with `(data:record)` or prior knowledge at the same root. Returns a new map with minimal literal sets and their context. A subsumed entry changes nothing. A different root or malformed proof fails. |
+| `(ddb:applicable? knowledge s)` | True when a stored partial assignment matches the history, the root matches and each external version is current. The solver also checks a proposed assignment before publishing it. The compatibility predicate `(applicable? world support)` checks versions alone. |
+| `(ddb:resolve choice failures)` | Returns the union of failure literals minus the pivot and the union of compatible external conditions. Requires a completed, unsuccessful choice and exactly one compatible proof per distinct declared value under one prefix and root. Rejects duplicates, omissions, remaining values, successful branches and inconsistent contexts. |
+| `(ddb:backjump s explanation)` | Returns the parent of the deepest tell participating in a current applicable explanation. An empty explanation gives `:none`. Rejects mismatched literals, roots or versions. |
+
+A choice has `:source`, `:values`, `:remaining`, `:prefix`, `:root-id` and `:successful?`. Use the original declared domain and proofs from the library, as in [proofs.lain](../examples/proofs.lain). Records are trusted in-process data. Structural checks cannot certify a caller who replaces the original domain or fabricates proof provenance. Use one fixed problem and set of requirements per knowledge value. The compact returned `:knowledge` is a projection from literals to versions for inspection, without a live world.
+
+Counters include tells, handler calls (`:recoveries`), proposals skipped via knowledge (`:pruned`), levels bypassed (`:jumps`, including unentered suffixes) and exhausted choices resolved. In the multiple-repair fixture a partial assignment can lose a key when jumping. The [counter](../benchmarks/measure.clj) compares the union of keys at successive checks so removals count as changes.

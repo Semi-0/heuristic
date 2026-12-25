@@ -1,0 +1,2 @@
+(define swe:assign (schedule:assignment swe:available))
+(define swe:ready (schedule:screen swe:assign swe:repair-window? swe:repair-window))

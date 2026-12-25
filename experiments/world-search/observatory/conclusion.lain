@@ -1,0 +1,37 @@
+;; A check is the last missing observation only when every other requirement
+;; has a positive observation for this exact alternative. The current row is
+;; still pending. Its verdict comes from the wrapped judge.
+(define conclude:covered?
+  (network [facts experiment]
+    (define candidate (data:get facts :candidate))
+    (define test (data:get facts :test))
+    (define needs (data:get facts :requirements))
+    (define rows (data:supersets (data:get facts :checks) (data:record :candidate candidate)))
+    (define current (data:supersets rows
+      (data:record :test test :experiment experiment :kind "pending")))
+    (define passed (data:column (offering rows "passed") :test))
+    (define complete (data:equal? (data:set needs) (data:set (data:add passed test))))
+    (and (data:empty? (data:get facts :pending))
+      (and (data:equal? 1 (data:count current))
+        (and (data:equal? (data:count needs) (data:count rows))
+          (and (data:equal? (data:count needs) (data:count (data:distinct needs))) complete))))))
+
+;; Decorate a terminal judgment with a winner. The domain supplies readiness
+;; of the other goals. Abstention preserves the original verdict unchanged.
+(define conclude:when
+  (network [judge ready?]
+    (network [s]
+      (define result (judge s))
+      (define ruling (data:get result :done))
+      (define event (data:get s :event))
+      (define supplied (data:has? event :coverage))
+      ;; Operators can fire before the branch is selected. An ordinary
+      ;; judgment has no coverage rows and cannot supply a current check.
+      (define no-rows (data:vector))
+      (define facts (data:pick supplied (data:get event :coverage)
+        (data:record :pending no-rows :requirements no-rows :checks no-rows)))
+      (define can-conclude (and supplied
+                             (and (data:equal? :accept (data:get ruling :decision)) (ready? s))))
+      (define covered (conclude:covered? facts (data:get event :experiment)))
+      (data:pick (and can-conclude covered)
+        (data:put result :done (data:put ruling :winner (data:get facts :candidate))) result))))

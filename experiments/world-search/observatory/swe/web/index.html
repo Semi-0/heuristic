@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SWE-bench · Lain Observatory</title>
+<style>/*STYLES*/</style>
+</head>
+<body>
+<header><div class="wrap"><div class="brand"><svg viewBox="0 0 34 36" width="32" aria-hidden="true"><path d="M17 5 5 25l24 0L17 5v13L5 25m12-7 12 7" fill="none" stroke="currentColor" stroke-width="2"/><g fill="currentColor"><circle cx="17" cy="5" r="4"/><circle cx="5" cy="25" r="4"/><circle cx="29" cy="25" r="4"/><circle cx="17" cy="18" r="3"/></g></svg>Lain <span>Observatory</span></div><div class="actions"><button id="load">Open snapshot</button><input id="upload" type="file" accept=".json" hidden><button id="save">Export data</button></div></div></header>
+<main class="wrap">
+<div class="between heading"><div><h1>SWE-bench Verified</h1><p>Three-issue pilot · Django, SymPy and Sphinx</p></div>
+<div class="switch" aria-label="Comparison"><button data-arm="lain">Goal search</button><button data-arm="plain">Historical runs</button><button data-arm="replay">Replay</button></div></div>
+<div class="observation"><span role="status" id="notice"></span><button hidden id="follow">Follow local run</button></div>
+<div id="metrics"></div>
+<section id="outcomes" hidden></section>
+<section id="goal" hidden></section>
+<div class="body">
+<section class="tasks"><div class="between top"><h2>Issue results</h2><div class="filter"><select id="repo" aria-label="Repository"><option value="">All repositories</option><option>django</option><option>sympy</option><option>sphinx</option></select><select id="result" aria-label="Result"><option value="">All results</option><option value="paired">Both resolved</option><option value="split">Disagreements</option></select></div></div>
+<div id="issues"></div></section>
+<aside id="detail"></aside></div>
+<footer><span id="foot"></span><span>Verified 20 · First three issues</span></footer>
+</main><script id="snapshot" type="application/json">/*DATA*/</script>
+<script>/*GRAPH*/
+/*APP*/</script></body></html>

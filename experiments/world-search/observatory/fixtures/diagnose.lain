@@ -1,0 +1,16 @@
+;; A passing sign check says nothing about inclusion of the endpoint.
+;; Both inspections start together. Keep the third grant for the repair.
+(define inspect
+  (network [name port]
+    (schedule:using (job name (data:vector) (data:vector port) "Check the range") name)))
+(define survey (all-goals (inspect "sign" "evidence-sign") (inspect "edge" "evidence-edge")))
+(define accepted survey)
+(define wake-on (wake:exit 1))
+(define matches (feed:matching (data:record :source "implement/edge" :kind "trial" :exit 1)))
+(define correction (job "correct" (data:vector) (data:vector "patch") "Repair the inclusive count"))
+(define on-wake
+  (network [events budget]
+    (define known (and (< 0 (data:get budget :trials-left))
+                       (= false (data:empty? (matches events)))))
+    (define configure (if known schedule:using (network [task label] task)))
+    (strategy:continue (configure correction "apply") (data:vector "refutation"))))

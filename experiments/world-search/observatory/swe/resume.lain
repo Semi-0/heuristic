@@ -1,0 +1,9 @@
+(define swe:room-for-plan?
+  (network [offer packet state] (data:get packet :split)))
+;; One diagnosis is already enough to condition a new plan on its outcome.
+(define swe:trial-brief
+  (network [offer state]
+    (define packet (swe:experiment-brief offer state))
+    (define trials (data:supersets (data:get packet :items) (data:record :kind "trial")))
+    (define timed (data:pick (data:empty? trials) packet (data:put packet :timeline true)))
+    (data:pick (data:get packet :split) (data:put timed :outcomes true) packet)))

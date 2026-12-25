@@ -1,0 +1,71 @@
+// Pass the private HTML export of the competing-decoders fixture.
+const {firefox}=require(process.env.PLAYWRIGHT_PATH||'../../../../lain-editor/node_modules/playwright')
+const assert=require('node:assert/strict')
+const {pathToFileURL}=require('node:url')
+const path=require('node:path')
+const file=process.argv[2]
+const url=pathToFileURL(file).href
+const dir=path.dirname(file)
+
+async function verify(){
+  const browser=await firefox.launch()
+  try{
+    const page=await browser.newPage({viewport:{width:1440,height:900}})
+    const errors=[]
+    page.on('pageerror',err=>errors.push(err.message))
+    page.setDefaultTimeout(5000)
+    await page.goto(url)
+    const events=await page.evaluate(()=>JSON.parse(document.querySelector('#data').textContent)[0].events)
+    const winner=events.find(e=>e.type==='promote')
+    const queued=events.find(e=>e.type==='admit'&&e.held.includes('count'))
+    const evidence=events.find(e=>e.type==='checked'&&e.reused)
+    assert.equal(winner.winner,'table')
+    assert.equal(events.at(-1).type,'accepted')
+    const goto=async e=>page.evaluate(i=>document.querySelector('[data-seq="'+i+'"]').click(),e.seq)
+    for (const e of events) {
+      await goto(e)
+      assert.equal(Number(await page.inputValue('#scrub')),e.seq)
+      assert.equal(await page.locator('.edge.choice.on').count(),e.seq>=winner.seq?1:0)
+      if(e.type==='admit'){
+        const info=await page.innerText('.dispatch-info')
+        for(const id of [...e.admitted,...e.blocked,...e.queued,...e.held]) assert.ok(info.includes(id))
+      }
+    }
+    await page.goto(url+'#event-'+(winner.seq+1))
+    await page.waitForSelector('.contest')
+    assert.equal(await page.locator('.node').count(),9)
+    assert.match(await page.innerText('.contest'),/Verified via Table/)
+    assert.match(await page.innerText('.contest'),/Offset · Superseded/)
+    assert.match(await page.innerText('.code'),/define number/)
+    await page.screenshot({path:path.join(dir,'winner.png')})
+    await page.click('.contest [data-id="table"]')
+    await page.click('[data-tab="inspect"]')
+    assert.match(await page.innerText('.tabbody'),/TTMS support/)
+    await goto(evidence)
+    assert.match(await page.innerText('.warn'),/Reused check from Offset/)
+    await goto(queued)
+    assert.match(await page.innerText('.dispatch-info'),/Replies queued\s+table/)
+    assert.match(await page.innerText('.dispatch-info'),/Awaiting sibling check\s+count/)
+    await page.screenshot({path:path.join(dir,'queued.png')})
+    await goto(events.at(-1))
+    await page.click('[data-view="agents"]')
+    assert.match(await page.innerText('.list'),/Stopped waiting for offset v2/)
+    await page.click('[data-view="graph"]')
+    await page.click('.node[data-id="accepted"]')
+    assert.match(await page.innerText('.tabbody'),/table/)
+    await page.click('[data-tab="source"]')
+    assert.match(await page.innerText('.tabbody'),/team:contest/)
+    assert.match(await page.innerText('.tabbody'),/team:current/)
+    await page.setViewportSize({width:390,height:844})
+    await goto(winner)
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+    await page.screenshot({path:path.join(dir,'mobile.png'),fullPage:true})
+    await page.goto(pathToFileURL(path.join(dir,'watch.html')).href)
+    await page.waitForFunction(n=>Number(document.querySelector('#scrub')?.value)===n,events.length-1)
+    await goto(winner)
+    assert.match(await page.innerText('.contest'),/Verified via Table/)
+    assert.deepEqual(errors,[])
+    console.log('Passed Firefox competition, all', events.length,'positions, desktop, mobile, local feed, evidence and links.')
+  }finally{await browser.close()}
+}
+verify().then(()=>process.exit(0)).catch(err=>{console.error(err);process.exit(1)})

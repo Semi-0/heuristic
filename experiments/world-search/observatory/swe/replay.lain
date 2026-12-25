@@ -1,0 +1,8 @@
+;; One immutable flow per frozen submission. A receipt carries the audited
+;; historical grade. Application failures never enter as negative grades.
+(define passed (= receipt0 true))
+(define audit (agent :archive "receipt" (data:vector :inspect)))
+(define read-grade
+  (inspect-agent audit (data:record :port (cell:reference receipt0)
+                                    :cell (cell:reference passed))))
+(flow:begin (initial-situation (world:current)) read-grade)

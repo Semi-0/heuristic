@@ -1,0 +1,66 @@
+(ns tests.ddb-test
+  (:require [clojure.test :refer [deftest is]]
+            [search.adapter :as search]
+            [search.proof :as proof]
+            [tests.flow-test :refer [evaluate library]]
+            [world.situations :as sit]))
+
+(deftest incremental-enumeration
+  (let [query "(let-cell [x] (domain x (list 1 2)) (require (= x 1)) (solve ddb x))"
+        states (map :machine (take 32 (iterate search/step (search/cursor @library query))))
+        first-answer (first (filter #(seq (:answers %)) states))
+        terminal (last states)]
+    (is (= :running (:status first-answer)))
+    (is (= [[1]] (:answers first-answer)))
+    (is (= :done (:status terminal)))
+    (is (= (:answers first-answer) (get-in terminal [:done :answers])))
+    (is (= 1 (get-in terminal [:done :recoveries])))
+    (is (every? #(not-any? (fn [frame] (or (:parent frame) (:world frame)))
+                            (get-in % [:ready 0 :state :stack])) states))))
+
+(deftest skip-unassigned-suffix
+  (let [q "(let-cell [a b c]
+             (domain a (list 1 2)) (domain b (range 1 5)) (domain c (range 1 5))
+             (require (= a 0)) (solve ddb a b c))"
+        r (search/run (search/question @library q))]
+    (is (= :unsatisfiable (:status r)))
+    (is (= 2 (:tells r) (:recoveries r)))
+    (is (= 4 (:jumps r)))
+    (is (= {{} #{}} (:knowledge r)))))
+
+(deftest proof-library
+  (let [[s child one two choice learned valid invalid jump resolved]
+        (evaluate "(let-cell [a b]
+           (define ok (> a 2))
+           (define root (initial-situation (world:current)))
+           (define x (extend root (tell a 1)))
+           (define y (extend root (tell a 2)))
+           (define z (extend x (tell b 4)))
+           (define one (ddb:explain z (observe z (cell:reference ok))))
+           (define two (ddb:explain y (observe y (cell:reference ok))))
+           (define k (ddb:learn (data:record) one))
+           (define choice (data:record :root-id (situation:root-id root) :source (cell:reference a)
+                           :prefix (data:record) :values (data:vector 1 2) :remaining (data:vector)
+                           :successful? false))
+           (data:vector root z one two choice k (ddb:applicable? k x) (ddb:applicable? k y)
+             (ddb:backjump z one) (ddb:resolve choice (data:vector one two))))")]
+    (is (= (sit/id s) (sit/id jump)))
+    (is (= 2 (count (sit/assignments child))))
+    (is (= 1 (count (:literals one))))
+    (is valid)
+    (is (false? invalid))
+    (is (empty? (:literals resolved)))
+    (is (empty? (:context resolved)))
+    (is (= {(:literals one) #{}} (:entries learned)))
+    (is (= :none (proof/applicable (assoc learned :root-id (random-uuid))
+                                   child (sit/assignments child))))
+    (doseq [[frame failures]
+            [[choice [one]] [choice [one one]] [choice [one two two]]
+             [choice [one (assoc two :kind :success)]]
+             [choice [one (assoc two :root-id (random-uuid))]]
+             [choice [one (assoc-in two [:literals :other] 3)]]
+             [(assoc choice :successful? true) [one two]]
+             [(assoc choice :remaining [2]) [one two]]
+             [(assoc choice :values [1 1]) [one one]]]]
+      (is (thrown? Exception (proof/coverage frame failures))))
+    (is (thrown? Exception (proof/backjump child two)))))

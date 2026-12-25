@@ -1,0 +1,30 @@
+;; The host receives only the declared question, available choices and rejected
+;; values. It cannot provide a successful test or name a continuation.
+(define guide:choose
+  (network [s port predicate question choices]
+    (flow:next s :guide (data:record :port port :predicate predicate
+                                   :question question :choices choices :rejected (data:vector))
+                 :next guide:attempt)))
+
+(define guide:attempt
+  (network [s] (flow:next s :next (recover (then guide:ask guide:check) guide:retry))))
+(define guide:ask
+  (network [s] (flow:await s (data:get (data:get s :guide) :port) flow:id)))
+(define guide:check
+  (network [s] (flow:check s (data:get (data:get s :guide) :predicate))))
+
+;; Only a failed check that actually depends on this tell can remove a choice.
+(define guide:retry
+  (network [s]
+    (define g (data:get s :guide))
+    (define tip (data:get s :situation))
+    (define failure (data:get s :failure))
+    (define proof (ddb:explain tip failure))
+    (define port (data:get g :port))
+    (define reasons (data:get proof :literals))
+    (if (data:has? reasons port)
+      (flow:next s :situation (ddb:backjump tip proof)
+                   :guide (data:put g :rejected
+                            (data:add (data:get g :rejected) (data:get reasons port)))
+                   :next guide:attempt)
+      (flow:fail s failure))))

@@ -1,0 +1,5 @@
+(flow:machine
+  (data:record :reducers (data:concat swe:reducers (data:vector actor:reconsider
+                   schedule:find-rival swe:hold-repair swe:repair-window schedule:alarm swe:assign))
+               :next swe:ready :compare lesson:compare :deliver swe:deliver :known swe:known :judge swe:verdict :contract swe:contract
+               :react swe:react :pair swe:pair :withdraw actor:withdraw-with-alternatives :configure swe:configure))

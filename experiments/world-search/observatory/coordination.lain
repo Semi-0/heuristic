@@ -1,0 +1,110 @@
+;; Agent events are observations. Rules return data, never perform an effect.
+;; A table is a partial map from event name to a transition. A later rule
+;; for the same name replaces the earlier binding.
+(define actor:step (network [effect after]
+  (data:record :effect effect :after after)))
+(define actor:rule (network [name transition]
+  (data:record name transition)))
+(define actor:combine (network [first-rules next-rules]
+  (data:merge first-rules next-rules)))
+(define actor:choose (network [rules name fallback]
+  (data:pick (data:has? rules name) (data:get rules name) fallback)))
+
+;; The selected handler takes one request, a default transition and
+;; the caller's context. A fixed response needs no reducer activation.
+(define actor:keep (network [s] (data:record :done (data:get s :acc))))
+(define actor:handlers
+  (network [rules] (data:distinct (data:add (data:vals rules) actor:keep))))
+(define actor:respond
+  (network [defaults rules fallback]
+    (network [context request]
+      (define kind (data:get request :kind))
+      (define seed (actor:choose defaults kind fallback))
+      (define handler (actor:choose rules kind actor:keep))
+      (query:when (data:has? rules kind) handler context seed request))))
+
+;; Compose independent effects from two already admitted transitions. The
+;; foreground owns the next turn. The other completion supplies evidence,
+;; even if it arrives during a later turn or while the actor is testing.
+(define actor:alongside
+  (network [independent foreground]
+    (network [left right]
+      (define extra (data:get left :effect))
+      (define fits (and (data:includes? independent extra)
+                       (data:includes? foreground (data:get right :effect))))
+      (data:pick fits (data:put right :background extra)
+                      (actor:step :incompatible :request)))))
+(define actor:delivery
+  (network [transition background]
+    (data:pick (data:equal? true background)
+      (data:put transition :after :remember) transition)))
+
+;; Only the first result of the current experiment wakes its parent.
+;; Later observations can still supply evidence for the entire search.
+(define actor:observed (network [event]
+  (data:pick (and (data:equal? (data:get event :mode) "testing")
+                  (data:equal? (data:get event :group) (data:get event :current)))
+    :request :remember)))
+(define actor:repair (network [event]
+  (data:pick (data:equal? (data:get event :mode) "done") :request :remember)))
+(define actor:defaults
+  (data:record "share" (data:record :effect :share :after :request)
+               "done" (data:record :effect :share :after :finish)
+               "split" (data:record :effect :compile :after :wait)
+               "compiled" (data:record :effect :delegate :after :request)
+               "drop" (data:record :effect :withdraw :after :request)
+               "try" (data:record :effect :fork :after :testing)
+               "result" (data:record :effect :feedback :after :request)
+               "invalid" (data:record :effect :feedback :after :request)))
+(define actor:interaction
+  (network [event]
+    (actor:combine actor:defaults
+      (data:record "observed" (actor:step :share (actor:observed event))
+                   "failed" (actor:step :feedback (actor:repair event))))))
+(define actor:on-observation
+  (network [s]
+    (data:record :done (actor:step :share (actor:observed (data:get s :item))))))
+(define actor:on-failure
+  (network [s]
+    (data:record :done (actor:step :feedback (actor:repair (data:get s :item))))))
+(define actor:responses
+  (data:record "observed" actor:on-observation "failed" actor:on-failure))
+
+;; Nodes arrive in declaration order, after all their dependencies. Withdraw
+;; the requested subgoal and only work that can no longer run without it.
+(define actor:remove-dependent
+  (network [s]
+    (define node (data:get s :item))
+    (define removed (data:get s :acc))
+    (define lost (data:select removed (data:get node :sources)))
+    (data:record :done (data:pick (data:empty? lost) removed
+      (data:put removed (data:get node :id) true)))))
+(define actor:closure
+  (network [nodes removed]
+    (data:keys (query:fold actor:remove-dependent :none removed nodes))))
+(define actor:withdraw
+  (network [s]
+    (data:record :done (data:record :roles
+      (actor:closure (data:get s :nodes) (data:record (data:get s :target) true))))))
+
+;; Restrict one transition without changing its effect or wake-up policy.
+;; Re-evaluate the size when the isolated result returns. Other planners may
+;; have allocated capacity while this one was running.
+(define actor:admit
+  (network [transition available depth units]
+    (define fits (and (< 0 depth) (data:equal? false (< available units))))
+    (data:pick fits transition (actor:step :capacity :request))))
+(define actor:bounded
+  (network [rules budget]
+    (define agents (data:get budget :actors))
+    (define depth (data:get budget :depth))
+    (define n (data:get budget :units))
+    (define width (data:get budget :width))
+    (define trials (data:get budget :trials))
+    (define room (data:pick (< trials width) trials width))
+    (define attempt (actor:admit (data:get rules "try") room depth n))
+    (actor:combine rules
+      (data:record
+        "try" (data:pick (< n 2) (actor:step :capacity :request) attempt)
+        "split" (actor:admit (data:get rules "split") agents depth 1)
+        "compiled" (actor:admit (data:get rules "compiled") agents depth n)))))

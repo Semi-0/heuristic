@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data:">
+<title>Lain Observatory</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<aside>
+  <div class="brand"><svg viewBox="0 0 34 36" aria-hidden="true"><path d="M17 5 5 25l24 0L17 5v13L5 25m12-7 12 7" fill="none" stroke="currentColor" stroke-width="1.8"/><g fill="currentColor"><circle cx="17" cy="5" r="4"/><circle cx="5" cy="25" r="4"/><circle cx="29" cy="25" r="4"/><circle cx="17" cy="18" r="3"/></g></svg><strong>Lain</strong><span>Observatory</span></div>
+  <div class="kicker">Workspace</div>
+  <nav aria-label="Views"></nav>
+  <div id="runStats"></div>
+  <div id="observer"></div>
+</aside>
+<main>
+<header>
+  <div id="runHead"></div>
+  <div class="actions"><button id="live" hidden>Follow live</button>
+    <label class="picker"><span id="pickIcon"></span><select id="runs" aria-label="Select run"></select></label>
+    <button id="download" title="Save trace" aria-label="Save trace"></button>
+  </div>
+</header>
+<div id="workspace"></div>
+</main>
+<script type="application/json" id="data">/*RUNS*/</script>
+<script>/*SCRIPT*/</script>
+</body></html>

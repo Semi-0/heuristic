@@ -1,0 +1,75 @@
+;; The four child situations implement competing explanations of size.
+;; Their predictions are computed by running the same three examples.
+(define measure
+  (network [branch]
+    (strategy:fork branch
+      "(define negative (if (< (size 2 3) 0) 1 0))
+       (define wide (if (< 5 (size 2 6)) 1 0))
+       (define singleton (size 3 3))
+       (define readings (data:record \"wide\" wide \"negative\" negative \"singleton\" singleton))")))
+(define omitted (strategy:fork strategy:prior
+  "(define size (network [lo hi] (- hi lo)))
+   (define repair (job \"add\" (data:vector) (data:vector \"patch\") \"Include the last endpoint\"))"))
+(define candidate
+  (network [formula task]
+    (measure (strategy:revise (strategy:revise omitted "size" formula) "repair" task))))
+(define hypotheses (data:vector (measure omitted)
+  (candidate "(network [lo hi] (- lo hi))"
+    "(job \"flip\" (data:vector) (data:vector \"patch\") \"Reverse subtraction and include the endpoint\")")
+  (candidate "(network [lo hi] (+ 1 (- lo hi)))"
+    "(job \"reverse\" (data:vector) (data:vector \"patch\") \"Reverse the sign of the distance\")")
+  (candidate "(network [lo hi] (+ 1 (* 2 (- hi lo))))"
+    "(job \"halve\" (data:vector) (data:vector \"patch\") \"Remove the extra factor of two\")")))
+
+(define offers (data:vector "wide" "negative" "singleton"))
+(define ports (data:record "negative" "evidence-negative" "wide" "evidence-wide" "singleton" "evidence-singleton"))
+(define sources (data:record "negative" "implement/negative" "wide" "implement/wide" "singleton" "implement/singleton"))
+(define readings (data:record "implement/negative" "negative" "implement/wide" "wide" "implement/singleton" "singleton"))
+(define select-input (network [row] (data:get readings (data:get row :source))))
+(define screen (strategy:screen (strategy:expected select-input :exit)))
+(define issue
+  (network [label]
+    (schedule:using (job label (data:vector) (data:vector (data:get ports label))
+      "Distinguish the remaining range implementations") label)))
+(define wake-on (data:vector "trial"))
+(define choose (probe:binary "readings" 0 1 probe:strongest))
+(define initial (choose hypotheses offers))
+(define accepted (issue (data:get initial :selected)))
+(define trial-results (data:get initial :costs))
+
+(define finish
+  (network [result budget]
+    (let-cell [pool ids]
+      (define pool (data:get result :remaining))
+      (define ids (data:get result :basis))
+      (if (or (= false (= (data:count pool) 1)) (= 0 (data:get budget :actors-left))) strategy:yield
+        (let-cell [chosen repair]
+          (define chosen (data:first pool))
+          (define repair (data:get (observe chosen "repair") :value))
+          (data:record :plan repair :wake (data:vector "refutation")
+            :retain chosen :basis (if (= (data:count ids) 1) (data:first ids) ids)))))))
+(define on-wake
+  (network [events budget]
+    (let-cell [rows result pool]
+      (define rows ((feed:matching (data:record :kind "trial" :source (data:get sources (data:get initial :selected)))) events))
+      (define result (screen hypotheses rows))
+      (define pool (data:get result :remaining))
+      (strategy:report
+        (if (or (or (data:empty? rows) (< (data:count pool) 2))
+                (or (= 0 (data:get budget :trials-left)) (< (data:get budget :actors-left) 2)))
+          (finish result budget)
+          (let-cell [decision next]
+            (define decision (choose pool (data:get initial :unused)))
+            (define next (data:get decision :selected))
+            (if (= :none next) strategy:yield
+              (strategy:then
+                (data:record :plan (issue next) :wake wake-on :trials (data:get decision :costs))
+                (network [later room]
+                  (let-cell [source fresh]
+                    (define source (data:get sources next))
+                    (define fresh ((feed:matching (data:record :kind "trial" :source source)) later))
+                    (if (= :none (event:lookup (data:get (data:first rows) :id) later)) strategy:yield
+                      (let-cell [refined]
+                        (define refined (strategy:rescreen screen result fresh))
+                        (strategy:report (finish refined room) refined)))))))))
+        result))))

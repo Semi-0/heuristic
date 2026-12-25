@@ -1,0 +1,10 @@
+;; Give the pair a bounded opportunity to investigate. The guard is independent.
+(define retain-strategy (strategy:fork strategy:root
+  "(define react (wake:on \"finding\")) (define window (network [n] 1500))"))
+(define experiment (strategy:fork retain-strategy
+  "(define triggers (wake:within (window 1) \"slow\" react))"))
+(define wake-on (data:get (world:observe (world-of experiment) "triggers") :value))
+(define slow (job "slow" (data:vector) (data:vector "evidence") "Find a cause"))
+(define dependent (job "dependent" (data:vector "slow") (data:vector "draft") "Draft a correction based on the cause"))
+(define independent (job "independent" (data:vector) (data:vector "guard") "Protect the unaffected case"))
+(define accepted (all-goals (all-goals slow dependent) independent))

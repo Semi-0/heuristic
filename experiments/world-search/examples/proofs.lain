@@ -1,0 +1,17 @@
+(let-cell [a b]
+  (define ok (> a 2))
+  (define root (initial-situation (world:current)))
+  (define x (extend root (tell a 1)))
+  (define y (extend root (tell a 2)))
+  (define z (extend x (tell b 4)))
+  (define one (ddb:explain z (observe z (cell:reference ok))))
+  (define two (ddb:explain y (observe y (cell:reference ok))))
+  (define k (ddb:learn (data:record) one))
+  (define choice
+    (data:record :root-id (situation:root-id root) :source (cell:reference a)
+                 :prefix (data:record) :values (data:vector 1 2)
+                 :remaining (data:vector) :successful? false))
+  (define resolved (ddb:resolve choice (data:vector one two)))
+  (data:vector (ddb:applicable? k x) (ddb:applicable? k y)
+               (data:count (actions (ddb:backjump z one)))
+               (data:empty? (data:get resolved :literals))))

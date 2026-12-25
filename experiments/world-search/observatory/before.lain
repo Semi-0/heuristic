@@ -1,0 +1,7 @@
+;; Return the next stage to the query driver. The caller registers
+;; dispatch as a stage and prepare as a reducer at the same checkpoint.
+(define schedule:before
+  (network [applicable? prepare dispatch]
+    (network [s]
+      (define input (query:when (applicable? (data:get s :board)) prepare :none s s))
+      (flow:next input :next dispatch))))

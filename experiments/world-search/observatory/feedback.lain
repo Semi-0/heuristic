@@ -1,0 +1,52 @@
+;; A view takes an ordered collection of uniquely identified observations
+;; and returns a subsequence or a priority ordering of that collection.
+;; Bodies stay at the effect boundary. Membership never constitutes proof.
+(define feed:all (network [rows] rows))
+(define feed:none (network [rows] (data:vector)))
+(define feed:matching
+  (network [pattern] (network [rows] (data:supersets rows pattern))))
+(define feed:limit
+  (network [n view] (network [rows] (data:take (view rows) n))))
+(define feed:join
+  (network [left right] (data:distinct (data:concat left right))))
+(define feed:combine
+  (network [left right]
+    (network [rows] (feed:join (left rows) (right rows)))))
+(define feed:latest
+  (network [kind n] (feed:limit n (feed:matching (data:record :kind kind)))))
+
+;; Pipeline order matters. Stable ties keep the priority established by
+;; the upstream view. Grouping retains the first occurrence of each key.
+(define feed:then
+  (network [first-view next-view]
+    (network [rows] (next-view (first-view rows)))))
+(define feed:highest
+  (network [field]
+    (network [rows]
+      (define weights (data:zipmap rows (data:column rows field)))
+      (data:reverse (data:sort-by (data:reverse rows) weights)))))
+(define feed:one-per
+  (network [field]
+    (network [rows]
+      (define keys (data:distinct (data:column rows field)))
+      (data:values (data:index (data:reverse rows) field) keys))))
+
+;; Lift a briefing into a reducer. Its closure captures the rule only.
+;; Observations and current limits arrive with each invocation.
+(define feed:attach
+  (network [brief]
+    (network [s]
+      (define offer (data:get s :item))
+      (define packet (brief offer (data:get s :context)))
+      (data:record :done (data:add (data:get s :acc) (data:put offer :briefing packet))))))
+
+;; Attach a view only to admitted requests. No evidence is consumed by a
+;; deferral, and concurrent recipients can see the same observation.
+(define feed:prepare
+  (network [offers facts briefing selected]
+    (if (data:empty? offers) selected
+      (let-cell []
+        (define offer (data:first offers))
+        (define packet (briefing offer facts))
+        (feed:prepare (data:rest offers) facts briefing
+          (data:add selected (data:put offer :briefing packet)))))))

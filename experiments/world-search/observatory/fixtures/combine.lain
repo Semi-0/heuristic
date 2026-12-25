@@ -1,0 +1,61 @@
+;; Offer independent edits from the same seed. A replacement combines
+;; their ideas and can run as soon as either narrow edit is refuted.
+(define patch-job
+  (network [name port brief]
+    (schedule:using (job name (data:vector) (data:vector port) brief) name)))
+(define parallel true)
+(define wait-for-peer false)
+(define endpoint-job (patch-job "endpoint" "draft" "Include the last element"))
+(define order-job (patch-job "order" "patch" "Reverse the subtraction"))
+(define accepted (if parallel (all-goals endpoint-job order-job) endpoint-job))
+(define wake-on (data:vector "refutation"))
+(define rules
+  (if (data:empty? (actions strategy:prior))
+    (strategy:fork strategy:prior
+      "(define previous :none) (define eligible-edit (network [option] true))")
+    strategy:prior))
+(define exclusions
+  (data:index
+    (data:vector
+      (data:record :actor "solver/endpoint" :rule
+        "(strategy:except previous (data:record :goal :length :edit :endpoint))")
+      (data:record :actor "solver/order" :rule
+        "(strategy:except previous (data:record :goal :length :edit :order))")) :actor))
+(define update-rule
+  (network [current signal budget]
+    (let-cell [item]
+      (define item (data:get exclusions (data:get signal :source)))
+      (if (= item :none) :none
+        (strategy:wrap current "eligible-edit" "previous" (data:get item :rule))))))
+(define failures
+  (feed:then (feed:matching (data:record :kind "refutation")) (feed:one-per :source)))
+(define after-failure
+  (network [current which next]
+    (strategy:learn-each current (feed:then failures which) update-rule
+      (network [updated selected budget]
+        (if (or (= 0 (data:get budget :actors-left)) (= 0 (data:get budget :trials-left)))
+          strategy:yield (next updated))))))
+(define try-combination
+  (network [updated]
+    (if (strategy:measure updated "(eligible-edit (data:record :goal :length :edit :both))")
+      (strategy:continue (patch-job "combine" "patch" "Use inclusive distance") wake-on)
+      strategy:yield)))
+(define try-order
+  (network [updated]
+    (strategy:then (strategy:continue order-job wake-on)
+      (after-failure updated (feed:matching (data:record :source "solver/order")) try-combination))))
+(define after-group
+  (network [updated selected budget]
+    (if (or (= 0 (data:get budget :actors-left)) (= 0 (data:get budget :trials-left)))
+      strategy:yield
+      (if (or (= wait-for-peer false) (< 1 (data:count selected)))
+        (try-combination updated)
+        (let-cell [peer]
+          (define peer (if (= "solver/order" (data:get (data:first selected) :source))
+                         "endpoint" "order"))
+          (strategy:await (data:vector peer) wake-on
+            (after-failure updated feed:all try-combination)))))))
+(define on-wake
+  (if parallel
+    (strategy:learn-each rules failures update-rule after-group)
+    (after-failure rules (feed:matching (data:record :source "solver/endpoint")) try-order)))

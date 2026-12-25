@@ -1,0 +1,10 @@
+(let-cell [x]
+  (define accepted (= x 7))
+  (define write (network [s] (flow:apply s (tell x 7))))
+  (define check (network [s] (flow:check s (cell:reference accepted))))
+  (define root (initial-situation (world:current)))
+  (define start (flow:begin root (then write check)))
+  (define partial (flow:step start))
+  (define done (flow:iterate partial))
+  (data:vector (data:get partial :steps) (data:get done :status)
+               (data:get (data:first (data:get done :answers)) :value)))

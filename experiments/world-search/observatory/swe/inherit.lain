@@ -1,0 +1,10 @@
+(define swe:can-inherit?
+  (network [board]
+    (define unavailable (or (data:empty? (data:get board :alternatives))
+                            (data:empty? (data:get board :requirements))))
+    (define parents (data:supersets (data:get board :offers)
+                      (data:record :kind "continue" :subject "")))
+    (data:pick unavailable false
+      (and (data:has? board :inbox) (< 0 (data:count parents))))))
+(define swe:inherit-child (schedule:prepare
+  (schedule:inherit-results schedule:unchanged (feed:matching (data:record :kind "trial")))))

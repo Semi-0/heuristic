@@ -1,0 +1,83 @@
+;; Infer a policy from two independent diagnostics. The observations
+;; choose between a granted edit, another author and a fresh briefing.
+(define examine
+  (network [name port]
+    (schedule:using (job name (data:vector) (data:vector port) "Measure the interval") name)))
+(define accepted (all-goals (examine "offset" "evidence-offset") (examine "direction" "evidence-order")))
+(define wake-on (data:vector "trial"))
+(define solo (= 1 (data:get strategy:observations :agents)))
+(define first-source (if solo "solver/offset" "implement/offset"))
+(define second-source (if solo "solver/direction" "implement/direction"))
+(define probes (data:record first-source "offset" second-source "direction"))
+(define outcomes (feed:then (feed:matching (data:record :kind "trial"))
+  (feed:combine (feed:matching (data:record :source first-source))
+                (feed:matching (data:record :source second-source)))))
+(define port-of (network [row] (data:get probes (data:get row :source))))
+(define screen (strategy:screen (strategy:expected port-of :exit)))
+
+;; The same singleton result fits more than one implementation.
+(define omitted (strategy:fork strategy:prior
+  "(define offset 0)
+   (define direction 1)
+   (define repair (schedule:using
+     (job \"adjust\" (data:vector) (data:vector \"patch\") \"Include the last endpoint\") \"add\"))"))
+(define reversed (strategy:revise
+  (strategy:revise omitted "direction" "0")
+  "repair" "(job \"rethink\" (data:vector) (data:vector \"patch\") \"Reverse subtraction and include the endpoint\")"))
+(define included (strategy:revise
+  (strategy:revise reversed "offset" "1")
+  "repair" "(job \"swap\" (data:vector) (data:vector \"patch\") \"Reverse subtraction and preserve inclusion\")"))
+(define alternatives (data:vector omitted reversed included))
+
+(define proceed
+  (network [policy budget]
+    (let-cell [task authorized room]
+      (define task (data:get (observe policy "repair") :value))
+      (define authorized (if (= (data:get task :tool) :none)
+        (< 1 (data:get budget :agents)) (< 0 (data:get budget :trials-left))))
+      (define room (< 0 (data:get budget :actors-left)))
+      (if (and authorized room)
+        (let-cell [source failed undo]
+          (define source (if solo "solver/adjust" (data:get
+            (data:record "adjust" "implement/adjust" "rethink" "implement/rethink" "swap" "implement/swap")
+            (data:get task :id))))
+          (define failed (feed:matching (data:record :kind "refutation" :source source)))
+          (define undo (network [current signal resources]
+            (strategy:revise current "repair" ":none")))
+          (strategy:then (strategy:continue task (data:vector "refutation"))
+            (strategy:learn policy failed undo)))
+        strategy:yield))))
+
+(define select-result
+  (network [result budget]
+    (let-cell [pool ids]
+      (define pool (data:get result :remaining))
+      (define ids (data:get result :basis))
+      (strategy:report
+        (if (or (= false (= (data:count pool) 1)) (data:empty? ids))
+          strategy:yield
+          (let-cell [policy answer]
+            (define policy (data:first pool))
+            (define answer (proceed policy budget))
+            (data:put (data:put answer :retain policy) :basis
+              (if (= 1 (data:count ids)) (data:first ids) ids))))
+        result))))
+
+(define on-wake
+  (network [events budget]
+    (let-cell [rows result pool]
+      (define rows (outcomes events))
+      (define result (screen alternatives rows))
+      (define pool (data:get result :remaining))
+      (if (and (< 1 (data:count pool)) (= 1 (data:count rows)))
+        (strategy:report
+          (strategy:carry (data:vector (if (= "offset" (port-of (data:first rows))) "direction" "offset"))
+            (strategy:then (strategy:continue (data:vector) wake-on)
+              (network [next resources]
+                (let-cell [fresh earlier]
+                  (define fresh (outcomes (event:after (data:get resources :observed-through) next)))
+                  (define earlier (data:get (data:first rows) :id))
+                  (if (= :none (event:lookup earlier next)) strategy:yield
+                    (select-result (strategy:rescreen screen result fresh) resources))))))
+          result)
+        (select-result result budget)))))

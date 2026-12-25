@@ -1,0 +1,62 @@
+(define domain (network [ref xs] (data:record :cell ref :values xs)))
+
+;; The default order follows the independent domain declarations. Output order
+;; is chosen separately at the call site.
+(define order-choices (network [choices] choices))
+(define enter
+  (network [s]
+    (define stack (data:get s :stack))
+    (define choice (data:get (data:get s :choices) (data:count stack)))
+    (define frame
+      (data:record :source (data:get choice :cell) :remaining (data:get choice :values)
+                   :parent (data:get s :world) :prefix (data:get s :assignment)
+                   :failed-all true :reasons (data:record) :conditions (data:set (data:vector))))
+    (flow:next s :stack (data:add stack frame) :next generate-alternatives)))
+
+(define generate-alternatives
+  (network [s]
+    (define top (data:peek (data:get s :stack)))
+    (flow:next s :next
+      (data:pick (data:empty? (data:get top :remaining))
+        (data:pick (data:get top :failed-all) resolve-conflicts ascend)
+        propose))))
+
+(define propose
+  (network [s]
+    (define stack (data:get s :stack))
+    (define frame (data:peek stack))
+    (define xs (data:get frame :remaining))
+    (define source (data:get frame :source))
+    (define assignment (data:put (data:get frame :prefix) source (data:first xs)))
+    (define rest-frame (data:put frame :remaining (data:rest xs)))
+    (define known (data:get s :knowledge))
+    (define matches (data:submaps (data:keys known) assignment))
+    (flow:next s :stack (data:add (data:pop stack) rest-frame)
+      :assignment assignment :matches matches
+      :next (data:pick (data:empty? matches) publish reuse-nogood))))
+
+(define publish
+  (network [s]
+    (define stack (data:get s :stack))
+    (define frame (data:peek stack))
+    (define source (data:get frame :source))
+    (define a (world:tell source (data:get (data:get s :assignment) source)))
+    (define child (world:extend (data:get frame :parent) a))
+    (flow:next s :world child :tells (data:inc (data:get s :tells))
+      :next (data:pick (data:equal? (data:count stack) (data:count (data:get s :choices)))
+              classify enter))))
+
+;; Success only closes this enumeration branch. It cannot certify a nogood.
+(define answer
+  (network [s]
+    (define tuple (data:values (data:get s :assignment) (data:get s :outputs)))
+    (flow:next s :answers (data:add (data:get s :answers) tuple) :next succeeded)))
+(define succeeded
+  (network [s]
+    (define stack (data:get s :stack))
+    (define top (data:put (data:peek stack) :failed-all false))
+    (flow:next s :stack (data:add (data:pop stack) top) :next generate-alternatives)))
+(define ascend
+  (network [s]
+    (define stack (data:pop (data:get s :stack)))
+    (flow:next s :stack stack :next (data:pick (data:empty? stack) finish succeeded))))

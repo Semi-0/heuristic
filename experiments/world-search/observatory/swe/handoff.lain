@@ -1,0 +1,7 @@
+;; The ordinary board stays useful to a lone solver. Only a team needs
+;; the additional instructions for publishing while continuing work.
+(define swe:team-brief
+  (network [offer state]
+    (define packet (swe:brief offer state))
+    (data:pick (data:equal? "solver" (data:get offer :role))
+      packet (data:put packet :handoff true))))

@@ -1,0 +1,36 @@
+;; Project only the choices that occur in the child's checked TTMS proof.
+(define explain
+  (network [evidence assignment]
+    (define by-source (data:index evidence :source))
+    (data:record
+      :literals (data:select assignment (data:keys by-source))
+      :context (data:set (data:vals (data:without by-source (data:keys assignment)))))))
+
+;; Each solve owns its knowledge and one fixed root. An entry maps a partial
+;; assignment to the exact external versions on which that proof depends.
+(define minimize-nogoods
+  (network [known literals context]
+    (define rows (data:keys known))
+    (data:pick (data:empty? (data:submaps rows literals))
+      (data:put (data:without known (data:supersets rows literals)) literals context)
+      known)))
+
+(define learn-nogood
+  (network [s]
+    (define literals (data:get s :literals))
+    (define context (data:get s :context))
+    (define valid (world:valid? (data:get s :root) context))
+    (define known (minimize-nogoods (data:get s :knowledge) literals context))
+    (flow:next s :knowledge known :next
+      (data:pick valid (data:pick (data:empty? literals) finish select-repair) search:error))))
+
+(define applicable?
+  (network [root context] (world:valid? root context)))
+(define reuse-nogood
+  (network [s]
+    (define literals (data:first (data:get s :matches)))
+    (define context (data:get (data:get s :knowledge) literals))
+    (define valid (applicable? (data:get s :root) context))
+    (flow:next s :literals literals :context context
+      :pruned (data:pick valid (data:inc (data:get s :pruned)) (data:get s :pruned))
+      :next (data:pick valid select-repair publish))))

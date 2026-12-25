@@ -1,0 +1,4 @@
+;; Child situations retain prediction networks. Only the selected jobs run.
+(define swe:compare
+  (guide:section "compare" (data:record :experiments true :continuation :offer)
+    "For child situations predicting exits in named bindings, (probe:next pool labels) picks :selected or :none by worst-case elimination. Keep :unused for later. In on-wake use ((strategy:screen (strategy:expected port :exit)) pool rows) on selected trials. port maps a row to its binding name. Use :remaining, strategy:rescreen on fresh rows and (strategy:report reply result) to trace. For live predicates use strategy:predict with strategy:instrument. Always verify."))

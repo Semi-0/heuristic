@@ -1,0 +1,29 @@
+;; Demand true with exactly the support of the required Boolean. Plain true
+;; would have a different TTMS justification and could be dominated.
+(define require
+  (network [goal]
+    (let-cell [agreement]
+      (-> goal agreement)
+      (-> (= goal goal) agreement)
+      (data:record :goal (cell:reference goal)
+                   :event (cell:reference (on-contradiction agreement))))))
+
+(define classify
+  (network [s]
+    (define w (data:get s :world))
+    (define test (data:get s :test))
+    (define goal (world:observe w (data:get test :goal)))
+    (define event (world:observe w (data:get test :event)))
+    (define status (data:get goal :status))
+
+    (define proof (data:get event :evidence))
+    (define failed
+      (data:pick (data:equal? proof (data:get goal :evidence))
+        (data:pick (data:equal? (data:get event :status) :ready)
+          (data:get s :policy) search:error) search:error))
+    (define ready
+      (data:pick (data:matches? (data:record :value true) goal) answer
+        (data:pick (data:matches? (data:record :value false) goal) failed search:error)))
+    (flow:next s :evidence proof
+      :next (data:pick (data:equal? status :ready) ready
+              (data:pick (data:equal? status :pending) search:pending search:error)))))

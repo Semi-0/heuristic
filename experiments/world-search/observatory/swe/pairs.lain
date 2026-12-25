@@ -1,0 +1,9 @@
+;; A finding can accompany independent work. Yielding also emits a
+;; finding, but consumes the sender's continuation and cannot be paired.
+(define swe:share-alongside
+  (actor:alongside (data:vector :share) (data:vector :edit :adopt :fork :base)))
+(define swe:partners
+  (actor:combine
+    (data:record "probe" swe:check-alongside "guard" swe:check-alongside)
+    (actor:rule "share" swe:share-alongside)))
+(define swe:pair (actor:pair-by swe:respond swe:partners swe:alongside))

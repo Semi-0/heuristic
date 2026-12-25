@@ -1,0 +1,30 @@
+;; Demand true with exactly the support of the required Boolean.
+(define require
+  (network [goal]
+    (let-cell [agreement]
+      (-> goal agreement)
+      (-> (= goal goal) agreement)
+      (data:record :goal (cell:reference goal)
+                   :event (cell:reference (on-contradiction agreement))))))
+
+;; Classify every settled prefix. Only the required goal, with a matching
+;; contradiction marker, can fail into the enclosing recovery handler.
+(define classify
+  (network [s]
+    (define situation (data:get s :situation))
+    (define test (data:get s :test))
+    (define o (observe situation (data:get test :goal)))
+    (define marker (observe situation (data:get test :event)))
+    (define remaining (- (data:count (data:get s :choices)) (data:count (data:get s :stack))))
+    (define complete (data:equal? remaining 0))
+    (define conflict
+      (and (data:matches? (data:record :status :ready :value false) o)
+           (data:matches? (data:record :status :ready :value :conflict
+                                      :evidence (data:get o :evidence)) marker)))
+    (define next-step
+      (data:pick (data:matches? (data:record :status :ready :value true) o)
+        (data:pick complete answer enter)
+        (data:pick (data:equal? (data:get o :status) :pending)
+          (data:pick complete search:pending enter) search:error)))
+    (flow:next s :signal (data:pick conflict :failed :ok) :failure o :value next-step
+      :jumps (data:pick conflict (+ (data:get s :jumps) remaining) (data:get s :jumps)))))

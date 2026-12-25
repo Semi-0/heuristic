@@ -1,0 +1,16 @@
+;; Describe all three edits once. The last job may never need to run.
+(define edit
+  (network [name port brief]
+    (schedule:using (job name (data:vector) (data:vector port) brief) name)))
+(define endpoint-job (edit "endpoint" "draft" "Include the last element"))
+(define order-job (edit "order" "patch" "Reverse the subtraction"))
+(define both (edit "combine" "evidence" "Use inclusive distance"))
+(define delay-cap 10000)
+(define enough (< delay-cap (data:get strategy:observations :remaining-ms)))
+(define on-failure (wake:events (data:vector "refutation")))
+(define fallback
+  (schedule:hedge both (data:vector "endpoint" "order") on-failure
+    (if enough delay-cap 0)))
+(define accepted
+  (all-goals (all-goals endpoint-job order-job) (schedule:pace fallback "trial")))
+(define wake-on (data:vector))

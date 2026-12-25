@@ -1,0 +1,12 @@
+;; The last declared helper is most useful before we have a clean witness.
+;; Once a check starts, favor an independent explanation. Raise the editor's
+;; priority on recovery. The outer rule overrides the inner one on overlap.
+(define mapper (job "mapper" (data:vector) (data:vector "evidence") "Check an independent cause"))
+(define editor (job "editor" (data:vector) (data:vector "patch") "Propose a minimal edit"))
+(define probe (job "probe" (data:vector) (data:vector "probe") "Check the symptom"))
+(define evidence-rank (schedule:during :verify 0 (schedule:fixed 3)))
+(define edit-rank (schedule:during :repair 0 (schedule:fixed 1)))
+(define test-rank (schedule:during :open 0 (schedule:during :open 2 (schedule:fixed 3))))
+(define accepted
+  (all-goals (schedule:by mapper evidence-rank)
+    (all-goals (schedule:by editor edit-rank) (schedule:by probe test-rank))))

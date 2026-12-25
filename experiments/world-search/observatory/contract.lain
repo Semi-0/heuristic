@@ -1,0 +1,47 @@
+;; Local acceptance is a positive source version. Equal implementations
+;; receive the same number even if two different authors propose them.
+(define joint:job
+  (network [role needs input]
+    (define valid (> input 0))
+    (define port (cell:reference input))
+    (define target (data:record :id role :port port :cell (cell:reference valid)))
+    (define author (agent :flash role (data:vector :implement :repair)))
+    (define work (recover (implement author target) agent:retry))
+    (define fix (recover (repair author target) agent:retry))
+    (struct :valid valid
+            :work (data:vector
+                    (data:record :kind :recheck :role role :needs needs
+                      :cell port :port port :test (cell:reference valid)
+                      :agent work :repair fix)))))
+
+(define joint:contest
+  (network [job roles]
+    (define row (data:first (team:work job)))
+    (define work (flow:fold race (team:authors (data:get row :agent) roles)))
+    (define fix (flow:fold race (team:authors (data:get row :repair) roles)))
+    (struct :valid (team:valid job)
+            :work (data:vector (data:merge row (data:record :agent work :repair fix))))))
+
+;; This conjunction binds the verifier's receipt to exactly the selected
+;; sources. The other jobs cannot contribute to this rejection's support.
+(define joint:check
+  (network [role subset]
+    (let-cell [input]
+      (define valid (and (team:valid subset) input))
+      (struct :valid valid
+              :work (data:vector
+                      (data:record :kind :joint :role role
+                        :needs (data:column (team:work subset) :role)
+                        :port (cell:reference input) :test (cell:reference valid)))))))
+
+(define joint:solve
+  (network [jobs checks objective]
+    (define local (cell:reference (team:valid jobs)))
+    (define subjects (team:work jobs))
+    (search:connect (flow:machine
+      (data:record :value (goal local subjects) :local local :objective objective
+        :subjects subjects :obligations (team:work checks)
+        :situation (initial-situation (world:current))
+        :next (with-tracer (trace:continuations "run")
+          (with-budget (data:record :steps 400 :calls 24 :ms 600000)
+            (certify (solve-with (goal:arrange both)) certify:rotate))))))))

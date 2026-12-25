@@ -1,0 +1,19 @@
+;; Keep the original one-author opening and reservation policy. Allocate
+;; the remaining graph nodes to isolated tool jobs on demand.
+(define swe:configure-jobs
+  (network [s]
+    (let-cell [team limits expanded]
+      (define team (data:get (swe:configure s) :done))
+      (define limits (data:get team :limits))
+      (define expanded (data:put limits :actors (data:get swe:limits :actors)))
+      (data:record :done (data:pick (data:equal? 1 (data:get limits :agents))
+        (data:put team :limits (data:put expanded :authors 1)) team)))))
+
+(flow:machine
+  (data:record :reducers (data:concat swe:reducers (data:vector actor:reconsider
+                   schedule:inherit swe:inherit-child
+                   schedule:find-rival swe:hold-repair swe:repair-window schedule:alarm
+                   swe:assign swe:compete))
+               :next swe:ready :normal swe:normal :crowded swe:crowded :metered swe:metered
+               :compare lesson:compare :deliver swe:deliver :known swe:known :judge swe:verdict :contract swe:contract
+               :react swe:react :pair swe:pair :withdraw actor:withdraw-with-alternatives :configure swe:configure-jobs))

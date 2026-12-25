@@ -1,0 +1,9 @@
+;; Provisional checks need a candidate. With no candidates, use the
+;; ordinary scheduling path. All active prerequisites still count toward
+;; capacity and constrain the verdict. The next query sees the full board.
+(define swe:available
+  (network [s]
+    (define board (data:get s :board))
+    (define empty (data:empty? (data:get board :alternatives)))
+    (define ordinary (data:without board (data:vector :active-tests)))
+    (swe:dispatch (data:pick empty (flow:next s :board ordinary) s))))

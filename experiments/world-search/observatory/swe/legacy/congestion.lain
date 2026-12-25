@@ -1,0 +1,15 @@
+;; Choose a dispatch stage at the existing preparation checkpoint. An
+;; ordinary dispatch need not install the more costly metering network.
+(define actor:when-crowded
+  (network [normal crowded]
+    (network [board]
+      (define offers (data:get board :offers))
+      (define full (< (data:get board :agents) (data:count offers)))
+      (define saved (data:where-in offers (data:vector :continuation)
+                      (data:column offers :continuation)))
+      (data:pick (or (data:equal? false full) (data:empty? saved)) normal crowded))))
+(define schedule:before-by
+  (network [applicable? prepare select]
+    (network [s]
+      (define input (query:when (applicable? (data:get s :board)) prepare :none s s))
+      (flow:next input :next (select (data:get input :board))))))

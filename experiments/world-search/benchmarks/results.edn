@@ -1,0 +1,26 @@
+[
+ {:case :pythagorean :arm :stock :times-ms [3331.479592 3234.276767 3223.262897]
+  :medians {:ms 3234.276767 :allocated-bytes 5662214144 :activations 59641 :base-nodes 494 :peak-nodes 722 :retained-nodes 494 :withdrawals 129 :answers 2 :nogoods 12}}
+ {:case :pythagorean :arm :lain :times-ms [7877.782408 7899.18597 7791.002739]
+  :medians {:ms 7877.782408 :allocated-bytes 15155197760 :activations 163862 :base-nodes 2135 :peak-nodes 2663 :retained-nodes 2139 :withdrawals 0 :answers 2 :ddb-calls 123 :conflicts 123 :nogoods 19 :tells 155 :jumps 0 :multi-repairs 22 :pruned 0 :resolutions 26}}
+ {:case :irrelevant :arm :stock :times-ms [358.858775 355.86999 354.8324]
+  :medians {:ms 355.86999 :allocated-bytes 618926880 :activations 6829 :base-nodes 486 :peak-nodes 629 :retained-nodes 486 :withdrawals 28 :answers 9 :nogoods 2}}
+ {:case :irrelevant :arm :lain :times-ms [1003.741165 991.079156 999.225332]
+  :medians {:ms 999.225332 :allocated-bytes 1908311472 :activations 18743 :base-nodes 2062 :peak-nodes 2590 :retained-nodes 2066 :withdrawals 0 :answers 9 :ddb-calls 2 :conflicts 2 :nogoods 2 :tells 19 :jumps 2 :multi-repairs 1 :pruned 4 :resolutions 0}}
+ {:case :unsatisfiable :arm :stock :times-ms [579.840429 568.946702 570.926409]
+  :medians {:ms 570.926409 :allocated-bytes 1002507648 :activations 11266 :base-nodes 486 :peak-nodes 650 :retained-nodes 486 :withdrawals 26 :answers 0 :nogoods 1}}
+ {:case :unsatisfiable :arm :lain :times-ms [900.344869 889.641879 895.367977]
+  :medians {:ms 895.367977 :allocated-bytes 1728082192 :activations 17190 :base-nodes 2081 :peak-nodes 2609 :retained-nodes 2085 :withdrawals 0 :answers 0 :ddb-calls 9 :conflicts 9 :nogoods 1 :tells 13 :jumps 0 :multi-repairs 2 :pruned 0 :resolutions 4}}
+ {:case :disjunction :arm :stock :times-ms [749.288135 741.322745 741.809868]
+  :medians {:ms 741.809868 :allocated-bytes 1319593616 :activations 13723 :base-nodes 486 :peak-nodes 671 :retained-nodes 486 :withdrawals 29 :answers 15 :nogoods 12}}
+ {:case :disjunction :arm :lain :times-ms [1816.297687 1791.174022 1808.96571]
+  :medians {:ms 1808.96571 :allocated-bytes 3453978536 :activations 35578 :base-nodes 2098 :peak-nodes 2626 :retained-nodes 2102 :withdrawals 0 :answers 15 :ddb-calls 12 :conflicts 12 :nogoods 12 :tells 39 :jumps 0 :multi-repairs 4 :pruned 0 :resolutions 0}}
+ {:case :multiple :arm :stock :times-ms [216.089066 208.484829 208.785184]
+  :medians {:ms 208.785184 :allocated-bytes 362949664 :activations 4125 :base-nodes 482 :peak-nodes 712 :retained-nodes 482 :withdrawals 7 :answers 1 :nogoods 3}}
+ {:case :multiple :arm :lain :times-ms [1030.619438 1007.267142 1003.18659]
+  :medians {:ms 1007.267142 :allocated-bytes 1939575120 :activations 18498 :base-nodes 2137 :peak-nodes 2665 :retained-nodes 2141 :withdrawals 0 :answers 1 :ddb-calls 7 :conflicts 11 :nogoods 3 :tells 14 :jumps 0 :multi-repairs 3 :pruned 0 :resolutions 4}}
+ {:case :consistent :arm :stock :times-ms [132.029408 134.818513 138.194004]
+  :medians {:ms 134.818513 :allocated-bytes 225448736 :activations 2499 :base-nodes 482 :peak-nodes 647 :retained-nodes 482 :withdrawals 7 :answers 8 :nogoods 0}}
+ {:case :consistent :arm :lain :times-ms [632.54389 617.452026 618.294671]
+  :medians {:ms 618.294671 :allocated-bytes 1199075776 :activations 11546 :base-nodes 2082 :peak-nodes 2610 :retained-nodes 2086 :withdrawals 0 :answers 8 :ddb-calls 0 :conflicts 0 :nogoods 0 :tells 14 :jumps 0 :multi-repairs 0 :pruned 0 :resolutions 0}}
+]

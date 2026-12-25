@@ -1,0 +1,32 @@
+;; Rerun can compile the saved files in a different order. Name the
+;; dependencies before wiring any ports that need their definitions.
+(load-lain "propagators/compiler_2/runtime/lain/combinator.lain")
+(load-lain "world/world.lain")
+(load-lain "world/situation.lain")
+(load-lain "search/continuations.lain")
+
+;; A running search is a bundle of live ports. Each use owns its own
+;; checkpoint, including when two searches share one compiler session.
+(define search:connect
+  (network [initial]
+    (let-cell [state receipt]
+      (session:initialize state (data:record :version 0 :machine (flow:iterate initial)))
+      (define version (data:get state :version))
+      (define current (data:get state :machine))
+      (define expected (data:get receipt :expected))
+      (define ready (switch receipt (= expected version)))
+      (define next (flow:drain (flow:resume current (data:get ready :receipt))))
+      (session:feedback (cell:reference state) expected
+        (data:record :version (data:inc expected) :machine next))
+      (struct :state (cell:reference state) :ingress (cell:reference receipt)
+              :status (data:get current :status)
+              :waiting (data:count (flow:requests current))
+              :steps (data:get current :steps)))))
+
+;; Publish only scalar observations. Consumers need no authority to resume.
+(define search:observe
+  (network [name run]
+    (session:export :status name :observation (cell:reference ((slot :status) run)))
+    (session:export :waiting name :observation (cell:reference ((slot :waiting) run)))
+    (session:export :steps name :observation (cell:reference ((slot :steps) run)))
+    run))

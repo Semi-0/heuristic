@@ -1,0 +1,7 @@
+;; Load in a separate trusted conversation session. Its response compiler
+;; has no reference to the search owner, verifier or publication port.
+(define worker:request (let-cell [input] input))
+(define worker:process
+  (session:open (empty-env) (session:packet worker:request) (model)))
+(-> ((slot :environment) worker:process) execution-environment)
+(define worker:result ((slot :compilation) worker:process))

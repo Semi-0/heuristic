@@ -1,0 +1,8 @@
+(define swe:chain
+  (guide:section "follow-up" (data:record :continuation :offer)
+    "To react again without another request, return (strategy:then reply (network [events budget] next-reply)). Each wake uses the preceding jobs, fresh evidence and unspent tools. Check the evidence even on settlement."))
+(define swe:instructions
+  (guide:reader (guide:join (guide:join swe:basics swe:teams)
+    (guide:join (guide:join swe:strategies swe:chain) swe:learning))))
+(define swe:attach
+  (feed:attach (guide:with (actor:resume-with swe:trial-brief swe:room-for-plan?) swe:instructions)))

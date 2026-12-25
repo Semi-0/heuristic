@@ -1,0 +1,12 @@
+;; Expand the graph for tool jobs without creating author capacity.
+;; Apply this before any rule that asks whether the team can plan.
+(define schedule:room-for-tools
+  (network [ceiling]
+    (network [team]
+      (let-cell [limits actors authors expanded]
+        (define limits (data:get team :limits))
+        (define actors (data:get limits :actors))
+        (define authors (data:pick (data:has? limits :authors)
+                          (data:get limits :authors) actors))
+        (define expanded (data:put (data:put limits :actors ceiling) :authors authors))
+        (data:pick (< actors ceiling) (data:put team :limits expanded) team)))))

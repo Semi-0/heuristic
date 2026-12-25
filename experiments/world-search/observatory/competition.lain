@@ -1,0 +1,16 @@
+;; A shared goal has a single receipt port. Every attempt runs in its own
+;; situation, including any DDB recovery inside the attempt. Only the first
+;; verified continuation may return to the enclosing group.
+(define team:authors
+  (network [work roles]
+    (if (data:empty? roles) (data:vector)
+      (let-cell []
+        (define author (agent :flash (data:first roles) (data:vector :implement :repair)))
+        (data:concat (data:vector (with-agent author work))
+                     (team:authors work (data:rest roles)))))))
+(define team:contest
+  (network [job roles]
+    (define request (data:first (team:work job)))
+    (define attempts (team:authors (data:get request :agent) roles))
+    (struct :valid (team:valid job)
+            :work (data:vector (producer (data:get request :cell) (flow:fold race attempts))))))

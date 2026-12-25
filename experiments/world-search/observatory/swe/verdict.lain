@@ -1,0 +1,9 @@
+
+;; The probe must already hold, and this result must be for the open patch
+;; port. A late guard, even one waiting for capacity, keeps the trial open.
+(define swe:can-finish?
+  (network [s]
+    (define ports (data:get s :branches))
+    (and (data:equal? "verify" (data:get (data:get s :event) :kind))
+      (and (data:has? ports swe:solution) (data:equal? false (data:has? ports swe:reproduction))))))
+(define swe:verdict (conclude:when swe:judge swe:can-finish?))

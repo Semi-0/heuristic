@@ -1,0 +1,12 @@
+;; Intersect the live event stream with the caller's pattern before
+;; resolving the latest eligible source. An empty pattern matches all.
+(define schedule:notice
+  (network [watch facts fallback]
+    (define relevant (data:where-in facts (data:vector :kind) (data:get watch :on)))
+    (define related (data:where-in relevant (data:vector :source :parent) (data:get watch :roles)))
+    (define pattern (data:pick (data:has? watch :match) (data:get watch :match) (data:record)))
+    (define matching-facts (data:supersets related pattern))
+    (define last-match (data:peek (data:pick (data:empty? matching-facts)
+      (data:vector (data:record :id 0)) matching-facts)))
+    (data:pick (< (data:get watch :since) (data:get last-match :id))
+      (data:record :state :evidence :facts (data:vector last-match)) fallback)))

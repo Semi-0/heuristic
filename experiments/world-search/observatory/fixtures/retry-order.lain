@@ -1,0 +1,7 @@
+;; The last failing obligation starts first. On a new problem use reverse
+;; registration order. Each revision lives in a separate situation.
+(define reverse-policy (strategy:fork strategy:root
+  "(define rank (network [slot] (- 13 slot)))
+   (define rank-after (order:lift rank))"))
+(define challenger (strategy:revise reverse-policy "rank-after"
+  "(order:retry (order:lift rank))"))

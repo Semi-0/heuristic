@@ -1,0 +1,239 @@
+;; A rule consumes one observation. Compose rules with wake:both and
+;; wake:either. A trial can cite only the identity of a recorded event.
+(define event:from (network [role] (network [row] (= role (data:get row :source)))))
+(define event:kind (network [kind] (network [row] (= kind (data:get row :kind)))))
+(define event:find
+  (network [rule events]
+    (if (data:empty? events) :none
+      (if (rule (data:first events)) (data:first events)
+        (event:find rule (data:rest events))))))
+(define event:first
+  (network [rule events] (data:get (event:find rule events) :id)))
+(define event:lookup
+  (network [id events]
+    (event:find (network [row] (= id (data:get row :id))) events)))
+
+;; The same ordered view can drive a briefing and an experiment. A view
+;; may rank the rows, so take the head only after applying the whole view.
+(define event:via
+  (network [view events]
+    (define rows (view events))
+    (if (data:empty? rows) :none (data:get (data:first rows) :id))))
+
+;; A scorer selects an observation for each situation. Keep the scorer
+;; and situations live until the actual observations are available.
+(define event:race-by
+  (network [events]
+    (define by-id (data:index events :id))
+    (network [incumbent challenger score margin]
+      (define a (score incumbent events))
+      (define b (score challenger events))
+      (define before (data:get (data:get by-id a) :ms))
+      (define after (data:get (data:get by-id b) :ms))
+      (if (or (= before :none) (= after :none))
+        (data:record :winner incumbent :inputs (data:vector))
+        (data:record :winner
+          (if (and (< after before) (< (+ after margin) before)) challenger incumbent)
+          :inputs (data:vector a b))))))
+
+(define event:race
+  (network [events]
+    (define compare (event:race-by events))
+    (network [incumbent challenger expression margin]
+      (compare incumbent challenger
+        (network [branch rows] (strategy:measure branch expression)) margin))))
+
+;; Apply the same observation to both situations. The two references
+;; identify one common input. A missing measurement makes no decision.
+(define event:compare
+  (network [view field compare]
+    (network [incumbent challenger events]
+      (let-cell [rows]
+        (define rows (view events))
+        (if (data:empty? rows) :none
+          (let-cell [row id sample]
+            (define row (data:first rows))
+            (define id (data:get row :id))
+            (define sample (data:get row field))
+            (if (= sample :none) :none
+              (let-cell [decision]
+                (define decision (compare incumbent challenger sample))
+                (if (= decision :none) :none
+                  (data:put decision :inputs (data:vector id id)))))))))))
+
+;; Only the selected plan and bounded, portable lineage leave this world.
+(define strategy:continue
+  (network [jobs wake] (data:record :plan jobs :wake wake)))
+;; End this chain without assigning a job or installing another watch.
+(define strategy:yield (data:record :plan (data:vector)))
+;; Revise the current policy on a selected observation. A continuation
+;; may use the revised policy now or return it for a later author turn.
+(define strategy:learn-with
+  (network [branch view refine proceed]
+    (network [events budget]
+      (let-cell [rows]
+        (define rows (view events))
+        (if (data:empty? rows) strategy:yield
+          (let-cell [row updated]
+            (define row (data:first rows))
+            (define updated (refine branch row budget))
+            (if (= updated :none) strategy:yield
+              (data:put (data:put (proceed updated row budget) :retain updated)
+                        :basis (data:get row :id)))))))))
+(define strategy:learn
+  (network [branch view refine]
+    (strategy:learn-with branch view refine
+      (network [updated row budget] strategy:yield))))
+
+;; Feed each selected observation to the previous revision in view order.
+;; A skipped row has no effect on the policy or its evidence. Publish just
+;; one reply, even when several independent observations were ready.
+(define strategy:fold-evidence
+  (network [current rows refine budget selected]
+    (if (data:empty? rows) (data:record :policy current :selected selected)
+      (let-cell [row updated]
+        (define row (data:first rows))
+        (define updated (refine current row budget))
+        (if (= updated :none)
+          (strategy:fold-evidence current (data:rest rows) refine budget selected)
+          (strategy:fold-evidence updated (data:rest rows) refine budget (data:add selected row)))))))
+(define strategy:learn-each
+  (network [branch view refine proceed]
+    (network [events budget]
+      (let-cell [rows result selected]
+        (define rows ((feed:one-per :id) (view events)))
+        (define result (strategy:fold-evidence branch rows refine budget (data:vector)))
+        (define selected (data:get result :selected))
+        (if (data:empty? selected) strategy:yield
+          (let-cell [updated ids reply]
+            (define updated (data:get result :policy))
+            (define ids (data:column selected :id))
+            (define reply (proceed updated selected budget))
+            (data:put (data:put reply :retain updated) :basis
+              (if (= 1 (data:count ids)) (data:first ids) ids))))))))
+
+;; The next stage can close over this invocation's observations, choices
+;; and child situations. It is called only on a fresh, admitted wake.
+(define strategy:then
+  (network [reply handler] (data:put reply :then handler)))
+;; Keep a subscription to selected jobs from the immediately preceding
+;; watch. Event IDs increase in the briefing. Earlier rows stay available
+;; to the caller of strategy:carry, but strategy:await passes only new rows.
+(define strategy:carry
+  (network [roles reply] (data:put reply :carry roles)))
+(define event:after
+  (network [through rows]
+    (if (data:empty? rows) rows
+      (if (< through (data:get (data:first rows) :id)) rows
+        (event:after through (data:rest rows))))))
+(define strategy:await
+  (network [roles wake handler]
+    (strategy:carry roles
+      (strategy:then (strategy:continue (data:vector) wake)
+        (network [events budget]
+          (handler (event:after (data:get budget :observed-through) events) budget))))))
+;; Only a scalar margin crosses the boundary. The decision uses the time
+;; of this callback, which is not yet known when this network runs.
+(define strategy:then-if-faster
+  (network [reply handler margin-ms]
+    (data:put (strategy:then reply handler) :margin-ms margin-ms)))
+(define strategy:adopt
+  (network [reply decision]
+    (data:put (data:put reply :retain (data:get decision :winner))
+              :inputs (data:get decision :inputs))))
+
+;; A route chooses jobs from new observations and the remaining resources.
+;; Both branches have that signature, so either can contain another test.
+(define route:fixed (network [jobs] (network [events budget] jobs)))
+(define route:when
+  (network [view found missing]
+    (network [events budget]
+      (define choose (if (data:empty? (view events)) missing found))
+      (choose events budget))))
+(define route:using
+  (network [view task label]
+    (define ordinary (route:fixed task))
+    (define available
+      (network [events budget]
+        (if (< 0 (data:get budget :trials-left)) (schedule:using task label) task)))
+    (route:when view available ordinary)))
+(define route:resume
+  (network [choose wake]
+    (network [events budget]
+      (strategy:continue (choose events budget) wake))))
+
+;; Use an existing prediction when a situation can compute it before
+;; the reading. No tell is needed. A missing measurement is inconclusive.
+(define strategy:expected
+  (network [port field]
+    (network [branch row]
+      (let-cell [label sample]
+        (define label (port row))
+        (define sample (data:get row field))
+        (if (or (= label :none) (= sample :none)) :none
+          (let-cell [expected]
+            (define expected (probe:forecast branch label))
+            (if (= expected :none) :none (= sample expected))))))))
+
+;; Apply the same observation to every live hypothesis. Only an explicit
+;; false rules one out. An unresolved prediction must not break a tie.
+(define strategy:predict
+  (network [port field]
+    (network [branch row]
+      (let-cell [label sample]
+        (define label (port row))
+        (define sample (data:get row field))
+        (if (or (= label :none) (= sample :none)) :none
+          (let-cell [result]
+            (define result (strategy:trial branch label sample))
+            (if (= :ready (data:get result :status)) (data:get result :value) :none)))))))
+
+(define strategy:survivors
+  (network [test remaining row kept results]
+    (if (data:empty? remaining) (data:record :remaining kept :results results)
+      (let-cell [candidate observed code]
+        (define candidate (data:first remaining))
+        (define observed (test candidate row))
+        (define code (if (= observed false) -1 (if (= observed true) 1 0)))
+        (strategy:survivors test (data:rest remaining) row
+          (if (= code -1) kept (data:add kept candidate)) (data:add results code))))))
+
+;; Keep the first distinguishing observations in view order. The caller
+;; decides when to act, wait for a peer or return to an author. Check the
+;; entire current batch even if only one candidate is still consistent.
+(define strategy:screen
+  (network [test]
+    (let-cell [scan]
+      (define scan
+        (network [pool rows ids trace]
+          (if (or (data:empty? pool) (data:empty? rows))
+            (data:record :remaining pool :basis ids :screen trace)
+            (let-cell [row result kept sample]
+              (define row (data:first rows))
+              (define result (strategy:survivors test pool row (data:vector) (data:vector)))
+              (define kept (data:get result :remaining))
+              (define sample (data:record :id (data:get row :id) :results (data:get result :results)))
+              (scan kept (data:rest rows)
+                (if (< (data:count kept) (data:count pool))
+                  (data:add ids (data:get row :id)) ids)
+                (data:add trace sample))))))
+      (network [pool events]
+        (scan pool ((feed:one-per :id) events) (data:vector) (data:vector))))))
+
+;; Join an observation-only trace to a reply. The situations and their
+;; prediction networks stay in the child. No result can certify a goal.
+(define strategy:report
+  (network [reply result]
+    (let-cell [trace]
+      (define trace (data:get result :screen))
+      (if (data:empty? trace) reply (data:put reply :screen trace)))))
+
+;; Feed only new rows on the next wake. No rejected situation is sampled
+;; again. The combined trace can be published while its inputs are in view.
+(define strategy:rescreen
+  (network [screen prior fresh]
+    (let-cell [result]
+      (define result (screen (data:get prior :remaining) fresh))
+      (data:record :remaining (data:get result :remaining)
+        :basis (data:concat (data:get prior :basis) (data:get result :basis))
+        :screen (data:concat (data:get prior :screen) (data:get result :screen))))))

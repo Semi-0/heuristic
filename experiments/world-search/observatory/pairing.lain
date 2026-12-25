@@ -1,0 +1,10 @@
+;; A pairing rule is a network from two admitted transitions to one.
+;; Select a rule by the original action name. Two actions can produce
+;; the same effect but have different continuation rights.
+(define actor:pair-by
+  (network [respond rules fallback]
+    (network [s]
+      (define request (data:get (data:get s :event) :alongside))
+      (define combine (actor:choose rules (data:get request :kind) fallback))
+      (define left (respond s request))
+      (data:record :done (combine left (data:get s :transition))))))

@@ -1,0 +1,28 @@
+;; Keep both situations in the child world. No report exists yet.
+(define retain-strategy
+  (strategy:fork strategy:root "(define automatic (network [x] false))"))
+(define candidate (strategy:revise retain-strategy "automatic" "(network [x] true)"))
+(define automatic? (network [branch] (strategy:measure branch "(automatic 0)")))
+(define inspect (network [name port]
+  (job name (data:vector) (data:vector port) "Report the endpoint convention")))
+(define accepted
+  (all-goals (schedule:using (inspect "sample" "evidence-tool") "read")
+             (inspect "analyst" "evidence-model")))
+(define wake-on (data:vector))
+(define score
+  (network [branch rows]
+    (event:via (feed:matching
+      (if (automatic? branch)
+        (data:record :kind "trial" :source "implement/sample")
+        (data:record :kind "finding" :source "implement/analyst"))) rows)))
+(define correct (job "correct" (data:vector) (data:vector "patch") "Fix the inclusive count"))
+(define on-wake
+  (network [events budget]
+    (define compare (event:race-by events))
+    (define choice (compare retain-strategy candidate score 0))
+    (define configure
+      (if (automatic? (data:get choice :winner))
+        schedule:using (network [task label] task)))
+    (strategy:adopt
+      (strategy:continue (configure correct "apply") (data:vector "refutation"))
+      choice)))

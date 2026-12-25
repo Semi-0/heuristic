@@ -1,0 +1,36 @@
+(load-lain "search/session.lain")
+(load-lain "observatory/api.lain")
+
+;; Each branch exposes an independent request and a live verdict.
+(define team:job
+  (network [role input]
+    (define valid (= input true))
+    (define port (cell:reference input))
+    (define target (data:record :id role :port port :cell (cell:reference valid)))
+    (define author (agent :flash role (data:vector :implement :repair)))
+    (struct :valid valid
+            :work (data:vector (producer port (recover (implement author target) agent:retry))))))
+
+(define team:valid (slot :valid))
+(define team:work (slot :work))
+
+;; Groups have the same slots as jobs. A pending verdict cannot prevent
+;; a sibling or a parent from discovering the work it can already start.
+(define team:combine
+  (network [left right]
+    (struct :valid (and (team:valid left) (team:valid right))
+            :work (data:concat (team:work left) (team:work right)))))
+(define team:collect
+  (network [acc remaining]
+    (if (empty-list? remaining) acc
+      (team:collect (team:combine acc (car remaining)) (cdr remaining)))))
+(define team:group
+  (network [first-job & others] (team:collect first-job others)))
+
+(define team:solve
+  (network [target producers]
+    (search:connect (flow:machine
+      (data:record :value (goal target producers) :situation (initial-situation (world:current))
+        :next (with-tracer (trace:continuations "run")
+          (with-budget (data:record :steps 200 :calls 24 :ms 600000)
+            (solve-with (goal:arrange both)))))))))

@@ -1,0 +1,33 @@
+;; Jump past every choice absent from the explanation. The deepest remaining
+;; participant supplies the nearest checkpoint at which to try another value.
+(define select-repair
+  (network [s]
+    (define stack (data:get s :stack))
+    (define frame (data:peek stack))
+    (define source (data:get frame :source))
+    (define involved (data:has? (data:get s :literals) source))
+    (flow:next s
+      :stack (data:pick involved stack (data:pop stack))
+      :jumps (data:pick involved (data:get s :jumps) (data:inc (data:get s :jumps)))
+      :next (data:pick involved accumulate-reason select-repair))))
+
+(define accumulate-reason
+  (network [s]
+    (define stack (data:get s :stack))
+    (define top (data:peek stack))
+    (define rest (data:without (data:get s :literals) (data:vector (data:get top :source))))
+    (define repaired
+      (data:put top
+        :reasons (data:merge (data:get top :reasons) rest)
+        :conditions (data:union (data:get top :conditions) (data:get s :context))))
+    (flow:next s :stack (data:add (data:pop stack) repaired) :next generate-alternatives)))
+
+;; All values of this pivot have failed under one prefix. The union of the
+;; residual reasons proves failure without the pivot. No answer blockers enter.
+(define resolve-conflicts
+  (network [s]
+    (define stack (data:get s :stack))
+    (define frame (data:peek stack))
+    (flow:next s :stack (data:pop stack)
+      :literals (data:get frame :reasons) :context (data:get frame :conditions)
+      :resolutions (data:inc (data:get s :resolutions)) :next learn-nogood)))

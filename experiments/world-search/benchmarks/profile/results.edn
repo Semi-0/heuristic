@@ -1,0 +1,97 @@
+{:phases [
+ {:case :pythagorean :median-costs {
+  :total {:calls 1 :ms 7897.074277 :bytes 15184261120 :activations 163986}
+  :templates {:calls 14 :ms 458.267421 :bytes 860379288 :activations 4665}
+  :world {:calls 155 :ms 1829.717808 :bytes 3214901472 :activations 21133}
+  :steps {:calls 1262 :ms 5551.966313 :bytes 11040390472 :activations 138151}
+  :outside {:calls 1 :ms 58.459749 :bytes 68086736 :activations 38}
+  publish {:calls 155 :ms 572.283548 :bytes 1118688984 :activations 19220}
+  succeeded {:calls 6 :ms 13.621136 :bytes 28131064 :activations 294}
+  classify {:calls 125 :ms 732.26575 :bytes 1458635472 :activations 20125}
+  accumulate-reason {:calls 149 :ms 590.707571 :bytes 1184200896 :activations 15943}
+  resolve-conflicts {:calls 26 :ms 56.601 :bytes 116626632 :activations 1586}
+  learn-nogood {:calls 149 :ms 1269.986378 :bytes 2513056040 :activations 20711}
+  ddb {:calls 123 :ms 307.188051 :bytes 610102472 :activations 13653}
+  propose {:calls 155 :ms 955.484709 :bytes 1919536560 :activations 19065}
+  generate-alternatives {:calls 186 :ms 434.04935 :bytes 880833464 :activations 10044}
+  ascend {:calls 5 :ms 8.057118 :bytes 16495056 :activations 220}
+  select-repair {:calls 149 :ms 498.731254 :bytes 1003387664 :activations 14453}
+  enter {:calls 31 :ms 91.022575 :bytes 175314232 :activations 2542}
+  finish {:calls 1 :ms 2.434494 :bytes 4684656 :activations 70}
+  answer {:calls 2 :ms 2.645455 :bytes 5376040 :activations 100}
+  reuse-nogood {:calls 0 :ms 0.0 :bytes 0 :activations 0}}}
+ {:case :irrelevant :median-costs {
+  :total {:calls 1 :ms 976.910966 :bytes 1905716040 :activations 18743}
+  :templates {:calls 14 :ms 449.917518 :bytes 891083184 :activations 4866}
+  :world {:calls 19 :ms 40.263625 :bytes 67572800 :activations 589}
+  :steps {:calls 146 :ms 466.769455 :bytes 934135096 :activations 13250}
+  :outside {:calls 1 :ms 8.540112 :bytes 12850760 :activations 38}}}
+ {:case :unsatisfiable :median-costs {
+  :total {:calls 1 :ms 898.810722 :bytes 1726089072 :activations 17181}
+  :templates {:calls 11 :ms 387.03277 :bytes 749696416 :activations 4029}
+  :world {:calls 13 :ms 118.160652 :bytes 205722096 :activations 1553}
+  :steps {:calls 108 :ms 386.396343 :bytes 759885976 :activations 11560}
+  :outside {:calls 1 :ms 7.207284 :bytes 10825280 :activations 38}}}
+ {:case :disjunction :median-costs {
+  :total {:calls 1 :ms 1811.47261 :bytes 3454817536 :activations 35591}
+  :templates {:calls 13 :ms 420.098383 :bytes 814711816 :activations 4421}
+  :world {:calls 39 :ms 374.118307 :bytes 659751704 :activations 5091}
+  :steps {:calls 274 :ms 1005.562614 :bytes 1961769024 :activations 26042}
+  :outside {:calls 1 :ms 13.379744 :bytes 19168904 :activations 38}}}
+ {:case :multiple :median-costs {
+  :total {:calls 1 :ms 1008.614635 :bytes 1935676976 :activations 18507}
+  :templates {:calls 14 :ms 430.446328 :bytes 860023032 :activations 4664}
+  :world {:calls 14 :ms 164.256791 :bytes 286907816 :activations 2149}
+  :steps {:calls 116 :ms 405.630325 :bytes 777898984 :activations 11655}
+  :outside {:calls 1 :ms 7.99251 :bytes 11357624 :activations 38}}}
+ {:case :consistent :median-costs {
+  :total {:calls 1 :ms 628.862965 :bytes 1200034640 :activations 11546}
+  :templates {:calls 9 :ms 271.117011 :bytes 530926264 :activations 2864}
+  :world {:calls 14 :ms 46.092347 :bytes 78063608 :activations 726}
+  :steps {:calls 94 :ms 299.65322 :bytes 580475544 :activations 7919}
+  :outside {:calls 1 :ms 7.298808 :bytes 10244056 :activations 38}}}]
+ :controls [
+ {:case :pythagorean :arm :stock :times-ms [3312.49457 3281.535979 3329.579917] :medians {:ms 3312.49457 :bytes 5818804216}}
+ {:case :pythagorean :arm :lain :times-ms [7752.688575 7835.146511 7885.793186] :medians {:ms 7835.146511 :bytes 15131828496}}
+ {:case :pythagorean :arm :packets :times-ms [4436.680622 4550.873927 4507.227098] :medians {:ms 4507.227098 :bytes 8570322864}}
+ {:case :pythagorean :arm :stock-metered :times-ms [3125.710319 3150.176094 3127.57702] :medians {:ms 3127.57702 :bytes 5603769712 :activations 59641 :withdrawals 129}}
+ {:case :pythagorean :arm :lain-metered :times-ms [7798.385059 7803.874286 7823.143049] :medians {:ms 7803.874286 :bytes 15168345896 :activations 163988 :withdrawals 0}}
+ {:case :pythagorean :arm :packets-metered :times-ms [4499.868416 4441.412668 4501.66568] :medians {:ms 4499.868416 :bytes 8586374464 :activations 164141 :withdrawals 0}}
+ {:case :irrelevant :arm :stock :times-ms [370.568392 367.73292 364.848311] :medians {:ms 367.73292 :bytes 637397872}}
+ {:case :irrelevant :arm :lain :times-ms [989.640122 971.195183 972.346453] :medians {:ms 972.346453 :bytes 1892855752}}
+ {:case :irrelevant :arm :packets :times-ms [726.097498 717.386104 724.318303] :medians {:ms 724.318303 :bytes 1396414728}}
+ {:case :irrelevant :arm :stock-metered :times-ms [357.350924 354.302842 351.189417] :medians {:ms 354.302842 :bytes 614931328 :activations 6829 :withdrawals 28}}
+ {:case :irrelevant :arm :lain-metered :times-ms [997.179045 991.278226 990.128235] :medians {:ms 991.278226 :bytes 1896316696 :activations 18742 :withdrawals 0}}
+ {:case :irrelevant :arm :packets-metered :times-ms [732.570495 739.846026 712.76742] :medians {:ms 732.570495 :bytes 1397238752 :activations 18772 :withdrawals 0}}
+ {:case :unsatisfiable :arm :stock :times-ms [598.679661 576.829486 583.898232] :medians {:ms 583.898232 :bytes 1040139624}}
+ {:case :unsatisfiable :arm :lain :times-ms [881.584174 877.161811 877.486196] :medians {:ms 877.486196 :bytes 1712034752}}
+ {:case :unsatisfiable :arm :packets :times-ms [682.037102 688.119793 686.574551] :medians {:ms 686.574551 :bytes 1323613176}}
+ {:case :unsatisfiable :arm :stock-metered :times-ms [551.266108 551.833983 553.085829] :medians {:ms 551.833983 :bytes 997926368 :activations 11266 :withdrawals 26}}
+ {:case :unsatisfiable :arm :lain-metered :times-ms [899.081938 882.222209 901.925233] :medians {:ms 899.081938 :bytes 1715119744 :activations 17189 :withdrawals 0}}
+ {:case :unsatisfiable :arm :packets-metered :times-ms [683.234693 689.22988 692.299864] :medians {:ms 689.22988 :bytes 1325183512 :activations 17176 :withdrawals 0}}
+ {:case :disjunction :arm :stock :times-ms [777.203031 779.403874 780.769818] :medians {:ms 779.403874 :bytes 1363511832}}
+ {:case :disjunction :arm :lain :times-ms [1818.704452 1847.533558 1844.767013] :medians {:ms 1844.767013 :bytes 3437956064}}
+ {:case :disjunction :arm :packets :times-ms [1253.556757 1284.928584 1272.408446] :medians {:ms 1272.408446 :bytes 2369594184}}
+ {:case :disjunction :arm :stock-metered :times-ms [734.4808 740.832004 744.568072] :medians {:ms 740.832004 :bytes 1314844624 :activations 13723 :withdrawals 29}}
+ {:case :disjunction :arm :lain-metered :times-ms [1870.402653 1856.654859 1831.571223] :medians {:ms 1856.654859 :bytes 3440909672 :activations 35568 :withdrawals 0}}
+ {:case :disjunction :arm :packets-metered :times-ms [1284.701543 1269.505167 1256.078206] :medians {:ms 1269.505167 :bytes 2377336712 :activations 35605 :withdrawals 0}}
+ {:case :multiple :arm :stock :times-ms [235.690257 216.253505 215.089274] :medians {:ms 216.253505 :bytes 375173216}}
+ {:case :multiple :arm :lain :times-ms [1038.884321 1023.656728 1014.559811] :medians {:ms 1023.656728 :bytes 1925772072}}
+ {:case :multiple :arm :packets :times-ms [819.580959 796.308583 802.003864] :medians {:ms 802.003864 :bytes 1516919904}}
+ {:case :multiple :arm :stock-metered :times-ms [216.041776 225.901209 209.653258] :medians {:ms 216.041776 :bytes 362829624 :activations 4125 :withdrawals 7}}
+ {:case :multiple :arm :lain-metered :times-ms [1040.102711 1042.694102 1019.21419] :medians {:ms 1040.102711 :bytes 1929872616 :activations 18508 :withdrawals 0}}
+ {:case :multiple :arm :packets-metered :times-ms [823.88759 826.341397 799.948187] :medians {:ms 823.88759 :bytes 1519096632 :activations 18509 :withdrawals 0}}
+ {:case :consistent :arm :stock :times-ms [164.602791 144.977589 145.285336] :medians {:ms 145.285336 :bytes 233214768}}
+ {:case :consistent :arm :lain :times-ms [676.700614 630.588795 633.158826] :medians {:ms 633.158826 :bytes 1191417752}}
+ {:case :consistent :arm :packets :times-ms [495.850817 481.694735 472.342729] :medians {:ms 481.694735 :bytes 887922968}}
+ {:case :consistent :arm :stock-metered :times-ms [148.803884 139.137044 140.931822] :medians {:ms 140.931822 :bytes 225100096 :activations 2499 :withdrawals 7}}
+ {:case :consistent :arm :lain-metered :times-ms [652.590875 638.346505 648.888293] :medians {:ms 648.888293 :bytes 1193475792 :activations 11556 :withdrawals 0}}
+ {:case :consistent :arm :packets-metered :times-ms [484.032892 482.399219 480.39028] :medians {:ms 482.399219 :bytes 888807720 :activations 11567 :withdrawals 0}}]
+ :jfr-execution [
+ {:arm :stock, :trial 0, :samples {:other-merge 50, :protocol-map 89, :evidence 101, :protocol-vector 8, :other 70, :native-policy 21, :enqueue 5}}
+ {:arm :lain, :trial 0, :samples {:other 110, :evidence 141, :protocol-map 656, :other-merge 71, :protocol-vector 127, :enqueue 14}}
+ {:arm :packets, :trial 0, :samples {:other 81, :protocol-map 232, :evidence 144, :other-merge 58, :protocol-vector 1, :enqueue 5}}
+ {:arm :packets, :trial 1, :samples {:other 73, :other-merge 37, :protocol-map 232, :protocol-vector 3, :compound-other 2, :evidence 142, :enqueue 6}}
+ {:arm :lain, :trial 1, :samples {:other 81, :enqueue 7, :protocol-vector 122, :protocol-map 636, :evidence 132, :other-merge 58}}
+ {:arm :stock, :trial 1, :samples {:other 69, :evidence 140, :protocol-map 103, :enqueue 6, :other-merge 62, :protocol-vector 9, :native-policy 13}}
+]}

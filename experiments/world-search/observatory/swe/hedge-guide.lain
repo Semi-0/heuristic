@@ -1,0 +1,9 @@
+(define swe:plan-book
+  (guide:join (guide:join swe:check-plan swe:follow-up)
+    (guide:join
+      (guide:section "yield" (data:record :continuation :offer)
+        "Return strategy:yield for fresh instructions. As on-wake use (strategy:learn situation view refine) to retain a revision. It calls (refine situation first-match budget) for a revised situation or :none. The next split inherits it as strategy:prior. Use (strategy:learn-each situation view refine proceed) to fold all current matches, skipping :none. It calls (proceed revised selected-rows budget) once for a reply. Filter by job source. Use unspent grants only. On evidence, (strategy:await (data:vector \"peer\") wake handler) keeps listening to named jobs from this watch. It starts no job. The handler gets newer rows and budget. On settlement or expiry without a match, yield or act with an unused grant.")
+      (guide:join
+      (guide:section "hedge" (data:record :experiments true)
+        "For a known fallback use (schedule:hedge tool-job (data:vector \"a\" \"b\") (wake:events (data:vector \"refutation\")) 500). Include all three jobs in accepted. Wait with (define wake-on (data:vector)). The tool starts on both failures, 500 ms after the first or on settlement. Wrap it in (schedule:pace task \"trial\") to cap that wait by the first trial-to-failure interval.")
+      swe:compare))))

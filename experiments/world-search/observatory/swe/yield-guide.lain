@@ -1,0 +1,4 @@
+(define swe:plan-book
+  (guide:join (guide:join swe:check-plan swe:follow-up)
+    (guide:section "yield" (data:record :continuation :offer)
+      "If the evidence is missing or no granted job fits, return strategy:yield from the handler. This gives the next turn back to you with the new observations and starts no jobs.")))

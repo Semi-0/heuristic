@@ -1,0 +1,278 @@
+;; Available only inside the isolated planner. An experiment is a situation.
+;; Sibling revisions see an identical parent. The incumbent wins ties.
+(define strategy:root (initial-situation (world:current)))
+(define strategy:fork (network [parent-state source]
+  (extend parent-state (load-action source))))
+(define strategy:revise (network [parent-state label expression]
+  (extend parent-state (rewrite-action label expression))))
+(define strategy:measure (network [s metric]
+  (world:evaluate (world-of s) metric)))
+
+;; Keep a live policy in its source situation. Tell only a disposable
+;; descendant. A compound result can itself include instrumented policies.
+(define strategy:instrument
+  (network [policy]
+    (let-cell [input output]
+      (define output (policy input))
+      (data:record :input (cell:reference input) :output (cell:reference output)))))
+
+;; Keep ports with the situation that owns their cells. Subsequent
+;; inputs to a nested policy can fork from that exact measurement.
+(define strategy:feed
+  (network [branch ports sample]
+    (let-cell [exposed]
+      (define exposed (extend branch (world:tell (data:get ports :input) sample)))
+      (data:put (observe exposed (data:get ports :output)) :situation exposed))))
+(define strategy:trial
+  (network [branch label sample]
+    (let-cell [entry]
+      (define entry (observe branch label))
+      (if (= :ready (data:get entry :status))
+        (strategy:feed branch (data:get entry :value) sample) entry))))
+(define strategy:advance
+  (network [result field sample]
+    (strategy:feed (data:get result :situation)
+      (data:get (data:get result :value) field) sample)))
+
+;; A comparison retains the source branch, never the temporary tell.
+;; better? receives challenger and incumbent values, in that order.
+(define strategy:compare
+  (network [label better?]
+    (network [incumbent challenger sample]
+      (let-cell [a b ready-a ready-b proposal]
+        (define a (strategy:trial incumbent label sample))
+        (define b (strategy:trial challenger label sample))
+        (define ready-a (= :ready (data:get a :status)))
+        (define ready-b (= :ready (data:get b :status)))
+        (define proposal (network [branch result] (data:put result :winner branch)))
+        (if ready-a
+          (if ready-b
+            (let-cell [left right]
+              (define left (proposal incumbent a))
+              (define right (proposal challenger b))
+              (if (better? (data:get b :value) (data:get a :value))
+                (data:put right :other left) (data:put left :other right)))
+            (proposal incumbent a))
+          (if ready-b (proposal challenger b) :none))))))
+
+;; Revise a network in terms of its previous definition. The source
+;; situation must declare both names. The snapshot keeps its old scope.
+(define strategy:wrap
+  (network [branch label snapshot expression]
+    (strategy:revise (strategy:revise branch snapshot label) label expression)))
+
+;; A learned restriction applies only to candidates containing its whole
+;; pattern. It affects proposals, never the trusted verifier or its proofs.
+(define strategy:except
+  (network [allow pattern]
+    (network [candidate]
+      (if (data:matches? pattern candidate) false (allow candidate)))))
+(define strategy:select
+  (network [allow options]
+    (if (data:empty? options) :none
+      (if (allow (data:first options)) (data:first options)
+        (strategy:select allow (data:rest options))))))
+
+(define strategy:prefer (network [incumbent challenger cost]
+  (if (< (strategy:measure challenger cost) (strategy:measure incumbent cost))
+    challenger incumbent)))
+(define strategy:prefer-by (network [incumbent challenger cost observations]
+  (if (< (cost challenger observations) (cost incumbent observations))
+    challenger incumbent)))
+(define job (network [id deps owns brief]
+  (data:record :id id :needs deps :owns owns :brief brief)))
+(define all-goals (network [a b] (data:vector a b)))
+
+;; Only a reference crosses the planner boundary. The caller supplies
+;; the actual operations separately and can withhold any of them.
+(define schedule:using
+  (network [task label] (data:put task :tool label)))
+
+;; The enclosing goal owns the contract. Leaves name independent authors.
+;; Flatten nested choices left to right, preserving the ranking of each leaf.
+(define compete:append
+  (network [out xs]
+    (if (data:empty? xs) out
+      (compete:append (data:add out (data:first xs)) (data:rest xs)))))
+(define compete:leaves
+  (network [j]
+    (define branches (data:get j :alternatives))
+    (if (= branches :none) (data:vector j) branches)))
+(define compete
+  (network [id a b]
+    (data:add (job id (data:get a :needs) (data:get a :owns)
+                   "Accept the first implementation that passes the contract.")
+      (data:vector :alternatives (compete:append (compete:leaves a) (compete:leaves b))))))
+
+;; A ranking is a phase -> integer network. Compose in this isolated world.
+;; Bound the exported representation to one number per supported phase.
+(define schedule:fixed
+  (network [n] (network [phase] n)))
+(define schedule:during
+  (network [target value ranking]
+    (network [phase] (if (= target phase) value (ranking phase)))))
+(define schedule:by
+  (network [task ranking]
+    (data:add task (data:vector :priority
+      (data:record :open (ranking :open) :verify (ranking :verify)
+                   :repair (ranking :repair))))))
+
+;; A check policy maps (slot, previous failed slot) to an integer rank.
+;; Zero in the second input means no earlier refutation. Only the finite
+;; projection of this network may cross from a planner to the scheduler.
+(define order:lift
+  (network [ranker] (network [slot previous] (ranker slot))))
+(define order:promote
+  (network [matches priority fallback]
+    (network [slot previous]
+      (if (matches slot previous) priority (fallback slot previous)))))
+(define order:retry
+  (network [fallback]
+    (order:promote (network [slot previous] (= slot previous)) 0 fallback)))
+
+;; Wake rules run only in the authoring world. Compile a predicate over a
+;; finite vocabulary to data, so no child closures enter the live cursor.
+(define wake:on (network [kind] (network [event] (= kind event))))
+(define wake:either
+  (network [a b] (network [event] (or (a event) (b event)))))
+(define wake:both
+  (network [a b] (network [event] (and (a event) (b event)))))
+(define wake:select
+  (network [rule events out]
+    (if (data:empty? events) out
+      (let-cell []
+        (define event (data:first events))
+        (wake:select rule (data:rest events)
+          (if (rule event) (data:add out event) out))))))
+(define wake:project
+  (network [rule]
+    ;; Wire each input once. Keep the vocabulary in declaration order
+    ;; while the individual predicates can settle in any order.
+    (define test-kind (network [name] (data:record :name name :keep (if (rule name) true false))))
+    (define rows (data:vector
+      (test-kind "finding") (test-kind "proposal") (test-kind "trial") (test-kind "accepted")
+      (test-kind "passed") (test-kind "refutation") (test-kind "rejected") (test-kind "inconclusive")))
+    (data:column (data:supersets rows (data:record :keep true)) :name)))
+
+;; Any of these siblings can supply evidence. The ordinary needs of this
+;; job still require completion. The receiving scheduler observes the
+;; current history, even if a different provider is withdrawn while waiting.
+(define wake:events (network [events] (data:record :on events)))
+(define wake:matching (network [pattern watch] (data:put watch :match pattern)))
+(define wake:exit
+  (network [code]
+    (wake:matching (data:record :exit code) (wake:events (data:vector "trial")))))
+(define schedule:listen-for
+  (network [task providers watch]
+    (data:put task :upon (data:put watch :roles providers))))
+(define schedule:listen
+  (network [task providers events]
+    (schedule:listen-for task providers (wake:events events))))
+;; A preauthorized fallback uses the same event rules as a listener.
+;; Its grace starts on the first match. A sampled delay can shorten it.
+(define schedule:hedge
+  (network [task providers watch grace-ms]
+    (schedule:listen-for task providers (data:put watch :grace-ms grace-ms))))
+(define schedule:pace
+  (network [task kind]
+    (data:put task :upon (data:put (data:get task :upon) :sample kind))))
+(define schedule:upon-any
+  (network [task providers rule]
+    (schedule:listen task providers (wake:project rule))))
+(define schedule:upon
+  (network [task provider rule]
+    (schedule:upon-any task (data:vector provider) rule)))
+
+;; Only the named direct helper and its dependents may be abandoned.
+(define wake:bounded
+  (network [ms helper watch]
+    (data:put (data:put watch :limit-ms ms) :drop helper)))
+(define wake:within
+  (network [ms helper rule]
+    (wake:bounded ms helper (wake:events (wake:project rule)))))
+
+;; Select experiments by the smallest number of hypotheses that any
+;; answer would refute. Unknown predictions can agree with every answer.
+(define probe:forecast
+  (network [branch label]
+    (let-cell [entry]
+      (define entry (observe branch label))
+      (if (= :ready (data:get entry :status)) (data:get entry :value) :none))))
+
+;; Count matching votes and unknowns, keeping the rows themselves in
+;; the child. An inconclusive prediction belongs to every possible group.
+(define probe:cost
+  (network [predict question pool seen largest unknown]
+    (if (data:empty? pool) (data:count (data:concat largest unknown))
+      (let-cell [vote tail]
+        (define vote (predict (data:first pool) question))
+        (define tail (data:rest pool))
+        (if (= :none vote)
+          (probe:cost predict question tail seen largest (data:add unknown vote))
+          (let-cell [row updated same]
+            (define row (data:record :prediction vote))
+            (define updated (data:add seen row))
+            (define same (data:supersets updated row))
+            (probe:cost predict question tail updated
+              (if (< (data:count largest) (data:count same)) same largest) unknown)))))))
+
+;; A custom preference may account for latency, price or confidence.
+;; Costs bound the survivors in distinct offer order. The default strict
+;; comparison preserves ties. No split means no suggested action.
+(define probe:rank
+  (network [cost-of prefer]
+    (let-cell [pick]
+      (define pick
+        (network [pool options best cost before after costs]
+          (if (data:empty? options)
+            (data:record :selected best :cost cost :unused (data:concat before after) :costs costs)
+            (let-cell [option value tail measured]
+              (define option (data:first options))
+              (define value (cost-of pool option))
+              (define tail (data:rest options))
+              (define measured (data:add costs value))
+              (if (and (< value (data:count pool)) (if (= best :none) true (prefer option value best cost)))
+                (pick pool tail option value
+                  (if (= best :none) after (data:concat (data:add before best) after))
+                  (data:vector) measured)
+                (pick pool tail best cost before (data:add after option) measured))))))
+      (network [pool options]
+        (pick pool (data:distinct options) :none (data:count pool)
+          (data:vector) (data:vector) (data:vector))))))
+
+(define probe:choose
+  (network [predict prefer]
+    (probe:rank
+      (network [pool option]
+        (probe:cost predict option pool (data:vector) (data:vector) (data:vector)))
+      prefer)))
+
+(define probe:strongest (network [a n b m] (< n m)))
+(define probe:next (probe:choose probe:forecast probe:strongest))
+
+;; A branch may already have computed a whole table row. Share that row
+;; between questions in this decision. Reobserve after the pool changes.
+(define probe:rows
+  (network [pool label rows]
+    (if (data:empty? pool) rows
+      (let-cell [row]
+        (define row (probe:forecast (data:first pool) label))
+        (probe:rows (data:rest pool) label
+          (data:add rows (if (= row :none) (data:record) row)))))))
+
+;; For two possible readings the minority is guaranteed to be refuted.
+;; Missing rows and predictions outside the pair never count as votes.
+(define probe:binary
+  (network [label left right prefer]
+    (let-cell [rank]
+      (define rank
+        (probe:rank
+          (network [rows key]
+            (let-cell [a b]
+              (define a (data:supersets rows (data:record key left)))
+              (define b (data:supersets rows (data:record key right)))
+              (if (or (= left right) (or (= left :none) (= right :none))) (data:count rows)
+                (data:count (data:exclude rows (if (< (data:count a) (data:count b)) a b))))))
+          prefer))
+      (network [pool options]
+        (rank (probe:rows pool label (data:vector)) options)))))

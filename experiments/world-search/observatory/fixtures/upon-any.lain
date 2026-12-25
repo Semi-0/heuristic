@@ -1,0 +1,11 @@
+;; Both diagnoses concern the same symptom. Either can start the repair.
+(define diagnose (network [id port prompt]
+  (job id (data:vector) (data:vector port) prompt)))
+(define mapper (diagnose "mapper" "evidence-range" "Check endpoint conventions"))
+(define counter (diagnose "counter" "evidence-size" "Check singleton ranges"))
+(define edit (job "editor" (data:vector) (data:vector "patch") "Fix the inclusive count"))
+(define useful (wake:either (wake:on "finding") (wake:on "proposal")))
+(define providers (data:vector "mapper" "counter"))
+(define repair (schedule:by (schedule:upon-any edit providers useful) (schedule:fixed 0)))
+(define accepted (all-goals (all-goals mapper counter) repair))
+(define wake-on (wake:project (wake:on "refutation")))

@@ -1,0 +1,5 @@
+(define swe:experiment-brief
+  (network [offer state]
+    (define packet (swe:cost-brief offer state))
+    (define enough (and (data:get packet :split) (< 0 (data:get state :trials))))
+    (data:pick enough (data:put packet :experiments true) packet)))

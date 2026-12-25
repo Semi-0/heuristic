@@ -1,0 +1,10 @@
+;; Facts are in increasing ID order. Keep the last match regardless of
+;; whether the helper or its trial produced it, then check the boundary.
+(define schedule:notice
+  (network [watch facts fallback]
+    (define relevant (data:where-in facts (data:vector :kind) (data:get watch :on)))
+    (define related (data:where-in relevant (data:vector :source :parent) (data:get watch :roles)))
+    (define last-match (data:peek (data:pick (data:empty? related)
+      (data:vector (data:record :id 0)) related)))
+    (data:pick (< (data:get watch :since) (data:get last-match :id))
+      (data:record :state :evidence :facts (data:vector last-match)) fallback)))

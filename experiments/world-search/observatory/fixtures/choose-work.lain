@@ -1,0 +1,20 @@
+;; Use the two publication times from one briefing to decide whether
+;; to spend a model request on the next job. A tie keeps the analyst.
+(define candidate
+  (strategy:revise strategy:prior "automatic" "(network [x] true)"))
+(define metric
+  "(event:via
+     (feed:matching
+       (if (automatic 0)
+         (data:record :kind \"trial\" :source \"implement/sample\")
+         (data:record :kind \"finding\" :source \"implement/analyst\")))
+     strategy:events)")
+(define result (strategy:race-on strategy:prior candidate metric 0))
+(define trial-inputs (data:get result :inputs))
+(define retain-strategy (data:get result :winner))
+(define configure
+  (if (strategy:measure retain-strategy "(automatic 0)")
+    schedule:using (network [task label] task)))
+(define correction (job "correct" (data:vector) (data:vector "patch") "Fix the inclusive count"))
+(define accepted (configure correction "apply"))
+(define wake-on (data:vector "refutation"))

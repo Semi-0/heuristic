@@ -1,0 +1,16 @@
+(define swe:team-book
+  (guide:reader (guide:join (guide:join swe:basics swe:teams)
+    (guide:join (guide:join swe:strategies swe:plan-book) swe:learning))))
+(define swe:solo-book
+  (guide:reader (guide:join (guide:join swe:basics swe:tool-plan)
+    (guide:join swe:plan-book swe:learning))))
+(define swe:allowed?
+  (actor:budgeted swe:room-for-plan? actor:cheaper?))
+(define swe:packet
+  (actor:resume-with swe:trial-brief swe:allowed?))
+(define swe:attach
+  (feed:attach (network [offer state]
+    (let-cell [reader brief]
+      (define reader (data:pick (swe:only-tools? offer) swe:solo-book swe:team-book))
+      (define brief (guide:with swe:packet reader))
+      (brief offer state)))))

@@ -1,0 +1,34 @@
+(define ddb:resolve
+  (network [choice failures]
+    (define union (proof:coverage choice failures))
+    (data:record :kind :failure :root-id (data:get choice :root-id)
+      :literals (data:without (data:get union :literals) (data:vector (data:get choice :source)))
+      :context (data:get union :context))))
+(define ddb:backjump (network [s proof] (proof:backjump s proof)))
+
+;; Choice frames have no checkpoint. The parent of the deepest participant
+;; supplies both the next situation and the size of the surviving prefix.
+(define select-repair
+  (network [s]
+    (define prefix (ddb:backjump (data:get s :situation) (data:get s :proof)))
+    (define stack (data:get s :stack))
+    (define n (data:inc (data:count (situation:facts prefix))))
+    (flow:next s :situation prefix :stack (data:take stack n)
+      :jumps (+ (data:get s :jumps) (- (data:count stack) n))
+      :next accumulate-reason)))
+
+(define accumulate-reason
+  (network [s]
+    (define stack (data:get s :stack))
+    (define top (data:peek stack))
+    (define repaired (data:put top :failures
+                       (data:add (data:get top :failures) (data:get s :proof))))
+    (flow:next s :stack (data:add (data:pop stack) repaired) :next generate-alternatives)))
+
+(define resolve-conflicts
+  (network [s]
+    (define stack (data:get s :stack))
+    (define frame (data:peek stack))
+    (define proof (ddb:resolve frame (data:get frame :failures)))
+    (flow:next s :stack (data:pop stack) :proof proof
+      :resolutions (data:inc (data:get s :resolutions)) :next learn-nogood)))

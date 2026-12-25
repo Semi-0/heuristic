@@ -1,0 +1,4 @@
+(flow:machine
+  (data:record :reducers (data:add swe:reducers actor:reconsider)
+               :next swe:available :compare lesson:compare :deliver swe:deliver :known swe:known :judge swe:verdict :contract swe:contract
+               :react swe:react :pair swe:pair :withdraw actor:withdraw-with-alternatives :configure swe:configure))

@@ -1,0 +1,142 @@
+;; Requests name open goals. The worker that supplies a witness can change.
+;; Only the verifier can return true. A rejection names the exact experiment.
+(define explore:retry
+  (network [s]
+    (define failed (data:get s :situation))
+    (define proof (ddb:explain failed (data:get s :failure)))
+    (define request (data:get s :request))
+    (define target (data:get request :target))
+    (define port (data:get target :port))
+    (if (data:has? (data:get proof :literals) port)
+      (flow:next s :situation (ddb:backjump failed proof)
+        :knowledge (ddb:learn (data:get s :knowledge) proof)
+        :next (recover (repair (data:get request :owner) target) explore:retry))
+      (flow:fail s (data:get s :failure)))))
+
+(define explore:producer
+  (network [name port test]
+    (define actor (agent :flash name (data:vector :implement :repair)))
+    (define target (data:record :id name :port port :cell test))
+    (producer port (recover (implement actor target) explore:retry))))
+
+;; Ordered alternatives. Filtering preserves order, and choice is left-biased.
+(define prefer (network [a b] (data:pick (data:empty? a) b a)))
+(define offering (network [xs kind] (data:supersets xs (data:record :kind kind))))
+(define eligible
+  (network [xs done out]
+    (define satisfied (data:submaps (data:column xs :needs) done))
+    (data:concat out (data:where-in xs (data:vector :needs) satisfied))))
+;; Probe the actual failed port at its restored checkpoint. A changed experiment
+;; has a different assignment. Nothing here creates a tell or runs a tool.
+(define refuted?
+  (network [branch experiment]
+    (define s (data:get branch :situation))
+    (define facts (data:put (situation:facts s) (data:get branch :cell) experiment))
+    (data:equal? :failure
+      (data:get (proof:match (data:get branch :knowledge) s facts) :kind))))
+(define explore:refutation
+  (network [s]
+    (data:record :done (refuted? (data:get s :context)
+      (data:get (data:get s :item) :experiment)))))
+
+;; One immutable observation per (alternative, requirement) in this world.
+;; A proof removes only its own alternative. An inconclusive observation
+;; cannot discharge a requirement or justify a backjump.
+(define explore:assess
+  (network [candidate requirements observations branch]
+    (define rows (data:supersets observations (data:record :candidate candidate)))
+    (define by-test (data:index rows :test))
+    (define missing (data:exclude requirements (data:keys by-test)))
+    (define accepted (data:index (offering rows "passed") :test))
+    (define failed (offering rows "failed"))
+    (define refuted (query:fold explore:refutation branch false (data:take failed 1)))
+    (data:record :candidate candidate :refuted refuted :missing missing
+      :verified (and (data:equal? false (data:empty? requirements))
+                     (data:empty? (data:exclude requirements (data:keys accepted)))))))
+
+;; Fold an ordered stream of alternatives. Retain the first complete witness
+;; and fill available slots from independent outstanding obligations.
+(define explore:visit
+  (network [s requirements]
+    (define context (data:get s :context))
+    (define result (data:get s :acc))
+    (define slots (data:get result :remaining))
+    (define id (data:get s :item))
+    (define assessment (explore:assess id requirements
+      (data:get context :observations) (data:get context :branch)))
+    (define selected (data:take (data:get assessment :missing) slots))
+    (define checks (data:get result :checks))
+    (define pruned (data:get result :pruned))
+    (define refuted (data:get assessment :refuted))
+    (define next-result
+      (data:pick refuted (data:put result :pruned (data:add pruned id))
+        (data:pick (data:empty? selected) result
+          (data:put result :checks
+            (data:add checks (data:record :candidate id :tests selected))))))
+    ;; A complete witness cancels all offers in this scan. Only effects
+    ;; already dispatched outside the scan can still occupy a tool slot.
+    (define verified (data:get assessment :verified))
+    (define won (data:record :winner id :checks (data:vector) :pruned pruned
+                             :remaining (data:get context :slots)))
+    (define more (data:put next-result :remaining
+      (data:pick refuted slots (- slots (data:count selected)))))
+    (data:record :done (data:pick verified won more) :stop verified)))
+
+(define explore:empty
+  (data:record :winner :none :checks (data:vector) :pruned (data:vector)))
+;; Stable ordering is only a permutation of registered requirements. A new
+;; requirement invalidates a projection made for an earlier arity.
+(define explore:order
+  (network [ids ranks]
+    (define valid (data:equal? (data:count ids) (data:count ranks)))
+    (data:sort-by ids (data:zipmap ids (data:pick valid ranks (data:vector))))))
+
+(define explore:prior
+  (network [row fallback]
+    (data:pick (data:has? row :prior-slot) (data:get row :prior-slot) fallback)))
+(define explore:ranks
+  (network [policy previous]
+    (define selected (data:get (data:get policy :after) previous))
+    (data:pick (data:has? policy :after)
+      (data:pick (data:equal? :none selected) (data:vector) selected) policy)))
+(define explore:consider
+  (network [s] (explore:visit s (data:get (data:get s :context) :requirements))))
+;; Freeze the input to the policy when a candidate first receives work.
+;; A concurrent failure is immediately useful for new candidates only.
+(define explore:adapt
+  (network [s]
+    (define context (data:get s :context))
+    (define id (data:get s :item))
+    (define history (data:supersets (data:get context :observations) (data:record :candidate id)))
+    (define previous (explore:prior (data:first (data:add history (data:record))) (data:get context :prior-slot)))
+    (define ranks (explore:ranks (data:get context :policy) previous))
+    (explore:visit s (explore:order (data:get context :requirements) ranks))))
+(define explore:reducers (data:vector explore:consider explore:adapt explore:refutation))
+(define explore:scan-by
+  (network [visit xs context slots result]
+    (query:fold visit (data:put context :slots slots) (data:put result :remaining slots) xs)))
+(define explore:scan
+  (network [xs requirements observations branch slots result]
+    (explore:scan-by explore:consider xs
+      (data:record :requirements requirements :observations observations :branch branch) slots result)))
+
+(define explore:candidates
+  (network [board branch xs]
+    (define ids (data:column (data:get board :requirements) :id))
+    (define ranks (data:pick (data:has? board :ranking) (data:get board :ranking) (data:vector)))
+    (define adaptive (data:has? ranks :after))
+    (define requirements (explore:order ids (data:pick adaptive (data:vector) ranks)))
+    (explore:scan-by (data:pick adaptive explore:adapt explore:consider) xs
+      (data:record :requirements requirements :observations (data:get board :observations)
+        :branch branch :policy ranks :prior-slot (explore:prior board 0))
+      (data:get board :tools) explore:empty)))
+
+(define explore:search
+  (network [board branch]
+    (explore:candidates board branch (data:get board :alternatives))))
+
+;; One source of truth for release, retry and wait across domains.
+(define explore:judge
+  (network [observed expected]
+    (data:pick (data:has? (data:set (data:vector true false)) observed)
+      (data:pick (data:equal? observed expected) :accept :reject) :unknown)))

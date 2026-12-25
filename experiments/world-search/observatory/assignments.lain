@@ -1,0 +1,24 @@
+;; An assignment policy decorates a group admission rule. The original
+;; group must fit, and each selected operation consumes one distinct grant.
+(define actor:assign
+  (network [admit]
+    (network [s]
+      (define event (data:get (data:get s :context) :event))
+      (define budget (data:get event :budget))
+      (define ordinary (admit s))
+      (define step (data:get ordinary :done))
+      (define rows (data:pick (data:has? event :bindings)
+                    (data:get event :bindings) (data:vector)))
+      (define labels (data:column rows :tool))
+      (define grants (data:pick (data:has? event :grants)
+                      (data:get event :grants) (data:vector)))
+      (define n (data:count rows))
+      (define distinct (data:equal? n (data:count (data:distinct labels))))
+      (define allowed (and distinct (data:empty? (data:exclude labels grants))))
+      (define full (or (< (data:get budget :trials) n) (< (data:get budget :width) n)))
+      (define accept (data:put step :experiments rows))
+      (define result (data:pick allowed
+                      (data:pick full (actor:step :capacity :request) accept)
+                      (actor:step :unbound :request)))
+      (define mixed (and (< 0 n) (data:equal? :delegate (data:get step :effect))))
+      (data:pick mixed (data:record :done result) ordinary))))

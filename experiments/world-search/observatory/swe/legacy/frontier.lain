@@ -1,0 +1,93 @@
+(define swe:inform
+  (network [decision board missing]
+    (define inbox (data:get board :inbox))
+    (define facts (data:reverse (data:get inbox :facts)))
+    (define empty (data:vector))
+    (define reading (query:when (data:has? inbox :library) swe:read :none
+      (data:record :examples empty :definitions empty) (data:get inbox :library)))
+    (define state (data:merge inbox
+      (data:record :hint (swe:guidance (data:get decision :phase) missing) :missing missing
+        :reading reading :facts facts :common (swe:common facts) :revise (swe:revision-open inbox))))
+    (data:put decision :agents
+      (query:fold swe:attach state (data:vector) (data:get decision :agents)))))
+
+;; Use a fresh activation for the admitted agents. Nothing is evaluated
+;; for deferred work or after selection of a verified winner.
+(define swe:deliver
+  (network [s]
+    (data:record :done (swe:inform (data:get s :decision) (data:get s :board)
+      (data:has? (data:get s :branches) swe:reproduction)))))
+
+(define swe:dispatch
+  (network [s]
+    (define board (data:get s :board))
+    (define branches (data:get s :branches))
+    (define owners (data:pick (data:has? board :owners)
+                       (data:get board :owners) (data:get swe:parallel :owners)))
+    (define recovery (data:get owners
+      (data:pick (data:has? branches swe:reproduction) :reproduce :implement)))
+    (define ready (eligible (data:get board :offers) (data:get board :done) (data:vector)))
+    (define base (offering ready "base"))
+    (define testing (data:equal? :none (data:get branches swe:reproduction)))
+    (define candidates (data:pick testing (data:get board :alternatives) (data:vector)))
+    (define results (explore:candidates board (data:get branches swe:solution) candidates))
+    (define win (data:get results :winner))
+    (define eligible-win (and (data:empty? base) (data:equal? 0 (data:get board :pending-tests))))
+    (define checks (data:get results :checks))
+    ;; Hold follow-ups while the worker's own clean-base result is owed,
+    ;; or while a new requirement could still change a candidate's verdict.
+    (define pending (data:pick (data:has? board :base-owners)
+                       (data:get board :base-owners) (data:vector)))
+    (define waiting (data:concat pending (data:column base :role)))
+    (define gated (data:pick eligible-win (data:vector) (data:get board :alternatives)))
+    (define checking (schedule:await (data:get board :observations) checks gated))
+    (define request (data:get (data:get branches swe:solution) :request))
+    (define phase (schedule:phase checking (data:equal? :repair (data:get request :kind))))
+    (define agents (data:concat (offering ready "delegate") (offering ready "continue")))
+    ;; Before the first candidate there is no dated continuation to delay.
+    (define missing-probe (and eligible-win (data:has? branches swe:reproduction)))
+    (define skip-delay (or (data:empty? (data:get board :alternatives)) (data:empty? agents)))
+    (define history (data:record :done (data:get board :done)
+                     :retired (data:get board :retired) :now-ms (data:get board :now-ms)
+                     :grace (data:pick skip-delay :none (swe:grace missing-probe (data:get owners :reproduce) board))
+                     :facts (data:get (data:get board :inbox) :facts)))
+    (define chosen (schedule:resume agents phase checking waiting (data:get board :agents) history))
+    (define primary (data:concat (offering ready "verify") base))
+    (define alternatives (data:concat (offering ready "trial") (offering ready "command")))
+    (define free (data:pick (data:empty? checks) (data:get board :tools)
+                             (data:get results :remaining)))
+    (define allocation (schedule:capacity free primary alternatives))
+    (define idle (and (data:equal? win :none) (schedule:idle board ready checks)))
+    (define winner (data:pick eligible-win win :none))
+    (define scheduled
+      (data:merge (data:without chosen (data:vector :withdraw))
+        (data:record :winner winner :port swe:solution
+          :pruned (data:get results :pruned) :checks checks
+          :recover (data:pick idle recovery :none)
+          :wake-preview (or testing (data:get allocation :waiting))
+          :tools (data:get allocation :selected))))
+    (define racing (and (data:has? board :active-tests)
+                      (and (data:has? branches swe:reproduction) (data:equal? false eligible-win))))
+    (define proposed (query:when racing swe:preview free scheduled board))
+    (define prune (and (data:equal? winner :none)
+                       (data:equal? false (data:empty? (data:get results :pruned)))))
+    (define decision (query:when prune swe:release (data:get allocation :waiting) proposed board))
+    (define inform (and (data:has? board :inbox)
+                    (and (data:equal? winner :none)
+                         (< 0 (data:count (data:get chosen :agents))))))
+    ;; Reconsider all capacity and dependencies after a withdrawal. No
+    ;; proposal from this snapshot may be launched in the meantime.
+    (define cut (and (data:equal? winner :none) (data:has? chosen :withdraw)))
+    (data:pick cut
+      (data:record :done (data:record :winner :none :withdraw (data:get chosen :withdraw)))
+      (data:pick inform (flow:next s :next swe:deliver :decision decision)
+                        (data:record :done decision)))))
+
+(define swe:known
+  (network [s]
+    (data:record :done (data:record :known
+      (refuted? (data:get s :branch) (data:get s :experiment))))))
+(define swe:reducers
+  (data:concat (actor:handlers swe:responses)
+    (data:concat (data:concat explore:reducers schedule:reducers)
+      (data:vector swe:preview swe:release swe:attach swe:read lesson:score lesson:place actor:remove-dependent))))

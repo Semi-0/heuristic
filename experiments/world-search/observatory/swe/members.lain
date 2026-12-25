@@ -1,0 +1,24 @@
+
+;; The SWE application composes generic proof and scheduling networks.
+(define swe:reproduction "reproduce")
+(define swe:solution "implement")
+(define swe:contract
+  (data:vector
+    (data:record :role swe:reproduction :port "probe"
+      :brief "Find a minimal regression command and submit probe promptly.")
+    (data:record :role swe:solution :port "patch"
+      :brief "Solve directly. Test competing fixes using try when useful.")))
+
+(define swe:limits
+  (data:record :actors 8 :depth 2 :trials 60 :width 3 :agents 3 :tools 3 :revisions 4
+               :planner-idle 1 :planner-uses 4))
+
+(define swe:solo
+  (schedule:team
+    (data:vector (data:record :role "solver" :port "patch"
+      :brief "Work alone. Submit a regression probe alongside a fix or competing trials as soon as both are ready."))
+    (data:record :reproduce "solver" :implement "solver")
+    (data:put swe:limits :actors 1)))
+(define swe:parallel
+  (schedule:team swe:contract
+    (data:record :reproduce swe:reproduction :implement swe:solution) swe:limits))

@@ -1,0 +1,4 @@
+(let-cell [a]
+  (define sample (world:current))
+  (data:vector (world:action sample)
+               (data:get (world:inspect sample (cell:reference a)) :status)))

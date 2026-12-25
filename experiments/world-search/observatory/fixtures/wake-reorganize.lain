@@ -1,0 +1,14 @@
+;; Prefer a window that would have covered the observed wait. Replace the
+;; stalled pipeline with one direct reviewer and preserve the original guard.
+(define revised (strategy:revise strategy:prior "window" "(network [n] 6000)"))
+(define missed (network [s facts]
+  (if (< 0 (data:get facts :timeouts))
+    (if (< (data:get facts :last-wait-ms) (strategy:measure s "(window 1)")) 0 1)
+    0)))
+(define retain-strategy (strategy:prefer-by strategy:prior revised missed strategy:observations))
+(define trial-results (data:vector (missed strategy:prior strategy:observations)
+                                   (missed revised strategy:observations)))
+(define experiment (strategy:fork retain-strategy
+  "(define triggers (wake:within (window 1) \"fresh\" react))"))
+(define wake-on (data:get (world:observe (world-of experiment) "triggers") :value))
+(define accepted (job "fresh" (data:vector) (data:vector "evidence") "Locate the missing condition directly"))

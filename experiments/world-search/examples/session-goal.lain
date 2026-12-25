@@ -1,0 +1,14 @@
+(load-lain "search/session.lain")
+(load-lain "observatory/api.lain")
+
+;; A candidate is a number. The relation supplies the verdict.
+(define example:ok (= (+ receipt0 8) 50))
+(define example:goal
+  (data:record :id "number" :port (cell:reference receipt0)
+               :cell (cell:reference example:ok)))
+(define example:agent (agent :session "witness" (data:vector :ask :repair)))
+(define example:solve
+  (search:connect
+    (flow:begin (initial-situation (world:current))
+      (recover (ask example:agent example:goal) agent:retry))))
+(search:observe "number" example:solve)

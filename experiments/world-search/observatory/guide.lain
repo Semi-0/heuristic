@@ -1,0 +1,24 @@
+;; A guide is an ordered list of conditional sections. Bind the book
+;; before the request. Match against the actual packet after admission.
+(define guide:section
+  (network [id requires text]
+    (data:vector (data:record :requires requires
+      :section (data:record :id id :text text)))))
+(define guide:join (network [left right] (data:concat left right)))
+(define guide:reader
+  (network [book]
+    (define conditions (data:column book :requires))
+    (define first-entry (feed:one-per :id))
+    (network [packet]
+      (define applicable (data:submaps conditions packet))
+      (define selected (data:where-in book (data:vector :requires) applicable))
+      (first-entry (data:column selected :section)))))
+
+;; Only a request delivered to an agent needs text. The same saved
+;; computation may still consume the observations in a packet.
+(define guide:with
+  (network [brief read-guide]
+    (network [offer state]
+      (define packet (brief offer state))
+      (define internal (data:equal? :invoke (data:get packet :continuation)))
+      (data:pick internal packet (data:put packet :guide (read-guide packet))))))

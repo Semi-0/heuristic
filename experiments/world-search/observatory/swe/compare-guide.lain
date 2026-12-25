@@ -1,0 +1,4 @@
+;; Offer shared-input experiments only with tool grants and a callback.
+(define swe:compare
+  (guide:section "compare" (data:record :experiments true :continuation :offer)
+    "To compare two policies on one trial, use (strategy:fork strategy:prior source) defining p as (strategy:instrument (network [x] result)). Make a rival with (strategy:revise first \"p\" expression). In on-wake use ((event:compare view :exit (strategy:compare \"p\" better?)) first rival events). A feed:matching view selects the first sample. better? takes rival and first results. On :none yield. Otherwise read :value, keep :other for recovery and use (strategy:adopt reply decision). Predictions still need verification."))

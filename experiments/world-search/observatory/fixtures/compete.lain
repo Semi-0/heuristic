@@ -1,0 +1,13 @@
+;; A third tactic can enter the same competition as an existing pair.
+(define decode
+  (network [role brief]
+    (job role (data:vector) (data:vector "number") brief)))
+(define direct (decode "offset" "Subtract a constant from each byte."))
+(define lookup (decode "table" "Find the byte in a table of decimal ASCII values."))
+(define recurrence (decode "count" "Count forward from the ASCII code for zero."))
+(define digits (compete "digits" (compete "pair" direct lookup) recurrence))
+(define symbols (job "symbols" (data:vector) (data:vector "operator") "Parse the operators."))
+(define calculate (job "arithmetic" (data:vector) (data:vector "calculate") "Evaluate arithmetic."))
+(define interpreter (job "interpreter" (data:vector "digits" "symbols" "arithmetic")
+  (data:vector "interpret") "Use the verified decoder, symbols and arithmetic."))
+(define accepted (all-goals (all-goals digits symbols) (all-goals calculate interpreter)))

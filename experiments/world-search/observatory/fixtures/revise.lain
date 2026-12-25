@@ -1,0 +1,18 @@
+;; The cost is time to the last result in a two-job model. A width of one
+;; serializes both jobs. A third worker cannot improve that pair.
+(define baseline (strategy:fork strategy:root
+  "(define width (network [n] 1))
+   (define elapsed (network [lanes] (if (< lanes 2) (+ 5 3) 5)))"))
+(define parallel (strategy:revise baseline "width" "(network [n] n)"))
+(define metric "(elapsed (width 2))")
+(define retained (strategy:prefer baseline parallel metric))
+(define redundant (strategy:revise retained "width" "(network [n] (+ n 1))"))
+(define best (strategy:prefer retained redundant metric))
+(define retain-strategy best)
+(define trial-results
+  (data:vector (strategy:measure baseline metric) (strategy:measure parallel metric)
+               (strategy:measure redundant metric) (strategy:measure best "(width 2)")))
+(define check-a (job "mapper" (data:vector) (data:vector "evidence") "Find the cause"))
+(define check-b (job "alternate" (data:vector) (data:vector "patch") "Try another explanation"))
+(define accepted (if (= (strategy:measure best "(width 2)") 2)
+  (all-goals check-a check-b) check-a))

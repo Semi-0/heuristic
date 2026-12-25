@@ -1,0 +1,11 @@
+(define scene-trace
+  (trace:record (trace:combine (trace:goals "accepted") (trace:agents "run")
+                               (trace:recovery "run"))))
+(define display-plan
+  (view:link "selection"
+    (view:below
+      (view:beside (view:graph scene-trace)
+                   (view:tabs (data:vector (view:source (trace:source "world"))
+                                           (view:inspect (trace:evidence "goal")))))
+      (view:timeline (trace:continuations "run")))))
+display-plan

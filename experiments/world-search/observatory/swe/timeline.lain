@@ -1,0 +1,7 @@
+;; Give a split exactly the evidence already selected for its author.
+;; The agent may compare different consumers of that same history.
+(define swe:timed-brief
+  (network [offer state]
+    (define packet (swe:provider-brief offer state))
+    (define useful (and (data:get packet :split) (< 1 (data:count (data:get packet :items)))))
+    (data:pick useful (data:put packet :timeline true) packet)))

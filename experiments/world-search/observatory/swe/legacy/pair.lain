@@ -1,0 +1,9 @@
+(define swe:pair
+  (network [s]
+    (define request (data:get (data:get s :event) :alongside))
+    (define left (swe:respond s request))
+    (define right (data:get s :transition))
+    (define check (data:includes? (data:vector "probe" "guard") (data:get request :kind)))
+    (data:record :done (data:pick check (swe:check-alongside left right)
+                                        (swe:alongside left right)))))
+

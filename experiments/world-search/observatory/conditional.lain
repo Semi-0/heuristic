@@ -1,0 +1,6 @@
+;; Keep the full dispatch at its usual depth. Run a board transformation
+;; at a separate checkpoint only when this snapshot can use it.
+(define schedule:prepare
+  (network [transform]
+    (network [step] (transform (data:get step :item)))))
+(define schedule:unchanged (network [s] (data:record :done s)))

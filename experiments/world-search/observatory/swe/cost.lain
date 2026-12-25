@@ -1,0 +1,6 @@
+;; A future split can use the elapsed time of the plan it inherited.
+;; Check ranking revisions keep their separate cost observation.
+(define swe:cost-brief
+  (network [offer state]
+    (define packet (swe:view-brief offer state))
+    (data:pick (data:get packet :split) (data:put packet :split-cost true) packet)))

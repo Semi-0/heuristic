@@ -1,0 +1,10 @@
+(define swe:assign (schedule:assignment swe:available))
+(define swe:screened (schedule:screen swe:assign swe:repair-window? swe:repair-window))
+(define swe:ready (schedule:before swe:can-inherit? swe:inherit-child swe:screened))
+(flow:machine
+  (data:record :reducers (data:concat swe:reducers (data:vector actor:reconsider
+                   schedule:inherit swe:inherit-child
+                   schedule:find-rival swe:hold-repair swe:repair-window schedule:alarm swe:assign))
+               :next swe:ready :screened swe:screened
+               :compare lesson:compare :deliver swe:deliver :known swe:known :judge swe:verdict :contract swe:contract
+               :react swe:react :pair swe:pair :withdraw actor:withdraw-with-alternatives :configure swe:configure))

@@ -1,0 +1,22 @@
+;; A job and a competition each expose a single named input to receive.
+(define joint:offer
+  (network [job]
+    (define row (data:first (team:work job)))
+    (define role (data:get row :role))
+    (define start (flow:arm role (data:get row :agent)))
+    (define fix (flow:arm role (data:get row :repair)))
+    (struct :valid (team:valid job)
+            :work (data:vector (data:merge row (data:record :start start :fix fix))))))
+
+(define joint:follow
+  (network [jobs checks objective]
+    (search:connect (flow:machine
+      (data:record :objective objective :subjects (team:work jobs) :obligations (team:work checks)
+        :templates (flow:templates (world:current)
+          (data:vector arrival:accept arrival:next arrival:work arrival:listen arrival:verify arrival:review
+                       certify:test certify:ask certify:recover certify:scan certify:row
+                       certify:restore arrival:rebuild arrival:repair))
+        :situation (initial-situation (world:current))
+        :next (with-tracer (trace:continuations "run")
+          (with-budget (data:record :steps 400 :calls 24 :ms 600000)
+            (certify:incremental certify:rotate certify:ready))))))))

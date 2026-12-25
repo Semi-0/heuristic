@@ -1,0 +1,21 @@
+(let-cell [bikes trikes]
+  (define bike-check (= (+ (* bikes 2) (* (- 7 bikes) 3)) 17))
+  (define trike-check (= (+ (* (- 7 trikes) 2) (* trikes 3)) 17))
+  (define fleet-check (and (= (+ bikes trikes) 7) (= (+ (* bikes 2) (* trikes 3)) 17)))
+  (define problem "A fleet has seven vehicles and seventeen wheels. Each vehicle is either a bicycle with two wheels or a tricycle with three wheels.")
+  (define bicycles
+    (network [s]
+      (guide:choose s (cell:reference bikes) (cell:reference bike-check)
+                    (data:vector problem "How many bicycles?") (range 0 7))))
+  (define tricycles
+    (network [s]
+      (guide:choose s (cell:reference trikes) (cell:reference trike-check)
+                    (data:vector problem "How many tricycles?") (range 0 7))))
+  (define verify (network [s] (flow:check s (cell:reference fleet-check))))
+  (define report
+    (network [s]
+      (define joined (data:get s :situation))
+      (flow:return s (data:record :bicycles (data:get (observe joined (cell:reference bikes)) :value)
+                                  :tricycles (data:get (observe joined (cell:reference trikes)) :value)))))
+  (flow:begin (initial-situation (world:current))
+              (then (both bicycles tricycles) (then verify report))))

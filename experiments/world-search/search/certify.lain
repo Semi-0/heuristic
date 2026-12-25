@@ -1,0 +1,137 @@
+;; A subject has a name, direct prerequisites, a receipt port, a Boolean
+;; check cell and a repair continuation. An obligation names the subjects
+;; its verifier can see. Both lists are in dependency order. The initial
+;; situation precedes the first producer or verifier receipt.
+
+;; Choose a participant, never a downstream consumer. Once a previously
+;; failed combination recurs, prefer a different participant if possible.
+(define certify:rotate
+  (network [choices previous]
+    (define rest (data:exclude choices (data:vector previous)))
+    (data:first (data:pick (data:empty? rest) choices rest))))
+
+(define certify:ask
+  (network [s]
+    (define q (data:get s :request))
+    (flow:await s (data:get q :port) (verify (data:get q :test)))))
+
+;; Recheck a dependent artifact on its changed inputs before invoking any
+;; author. A supported rejection reopens its ordinary repair continuation.
+(define certify:repair
+  (network [s]
+    (define here (data:get s :situation))
+    (define proof (ddb:explain here (data:get s :failure)))
+    (define q (data:get s :request))
+    (if (data:has? (data:get proof :literals) (data:get q :port))
+      (flow:next s :situation (ddb:backjump here proof) :next (data:get q :repair))
+      (flow:fail s (data:get s :failure)))))
+(define certify:review
+  (network [s]
+    (define todo (data:get s :review))
+    (if (data:empty? todo)
+      (flow:next s :next (verify (data:get s :local)))
+      (flow:next s :request (data:first todo) :review (data:rest todo)
+        :next (then (recover certify:ask certify:repair) certify:review)))))
+
+;; Walk the rows once. Each tail step reuses one installed network. No
+;; recursive expansion of the history or dependency graph during recovery.
+(define certify:restore
+  (network [s]
+    (define port (data:get s :restore-port))
+    (define a (world:tell port (data:get (data:get s :prefix) port)))
+    (flow:next s :situation (extend (data:get s :situation) a) :next certify:scan)))
+
+(define certify:row
+  (network [s]
+    (define row (data:first (data:get s :rows)))
+    (define role (data:get row :role))
+    (define port (data:get row :port))
+    (define removed (data:get s :removed))
+    (define needs (data:get row :needs))
+    (define unaffected (data:equal? needs (data:exclude needs removed)))
+    (define skip (data:includes? removed role))
+    (define keep (and unaffected (data:equal? skip false)))
+    (define present (data:has? (data:get s :prefix) port))
+    (flow:next s :rows (data:rest (data:get s :rows)) :restore-port port
+      :removed (data:pick (or skip unaffected) removed (data:add removed role))
+      :next (data:pick (and keep present) certify:restore certify:scan))))
+
+(define certify:resume
+  (network [s]
+    (define subjects (data:get s :subjects))
+    (define invalidated (data:get s :removed))
+    (define pending (data:where-in subjects (data:vector :role) (data:rest invalidated)))
+    (define retained (data:exclude (data:column subjects :role) invalidated))
+    (define update (data:record :invalidated invalidated :retained retained))
+    (flow:next s :recovery (data:merge (data:get s :recovery) update)
+      :review pending :remaining (data:get s :obligations)
+      :next (then (data:get s :retry) certify:review))))
+
+(define certify:scan
+  (network [s]
+    (define resume-work (data:get s :after-scan))
+    (define resume-at (data:pick (data:equal? resume-work :none) certify:resume resume-work))
+    (flow:next s :next (data:pick (data:empty? (data:get s :rows)) resume-at certify:row))))
+
+(define certify:recover
+  (network [s]
+    (define failed (data:get s :situation))
+    (define proof (ddb:explain failed (data:get s :failure)))
+    (define literals (data:get proof :literals))
+    (define q (data:get s :request))
+    (define subjects (data:get s :subjects))
+    (define implicated (data:where-in subjects (data:vector :port) (data:keys literals)))
+    (define choices (data:column implicated :role))
+    (if (or (data:empty? choices) (data:equal? false (data:has? literals (data:get q :port))))
+      (flow:fail s (data:get s :failure))
+      (let-cell []
+        (define pick-pivot (data:get s :choose))
+        (define last-choice (data:get (data:get s :recovery) :pivot))
+        (define pivot (pick-pivot choices (data:pick (data:get s :reused) last-choice :none)))
+        (define pivot-row (data:get (data:index implicated :role) pivot))
+        (define rows (data:concat subjects (data:get s :obligations)))
+        (define prefix (ddb:backjump failed proof))
+        (define recovery (data:record :attempt (data:inc (data:get s :attempt))
+          :check (data:get q :role) :pivot pivot :involved choices
+          :versions (data:values literals (data:column implicated :port))
+          :reused (data:get s :reused)))
+        (flow:next s :situation (data:get s :origin) :observations (data:vector)
+          :attempt (data:get recovery :attempt) :recovery recovery
+          :rows rows :prefix (situation:facts prefix) :removed (data:vector pivot)
+          :knowledge (ddb:learn (data:get s :knowledge) proof)
+          :retry (data:get pivot-row :repair) :next certify:scan)))))
+
+;; Match the hypothetical negative verifier receipt against exact versions
+;; in this world. Only a learned failure can answer without a fresh effect.
+(define certify:test
+  (network [s]
+    (define here (data:get s :situation))
+    (define q (data:get s :request))
+    (define port (data:get q :port))
+    (define proposed (data:put (situation:facts here) port false))
+    (define known (proof:match (data:get s :knowledge) here proposed))
+    (if (data:equal? :none known)
+      (flow:next s :reused false :next certify:ask)
+      (flow:next s :reused true :situation (extend here (world:tell port false))
+        :next (verify (data:get q :test))))))
+
+(define certify:next
+  (network [s]
+    (define todo (data:get s :remaining))
+    (if (data:empty? todo)
+      (flow:next s :next (verify (data:get s :objective)))
+      (let-cell []
+        (define q (data:first todo))
+        (define verified (data:has? (situation:facts (data:get s :situation)) (data:get q :port)))
+        (flow:next s :request q :remaining (data:rest todo)
+          :next (then (if verified (verify (data:get q :test))
+                          (recover certify:test certify:recover))
+                      certify:next))))))
+
+;; K × (roles × prior → role) → K. The caller supplies the initial solver.
+(define certify
+  (network [work choose]
+    (network [s]
+      (flow:next s :origin (data:get s :situation) :choose choose
+        :attempt 0 :recovery (data:record) :knowledge (data:record)
+        :remaining (data:get s :obligations) :next (then work certify:next)))))

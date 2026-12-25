@@ -1,0 +1,36 @@
+;; Agent descriptions contain no credentials or provider handles.
+(define agent (network [model role capabilities]
+  (data:record :model model :role role :capabilities capabilities)))
+(define agent:request (network [kind owner target]
+  (data:record :op :agent :kind kind :owner owner :target target)))
+(define inspect-agent (network [a target] (agent:request :inspect a target)))
+(define ask (network [a question] (agent:request :ask a question)))
+(define implement (network [a goal] (agent:request :implement a goal)))
+(define decompose (network [a goal] (agent:request :decompose a goal)))
+(define delegate (network [a goal] (agent:request :delegate a goal)))
+(define repair (network [a failure] (agent:request :repair a failure)))
+
+(define agent:retry
+  (network [s]
+    (define failed (data:get s :situation))
+    (define proof (ddb:explain failed (data:get s :failure)))
+    (define request (data:get s :request))
+    (define port (data:get (data:get request :target) :port))
+    (if (data:has? (data:get proof :literals) port)
+      (flow:next s :situation (ddb:backjump failed proof)
+                   :next (recover (repair (data:get request :owner) (data:get request :target))
+                                  agent:retry))
+      (flow:fail s (data:get s :failure)))))
+
+(define repeat-until (network [predicate k] (data:record :op :repeat :test predicate :body k)))
+(define with-budget (network [limits k] (data:record :op :budget :limits limits :body k)))
+(define with-world (network [w k] (data:record :op :world :world w :body k)))
+(define with-agent (network [a k] (data:record :op :owner :agent a :body k)))
+(define with-tracer (network [t k] (data:record :op :observer :tracer t :body k)))
+(define memoize-by (network [evidence k] (data:record :op :memo :evidence evidence :body k)))
+
+(define goal:status (network [s g] (data:get (observe s g) :status)))
+(define goal:evidence (network [s g] (data:get (observe s g) :evidence)))
+(define goal:producers (network [s g] (unresolved s g)))
+(define goal:source (network [s g] (data:get g :source)))
+(define goal:dependencies (network [s g] (data:get g :needs)))

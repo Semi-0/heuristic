@@ -1,0 +1,19 @@
+;; A ticket is an open need, not permission to start its external effect.
+;; Only verified prerequisites count. In-flight requests keep their slots.
+(define team:dispatch
+  (network [s]
+    (define offered (data:get s :offers))
+    (define done (data:get s :done))
+    (define active (data:get s :active))
+    (define ready (eligible offered done (data:vector)))
+    (define repairs (data:where-in ready (data:vector :kind) (data:vector "repair" "correct")))
+    (define phase (data:pick (data:empty? repairs)
+                   (data:pick (data:empty? done) :open :verify) :repair))
+    (define room (- (data:get s :capacity) (data:count active)))
+    (define selected (schedule:select ready phase (data:record) room))
+    (define available (data:column ready :role))
+    (data:record :done (data:record :phase phase :slots room
+      :ready available :blocked (data:exclude (data:column offered :role) available)
+      :admitted (data:column (data:get selected :agents) :role)))))
+
+(flow:machine (data:record :next team:dispatch :reducers schedule:reducers))

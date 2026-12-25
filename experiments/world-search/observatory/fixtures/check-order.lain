@@ -1,0 +1,6 @@
+;; Ask the incumbent to compete with a different order. The supervisor
+;; measures both against completed checks from the current search.
+(define challenger
+  (strategy:fork strategy:root
+    "(define reverse-order (network [slot] (- 13 slot)))
+     (define rank (network [slot] (reverse-order slot)))"))

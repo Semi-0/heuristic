@@ -1,0 +1,96 @@
+;; A verification can finish without new work when every requirement has
+;; already passed or is in progress. Checking a rejected alternative never
+;; justifies delaying a repair. Results from different alternatives stay apart.
+(define schedule:finishing?
+  (network [id required observations]
+    (define rows (data:supersets observations (data:record :candidate id)))
+    (define pending (offering rows "pending"))
+    (define covered (data:concat pending (offering rows "passed")))
+    (define complete (data:equal? (data:set required) (data:set (data:column covered :test))))
+    (define unique (data:equal? (data:count rows) (data:count required)))
+    (define viable (data:equal? (data:count rows) (data:count covered)))
+    (data:pick (data:empty? pending) false (data:pick viable (data:pick unique complete false) false))))
+(define schedule:find-rival
+  (network [s]
+    (define context (data:get s :context))
+    (define id (data:get s :item))
+    (define finishing (schedule:finishing? id (data:get context :required) (data:get context :rows)))
+    (data:record :done (data:pick finishing id :none) :stop finishing)))
+
+;; The first refutation fixes the deadline. Redispatch, further failures
+;; and a change of rival cannot extend it. A watch has its own wake rule.
+(define schedule:hold-for
+  (network [limit-ms]
+    (network [s]
+      (define offer (data:get s :item))
+      (define context (data:get s :context))
+      (define failure (data:get (data:get context :failed) (data:get offer :subject)))
+      (define fact (data:get failure :id))
+      (define stamp (data:get (data:get context :times) fact))
+      (define known (data:equal? false (data:equal? :none stamp)))
+      (define until (+ limit-ms (data:pick known stamp 0)))
+      (define within (data:pick (data:has? offer :watch) false
+                    (data:pick known (< (data:get context :now) until) false)))
+      (define out (data:get s :acc))
+      (define reason (data:record :id (data:get offer :id) :role (data:get offer :role)
+                      :fact fact :rival (data:get context :rival) :until-ms until))
+      (data:record :done (data:pick within
+        (data:record :until (schedule:earlier (data:get out :until) until)
+          :pauses (data:add (data:get out :pauses) reason)
+          :held (data:add (data:get out :held) offer)) out)))))
+
+(define schedule:window
+  (network [hold]
+    (network [s]
+      (define board (data:get s :item))
+      (define facts (data:get (data:get board :inbox) :facts))
+      (define rows (data:get board :observations))
+      (define required (data:column (data:get board :requirements) :id))
+      (define rival (query:fold schedule:find-rival
+        (data:record :rows rows :required required) :none (data:get board :alternatives)))
+      (define failed (data:column (offering rows "failed") :candidate))
+      (define notices (data:where-in (offering facts "refutation") (data:vector :subject) failed))
+      (define context (data:record :now (data:get board :now-ms) :rival rival
+        :failed (data:index (data:reverse notices) :subject)
+        :times (data:zipmap (data:column facts :id) (data:get board :fact-ms))))
+      (define available (eligible (offering (data:get board :offers) "continue")
+                          (data:get board :done) (data:vector)))
+      (define repairs (data:where-in available (data:vector :subject) failed))
+      (data:record :done (query:fold hold context (data:get s :acc)
+        (data:pick (data:equal? rival :none) (data:vector) repairs))))))
+
+;; Wrap a dispatch stage. Remove only held requests before assigning slots.
+;; The underlying decision can finish immediately or continue to a briefing.
+(define schedule:alarm
+  (network [s]
+    (define outcome (data:get s :acc))
+    (define window (data:get s :item))
+    (define done (data:get outcome :done))
+    (define more (data:equal? done :none))
+    (define chosen (data:pick more (data:get outcome :decision) done))
+    (define running (data:equal? :none (data:get chosen :winner)))
+    (define enabled (data:pick (data:has? chosen :withdraw) false running))
+    (define next-alarm (schedule:earlier (data:get window :until)
+      (data:pick enabled (data:get chosen :alarm-ms) 0)))
+    (define updated (data:merge chosen
+      (data:record :alarm-ms next-alarm :pauses (data:get window :pauses))))
+    (define result (data:pick more (flow:next outcome :decision updated) (data:record :done updated)))
+    (data:record :done (data:pick enabled result outcome))))
+
+(define schedule:assignment
+  (network [dispatch]
+    (network [s] (data:record :done (dispatch (data:get s :item))))))
+(define schedule:screen
+  (network [dispatch applicable? rule]
+    (network [s]
+      (define board (data:get s :board))
+      (define empty (data:vector))
+      (define seed (data:record :held empty :pauses empty :until 0))
+      (define window (query:when (applicable? s) rule :none seed board))
+      (define held (data:get window :held))
+      (define active (< 0 (data:count held)))
+      (define offers (data:exclude (data:get board :offers) held))
+      (define input (data:pick active (flow:next s :board (data:put board :offers offers)) s))
+      ;; Run the assignment once at its own lexical checkpoint.
+      (define result (query:fold dispatch :none :none (data:vector input)))
+      (query:when active schedule:alarm :none result window))))

@@ -1,0 +1,7 @@
+;; A fresh verifier starts on the frozen edit even while the original
+;; regression agent is occupied. No new report is required from the author.
+(define author (job "author" (data:vector) (data:vector "patch") "Propose a minimal edit"))
+(define reviewer (job "reviewer" (data:vector) (data:vector "probe") "Check inclusive ranges independently"))
+(define verify-edit (schedule:upon reviewer "author" (wake:on "proposal")))
+(define accepted (all-goals author verify-edit))
+(define wake-on (wake:project (wake:on "refutation")))

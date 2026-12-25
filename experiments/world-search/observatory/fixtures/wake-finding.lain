@@ -1,0 +1,13 @@
+;; After a real refutation we need a diagnosis before another edit.
+(define diagnosis (strategy:revise strategy:prior "react"
+  "(wake:either (wake:on \"finding\") (wake:on \"refutation\"))"))
+(define delay (network [s facts]
+  (if (< 0 (data:get facts :refutations))
+    (strategy:measure s "(if (react \"finding\") 0 1)")
+    (strategy:measure s "(if (react \"finding\") 1 0)"))))
+(define retain-strategy (strategy:prefer-by strategy:prior diagnosis delay strategy:observations))
+(define trial-results (data:vector (delay strategy:prior strategy:observations)
+                                   (delay diagnosis strategy:observations)))
+(define experiment (strategy:fork retain-strategy "(define triggers (wake:project react))"))
+(define wake-on (data:get (world:observe (world-of experiment) "triggers") :value))
+(define accepted (job "review" (data:vector) (data:vector "evidence") "Find the missing condition"))

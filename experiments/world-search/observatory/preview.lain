@@ -1,0 +1,29 @@
+;; Select a bounded batch for a single prerequisite. Prepare one network
+;; for both boards with a provisional group and older single-result boards.
+;; All inputs to the ordering function are finite, even for an empty batch.
+(define schedule:batch
+  (network [operation order width]
+    (network [s]
+      (define board (data:get s :item))
+      (define decision (data:get s :acc))
+      (define tools (data:get decision :tools))
+      (define slots (- (data:get s :context) (data:count tools)))
+      (define grouped (data:has? board :provisional))
+      (define trials (data:pick grouped (data:get board :provisional) (data:vector)))
+      (define candidates (data:exclude (data:get board :alternatives) trials))
+      (define ranked (data:pick grouped (order candidates) (data:reverse candidates)))
+      (define room (data:pick grouped (- width (data:count trials)) 1))
+      (define selected (data:take (data:take ranked room) slots))
+      (define pending (data:concat (data:get board :active-tests) tools))
+      (define matches (data:supersets pending (data:record :operation operation)))
+      (define prior (data:get board :previews))
+      (define continued (data:where-in matches (data:vector :test) prior))
+      (define possible (data:pick (data:empty? prior) matches
+        (data:pick grouped continued (data:vector))))
+      (define test (data:get (data:first (data:add possible (data:record))) :test))
+      (define offer (data:pick grouped (data:record :test test :candidates selected)
+        (data:record :test test :candidate (data:first (data:add selected :none)))))
+      (define skip (data:vector (data:has? decision :preview)
+                     (data:empty? possible) (data:empty? selected)))
+      (data:record :done (data:pick (data:includes? skip true) decision
+        (data:put decision :preview offer))))))

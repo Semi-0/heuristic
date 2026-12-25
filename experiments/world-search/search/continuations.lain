@@ -1,0 +1,72 @@
+;; K is a unary step or a composition of steps. Construction runs neither arm.
+(define then (network [f g] (data:record :op :then :left f :right g)))
+(define either (network [f g] (data:record :op :either :left f :right g)))
+(define both (network [f g] (data:record :op :both :left f :right g)))
+(define recover (network [f h] (data:record :op :recover :left f :right h)))
+(define race (network [f g] (data:record :op :race :left f :right g)))
+(define verify (network [target] (data:record :op :verify :target target)))
+
+;; The join itself is a network. Keep the first continuation intact when
+;; there is only one item. There is no implicit winner for an empty race.
+(define flow:combine
+  (network [join acc ks]
+    (if (data:empty? ks) acc
+      (flow:combine join (join acc (data:first ks)) (data:rest ks)))))
+(define flow:fold
+  (network [join ks] (flow:combine join (data:at ks 0) (data:rest ks))))
+(define all (network [ks] (flow:fold both ks)))
+(define any (network [ks] (flow:fold either ks)))
+
+(define flow:begin
+  (network [s k] (flow:machine (data:record :situation s :next k :value :none))))
+(define flow:run (network [s k] (flow:iterate (flow:begin s k))))
+(define flow:return (network [s v] (flow:next s :signal :ok :value v)))
+(define flow:id (network [s] (flow:return s (data:get s :value))))
+
+;; The seed is also the answer when the rule is inapplicable. Pass data
+;; only. The declared reducer body runs once on a hit and never on a miss.
+(define query:when
+  (network [present rule context seed item]
+    (query:fold rule context seed (data:pick present (data:vector item) (data:vector)))))
+
+(define flow:apply
+  (network [s a]
+    (flow:next s :signal :ok :situation (extend (data:get s :situation) a))))
+(define flow:fail (network [s o] (flow:next s :signal :failed :failure o)))
+(define flow:await (network [s ref k] (flow:next s :signal :wait :cell ref :next k)))
+(define flow:check
+  (network [s ref]
+    (define o (observe (data:get s :situation) ref))
+    (flow:next s :signal :check :observation o)))
+
+(define producer (network [ref agent] (data:record :cell ref :agent agent)))
+(define goal (network [ref producers] (data:record :cell ref :producers producers)))
+(define unresolved (network [s g] (goal:open s g)))
+
+;; A planner receives the current state and the open producer slice. Its
+;; output is another continuation. Inspect the slice only on entry, after
+;; earlier steps have supplied any facts they know.
+(define goal:arrange
+  (network [join]
+    (network [state work] (flow:fold join (data:column work :agent)))))
+(define solve-with
+  (network [plan]
+    (network [s]
+      (define g (data:get s :value))
+      (define work (unresolved (data:get s :situation) g))
+      (define check-goal (verify g))
+      (flow:next s :next
+        (if (data:empty? work) check-goal
+          (then (plan s work) check-goal))))))
+
+;; Each contestant must establish the whole goal before it may cancel a
+;; sibling. A producer's own successful local check is insufficient.
+(define goal:compete
+  (network [a b] (race (solve-with a) (solve-with b))))
+
+;; Previously published programs may still name a built-in join.
+(define goal:joins (data:record :both both :then then :either either :race race))
+(define solve-unresolved
+  (network [join]
+    (solve-with (goal:arrange
+      (data:pick (data:has? goal:joins join) (data:get goal:joins join) join)))))

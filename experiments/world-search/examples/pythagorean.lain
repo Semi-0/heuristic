@@ -1,0 +1,6 @@
+(let-cell [a b c]
+  (domain a (range 1 5))
+  (domain b (range 1 5))
+  (domain c (range 1 5))
+  (require (= (+ (* a a) (* b b)) (* c c)))
+  (solve ddb a b c))

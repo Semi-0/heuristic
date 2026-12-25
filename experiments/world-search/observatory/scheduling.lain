@@ -1,0 +1,246 @@
+;; A missing prerequisite can briefly defer a follow-up when another
+;; actor is already working on it. The clock starts at first observation
+;; of the subject. Neither redispatch nor reusing it renews the window.
+(define schedule:grace
+  (network [limit-ms]
+    (network [needed provider board]
+      (define calls (data:get board :calls))
+      (define now (data:get board :now-ms))
+      (define busy (data:includes? (data:pick (data:equal? :none calls) (data:vector) calls) provider))
+      (data:pick (or (data:equal? :none now) (data:equal? 0 limit-ms)) :none
+        (data:pick (and needed busy)
+          (data:record :provider provider :now-ms now :limit-ms limit-ms)
+          :none)))))
+(define schedule:delay
+  (network [offer grace]
+    (define provider (data:get grace :provider))
+    (define deadline (+ (data:get offer :since-ms) (data:get grace :limit-ms)))
+    (define other (data:equal? false (data:equal? provider (data:get offer :role))))
+    (define state (data:pick (< (data:get grace :now-ms) deadline) :waiting :expired))
+    (data:pick other (data:record :provider provider :until-ms deadline :state state) :none)))
+
+;; Zero is the identity when no wake-up is needed.
+(define schedule:earlier
+  (network [a b]
+    (data:pick (data:equal? 0 a) b
+      (data:pick (or (data:equal? 0 b) (< a b)) a b))))
+
+;; The deadline belongs to the accepted group, not to the most recent poll.
+;; A fresh matching fact replaces this fallback, even at the deadline.
+(define schedule:timeout
+  (network [watch history open fallback]
+    (define target (data:get watch :target))
+    (define until (+ (data:get watch :since-ms) (data:get watch :limit-ms)))
+    (define finished (data:empty? open))
+    (define released (data:includes? (data:get history :retired) target))
+    (define pending (and (data:includes? open target) (data:equal? false released)))
+    (define expired (data:record :state :expired :facts (data:vector)
+                      :cut (data:pick pending target :none) :until-ms until))
+    (data:pick finished fallback
+      (data:pick (< (data:get history :now-ms) until)
+        (data:put fallback :alarm-ms until) expired))))
+(define schedule:check-time
+  (network [s]
+    (define item (data:get s :item))
+    (data:record :done (schedule:timeout (data:get item :watch) (data:get s :context)
+                                        (data:get item :open) (data:get s :acc)))))
+(define schedule:signal
+  (network [watch history]
+    (define open (data:exclude (data:get watch :roles) (data:keys (data:get history :done))))
+    (define fallback (data:record :state (data:pick (data:empty? open) :settled :waiting)
+                                  :facts (data:vector)))
+    (define default-signal (query:when (data:has? watch :limit-ms)
+      schedule:check-time history fallback (data:record :watch watch :open open)))
+    (schedule:notice watch (data:get history :facts) default-signal)))
+
+(define schedule:watch
+  (network [out ranked history]
+    (define signal (schedule:signal (data:get ranked :watch) history))
+    (define cut (data:get signal :cut))
+    (define alarm (schedule:earlier (data:get out :alarm-ms)
+                    (data:pick (data:has? signal :alarm-ms) (data:get signal :alarm-ms) 0)))
+    (define current (data:put out :alarm-ms alarm))
+    (define withdraw (data:record :role (data:get ranked :role) :target cut
+                       :until-ms (data:get signal :until-ms)))
+    (define skip-cut (or (data:equal? :none cut) (data:has? out :withdraw)))
+    (data:record :offer (data:put ranked :signal signal)
+      :out (data:pick skip-cut current (data:put current :withdraw withdraw)))))
+
+(define schedule:observe
+  (network [s]
+    (define entry (data:get s :acc))
+    (data:record :done (schedule:watch (data:get entry :out) (data:get entry :offer)
+                                      (data:get s :context)))))
+
+;; Both reducers share readiness and ranking. Choose the placement rule once
+;; per dispatch so ordinary offers incur no deadline calculations.
+(define schedule:route
+  (network [place]
+    (network [s]
+      (define context (data:get s :context))
+      (define offer (data:get s :item))
+      (define history (data:get context :history))
+      (define rank (data:get offer :priority))
+      (define custom (data:get rank (data:get context :phase)))
+      (define fallback (data:pick (data:equal? "delegate" (data:get offer :kind)) 1 2))
+      (define value (data:pick (data:equal? custom :none) fallback custom))
+      (define ranked (data:put offer :rank value))
+      (define out (data:get s :acc))
+      (define routed (query:when (data:has? offer :watch) schedule:observe
+        history (data:record :offer ranked :out out) :none))
+      (define selected (data:get routed :offer))
+      (define asleep (data:equal? :waiting (data:get (data:get selected :signal) :state)))
+      (define hold (or asleep (or (data:has? (data:get context :checking) (data:get offer :subject))
+                       (data:includes? (data:get context :waiting) (data:get offer :role)))))
+      (place (data:get routed :out) selected hold history))))
+
+(define schedule:place
+  (network [out selected hold history]
+    (define group (data:pick hold :deferred :ready))
+    (data:record :done (data:put out group (data:add (data:get out group) selected)))))
+(define schedule:wait-for
+  (network [s]
+    (data:record :done (schedule:delay (data:get s :item) (data:get s :context)))))
+(define schedule:place-timed
+  (network [out selected hold history]
+    (define dated (and (data:equal? false hold) (data:has? selected :since-ms)))
+    (define delay (query:when dated schedule:wait-for (data:get history :grace) :none selected))
+    (define timed (data:equal? :waiting (data:get delay :state)))
+    (define entry (data:pick (data:equal? delay :none) selected (data:put selected :delay delay)))
+    (define alarm (schedule:earlier (data:get out :alarm-ms)
+                    (data:pick timed (data:get delay :until-ms) 0)))
+    (schedule:place (data:put out :alarm-ms alarm) entry (or hold timed) history)))
+(define schedule:classify (schedule:route schedule:place))
+(define schedule:classify-timed (schedule:route schedule:place-timed))
+(define schedule:reducers
+  (data:vector schedule:classify schedule:classify-timed
+               schedule:observe schedule:check-time schedule:wait-for))
+
+(define schedule:resume
+  (network [offers phase checking waiting slots history]
+    (define route-offer (data:pick (data:equal? :none (data:get history :grace))
+                       schedule:classify schedule:classify-timed))
+    (define groups (query:fold route-offer
+      (data:record :phase phase :checking checking :waiting waiting :history history)
+      (data:record :ready (data:vector) :deferred (data:vector) :alarm-ms 0) offers))
+    (define ranked (data:sort-by (data:get groups :ready) :rank))
+    (data:merge (data:select groups (data:vector :withdraw))
+      (data:record :agents (data:take ranked slots)
+        :phase phase :deferred (data:get groups :deferred) :alarm-ms (data:get groups :alarm-ms)))))
+(define schedule:select-after
+  (network [offers phase checking waiting slots]
+    (schedule:resume offers phase checking waiting slots (data:record))))
+(define schedule:select
+  (network [offers phase checking slots]
+    (schedule:select-after offers phase checking (data:vector) slots)))
+
+;; An actor can explore again once its current alternative fails. A pending
+;; check on a refuted alternative must not hold its repair or unrelated work.
+(define schedule:await
+  (network [observations fresh gated]
+    (define active (data:merge (data:zipmap gated gated)
+                     (data:merge (data:index (offering observations "pending") :candidate)
+                                 (data:index fresh :candidate))))
+    (define failed (data:index (offering observations "failed") :candidate))
+    (data:without active (data:keys failed))))
+(define schedule:checking
+  (network [observations fresh]
+    (schedule:await observations fresh (data:vector))))
+
+;; The proof has already named the abandoned alternatives. Restrict a view
+;; to their outstanding experiments, keeping the view's priority order.
+;; Selecting an experiment never frees a slot in this snapshot.
+(define schedule:release
+  (network [view]
+    (network [s]
+      (define decision (data:get s :acc))
+      (define board (data:get s :item))
+      (define gone (data:get decision :pruned))
+      (define rows (offering (data:get board :observations) "pending"))
+      (define eligible-rows (data:where-in rows (data:vector :candidate) gone))
+      (define ids (data:column (view eligible-rows) :experiment))
+      (define others (data:exclude (data:get board :alternatives) gone))
+      (define demand (or (data:get s :context) (data:equal? false (data:empty? others))))
+      (data:record :done (data:pick (data:empty? ids) decision
+        (data:merge decision (data:record :interrupt ids :wake-release demand)))))))
+
+(define schedule:phase
+  (network [checking recovering]
+    (data:pick (data:empty? checking) (data:pick recovering :repair :open) :verify)))
+
+;; Higher priority groups precede lower ones. The selected prefix can span
+;; several groups, so one preferred job does not strand available slots.
+(define schedule:fill
+  (network [slots first-group second-group]
+    (data:take (data:concat first-group second-group) slots)))
+
+;; A held result frees capacity without adding evidence. Notify the scheduler
+;; only if a tool offer was left waiting for a slot.
+(define schedule:capacity
+  (network [slots first-group second-group]
+    (define selected (schedule:fill slots first-group second-group))
+    (data:record :selected selected
+      :waiting (< (data:count selected) (+ (data:count first-group) (data:count second-group))))))
+
+;; A decision can acquire one conditional check, using only capacity left
+;; after normal work. Match an already running or newly selected prerequisite.
+;; Applying another rule preserves an existing selection.
+(define schedule:preview
+  (network [operation]
+    (network [s]
+      (define decision (data:get s :acc))
+      (define board (data:get s :item))
+      (define tools (data:get decision :tools))
+      (define spare (< (data:count tools) (data:get s :context)))
+      (define pending (data:concat (data:get board :active-tests) tools))
+      (define matches (data:supersets pending (data:record :operation operation)))
+      (define selected (data:first (data:add matches :none)))
+      (define candidates (data:get board :alternatives))
+      (define available (and (data:empty? (data:get board :previews))
+                              (data:equal? false (data:has? decision :preview))))
+      (define matched (and (< 0 (data:count candidates)) (< 0 (data:count matches))))
+      (define proposal (data:record :candidate (data:peek (data:concat (data:vector :none) candidates))
+                                    :test (data:get selected :test)))
+      (data:record :done (data:pick (and spare (and available matched))
+        (data:put decision :preview proposal) decision)))))
+
+;; Reserve a bounded set of experiments on the same pending observation.
+;; Count even completed trials against the width until the condition settles.
+;; A later offer may use a free slot without restarting its sibling.
+(define schedule:anticipate
+  (network [operation order width]
+    (define single (schedule:preview operation))
+    (network [s]
+      (define board (data:get s :item))
+      (if (data:has? board :provisional)
+        (let-cell []
+          (define decision (data:get s :acc))
+          (define tools (data:get decision :tools))
+          (define slots (- (data:get s :context) (data:count tools)))
+          (define trials (data:get board :provisional))
+          (define candidates (data:exclude (data:get board :alternatives) trials))
+          (define selected (data:take (data:take (order candidates) (- width (data:count trials))) slots))
+          (define pending (data:concat (data:get board :active-tests) tools))
+          (define matches (data:supersets pending (data:record :operation operation)))
+          (define prior (data:get board :previews))
+          (define possible (data:column (data:pick (data:empty? prior) matches
+            (data:where-in matches (data:vector :test) prior)) :test))
+          (define free (and (data:equal? false (data:has? decision :preview))
+                            (< 0 (data:count selected))))
+          (define proposal (data:record :candidates selected :test (data:first (data:add possible :none))))
+          (data:record :done (data:pick (and free (< 0 (data:count possible)))
+            (data:put decision :preview proposal) decision)))
+        (single s)))))
+
+;; Only a validated prerequisite can release its dependent observation.
+(define schedule:condition
+  (network [ruling outstanding]
+    (define release (data:pick (data:equal? :accept (data:get ruling :decision)) :admit :discard))
+    (data:pick (data:equal? true outstanding) (data:put ruling :preview release) ruling)))
+
+;; Only work with a waiting continuation can block a recovery turn.
+(define schedule:idle
+  (network [board ready checks]
+    (define background (data:pick (data:has? board :background) (data:get board :background) 0))
+    (and (data:empty? ready)
+      (and (data:empty? checks) (data:equal? background (data:get board :inflight))))))

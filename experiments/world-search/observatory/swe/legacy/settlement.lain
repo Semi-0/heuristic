@@ -1,0 +1,39 @@
+;; A parent can inherit its child's pending verification when it wakes
+;; only because the group finished. Explicit evidence has precedence.
+(define schedule:inherit
+  (network [s]
+    (define offer (data:get s :item))
+    (define watch (data:get offer :watch))
+    (define context (data:get s :context))
+    (define roles (data:get watch :roles))
+    (define open (data:exclude roles (data:get context :done)))
+    (define notice (schedule:notice watch (data:get context :facts) :none))
+    (define rows (data:where-in (data:get context :matches) (data:vector :source) roles))
+    (define fresh (data:peek (data:concat (data:vector (data:record :id 0)) rows)))
+    (define settled (and (data:empty? open) (data:equal? :none notice)))
+    (define use (and settled (< (data:get watch :since) (data:get fresh :id))))
+    (define out (data:get s :acc))
+    (data:record :done (data:pick use
+      (data:put out (data:get offer :id) (data:put offer :subject (data:get fresh :subject))) out))))
+
+;; Only replace an eligible continuation, in its original slot. The
+;; downstream scheduler still decides which candidates get checked.
+(define schedule:inherit-results
+  (network [dispatch view]
+    (network [s]
+      (define board (data:get s :board))
+      (define offers (data:get board :offers))
+      (define parents (data:supersets offers (data:record :kind "continue" :subject "")))
+      (define watches (data:column parents :watch))
+      (define waiting (data:where-in parents (data:vector :watch) watches))
+      (define inbox (data:get board :inbox))
+      (define facts (data:pick (data:has? inbox :facts) (data:get inbox :facts) (data:vector)))
+      (define matches (data:where-in (view facts) (data:vector :subject) (data:get board :alternatives)))
+      (define relevant (data:pick (or (data:empty? matches) (data:empty? (data:get board :requirements)))
+                                  (data:vector) waiting))
+      (define updated (query:fold schedule:inherit
+        (data:record :facts facts :done (data:keys (data:get board :done)) :matches matches)
+        (data:index offers :id) relevant))
+      (define ordered (data:values updated (data:column offers :id)))
+      (dispatch (data:pick (data:empty? relevant) s
+        (flow:next s :board (data:put board :offers ordered)))))))

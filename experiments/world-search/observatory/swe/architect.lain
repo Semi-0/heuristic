@@ -1,0 +1,9 @@
+(define planned (= receipt0 true))
+(define planner (agent :flash "architect" (data:vector :decompose :repair)))
+(flow:begin (initial-situation (world:current))
+  (with-tracer (trace:continuations "run")
+    (then (recover (decompose planner
+                     (data:record :id "architect" :port (cell:reference receipt0)
+                                  :cell (cell:reference planned)))
+                   agent:retry)
+          (verify (cell:reference planned)))))

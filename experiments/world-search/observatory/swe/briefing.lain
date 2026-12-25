@@ -1,0 +1,112 @@
+(define swe:react
+  (network [s]
+    (define e (data:get s :event))
+    (define step (swe:respond s e))
+    (data:pick (data:has? e :alongside) (flow:next s :next swe:pair :transition step)
+      (data:record :done (actor:delivery step (data:get e :background))))))
+
+(define swe:judge
+  (network [s]
+    (define e (data:get s :event))
+    (define kind (data:get e :kind))
+    (define port (data:pick (data:equal? kind "verify") swe:solution swe:reproduction))
+    (define decision (explore:judge (data:get e :observed) (data:equal? false (data:equal? kind "probe"))))
+    (define can-tell (and (data:has? (data:get s :branches) port)
+                         (data:equal? false (data:equal? kind "guard"))))
+    (define negative (and can-tell (data:equal? decision :reject)))
+    (define positive (and can-tell (and (data:equal? kind "probe") (data:equal? decision :accept))))
+    (define notice
+      (data:pick (data:equal? decision :accept)
+        (data:pick (data:equal? kind "verify") :passed :accepted)
+        (data:pick negative :refutation
+          (data:pick (data:equal? decision :reject) :rejected :inconclusive))))
+    (define ruling (data:record :decision decision :port port :notice notice
+       :tell (data:pick positive true negative) :accepted positive
+      :after (data:pick (data:equal? kind "verify")
+               (data:pick (data:equal? decision :accept) :none (actor:repair e))
+               (data:pick (data:equal? decision :accept) :finish :request))))
+    (define conditioned (schedule:condition ruling (data:get e :preview)))
+    (data:record :done (actor:delivery conditioned (data:get e :background)))))
+
+;; Keep the current hypothesis and the causes of past repairs visible even
+;; when independent experiments have filled the recent history.
+(define swe:history
+  (feed:combine (feed:latest "refutation" 2)
+    (feed:combine (feed:latest "finding" 2) (feed:latest "proposal" 1))))
+(define swe:common (feed:combine swe:history (feed:limit 8 feed:all)))
+;; Only the issuing worker can request a new check from a private observation.
+;; The ordinary clean-base and candidate verdicts still supply all proof.
+(define swe:recall
+  (feed:matching (data:record :exit 1 :previous "unseen" :requests 0)))
+
+;; Use the strongest location from each file. A traceback takes priority
+;; over a declaration. Prefer examples for the regression author.
+(define swe:matches
+  (feed:then (feed:highest :overlap) (feed:highest :hits)))
+(define swe:locations
+  (feed:combine (feed:matching (data:record :frame true))
+    (feed:combine (feed:matching (data:record :definition true))
+                  (feed:matching (data:record :compound true)))))
+(define swe:anchored (network [rows] (prefer (swe:locations rows) rows)))
+(define swe:files
+  (feed:then swe:matches (feed:then swe:anchored (feed:one-per :file))))
+(define swe:reading-list
+  (network [testing]
+    (define focused (feed:matching (data:record :test testing)))
+    (feed:limit 3
+      (feed:combine (feed:limit 1 focused)
+        (feed:combine (feed:limit 1 (feed:matching (data:record :test (data:equal? false testing))))
+                      feed:all)))))
+(define swe:examples (swe:reading-list true))
+(define swe:definitions (swe:reading-list false))
+(define swe:read
+  (network [s]
+    (define files (swe:files (data:get s :item)))
+    (data:record :done (data:record :examples (data:column (swe:examples files) :id)
+                                     :definitions (data:column (swe:definitions files) :id)))))
+(define swe:relevant
+  (network [offer state]
+    (define subject (data:get offer :subject))
+    (define focus (data:pick (data:equal? subject "") (data:get offer :patch) subject))
+    (define own (data:supersets (data:get state :facts) (data:record :subject focus)))
+    (data:take (feed:join (data:take own 2) (data:get state :common)) 8)))
+
+(define swe:guidance
+  (network [phase missing]
+    (data:pick missing
+      "A clean-base regression is still missing. A probe must fail on the original issue."
+      (data:pick (data:equal? phase :repair)
+        "Repair the cause of the refutation. Keep the accepted checks and change the failed experiment."
+        (data:pick (data:equal? phase :verify)
+          "Verification is in progress. Work on independent evidence or yield."
+          "The regression is established. Focus on an edit that satisfies all accepted checks.")))))
+
+(define swe:brief
+  (network [offer state]
+    (define room (data:get offer :depth))
+    (define fork (and (< 0 room) (< 1 (data:get state :trials))))
+    (define free (data:equal? false (data:equal? true (data:get offer :planning))))
+    (define split (and free (and (< 0 room) (< 0 (data:get state :actors)))))
+    (define trigger (data:pick (data:has? offer :signal)
+                      (data:get (data:get offer :signal) :facts) (data:vector)))
+    ;; An early dependency supplies its matching fact. Only a settled
+    ;; provider without a match needs to send a final report.
+    (define settled (data:equal? :settled (data:get (data:get offer :signal) :state)))
+    (define reports (data:pick (data:equal? "delegate" (data:get offer :kind))
+      (data:concat (data:keys (data:get offer :needs))
+        (data:pick settled (data:get (data:get offer :watch) :roles) (data:vector)))
+      (data:vector)))
+    (define expired (data:equal? :expired (data:get (data:get offer :delay) :state)))
+    (define local (data:pick (and (data:get state :missing) (data:has? offer :diagnostics))
+                    (data:get offer :diagnostics) (data:vector)))
+    (define reading (data:get state :reading))
+    (define read (data:get reading
+                    (data:pick (data:equal? (data:get offer :role) swe:reproduction) :examples :definitions)))
+    (define hint (data:pick expired
+      "Your patch is recorded. The regression agent is still thinking. Supply a probe now that fails on the original issue and passes with the fix."
+      (data:get state :hint)))
+    (data:record :items (data:take (feed:join trigger (swe:relevant offer state)) 8) :hint hint
+      :recall (swe:recall local) :excerpts read :reports reports
+      :revise (and free (data:get state :revise)) :fork fork :split split :drop (data:get offer :children)
+      :planning (data:equal? false free)
+      :patches 6 :chars 1200 :check-space 8000)))

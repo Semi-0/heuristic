@@ -1,0 +1,5 @@
+;; Advertise the shared view language only when a history is available.
+(define swe:view-brief
+  (network [offer state]
+    (define packet (swe:timed-brief offer state))
+    (data:pick (data:has? packet :timeline) (data:put packet :views true) packet)))

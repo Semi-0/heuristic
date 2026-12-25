@@ -1,0 +1,64 @@
+(define domain (network [ref xs] (data:record :cell ref :values xs)))
+(define order-choices (network [choices] choices))
+
+(define enter
+  (network [s]
+    (define stack (data:get s :stack))
+    (define choice (data:get (data:get s :choices) (data:count stack)))
+    (define situation (data:get s :situation))
+    (define frame
+      (data:record :source (data:get choice :cell) :values (data:get choice :values)
+                   :remaining (data:get choice :values) :prefix (situation:facts situation)
+                   :root-id (situation:root-id situation)
+                   :successful? false :failures (data:vector)))
+    (flow:next s :stack (data:add stack frame) :next generate-alternatives)))
+
+(define generate-alternatives
+  (network [s]
+    (define top (data:peek (data:get s :stack)))
+    (flow:next s :next
+      (data:pick (data:empty? (data:get top :remaining))
+        (data:pick (data:get top :successful?) ascend resolve-conflicts)
+        propose))))
+
+(define propose
+  (network [s]
+    (define stack (data:get s :stack))
+    (define frame (data:peek stack))
+    (define xs (data:get frame :remaining))
+    (define source (data:get frame :source))
+    (define assignment (data:put (data:get frame :prefix) source (data:first xs)))
+    (define rest-frame (data:put frame :remaining (data:rest xs)))
+    (define match (proof:match (data:get s :knowledge) (data:get s :situation) assignment))
+    (flow:next s :stack (data:add (data:pop stack) rest-frame)
+      :assignment assignment :proof match
+      :next (data:pick (data:equal? :none match) (data:get s :attempt) reuse-nogood))))
+
+(define publish
+  (network [s]
+    (define source (data:get (data:peek (data:get s :stack)) :source))
+    (define a (world:tell source (data:get (data:get s :assignment) source)))
+    (flow:next s :signal :ok :situation (extend (data:get s :situation) a)
+      :tells (data:inc (data:get s :tells)))))
+
+(define answer
+  (network [s]
+    (define tuple (data:values (data:get s :assignment) (data:get s :outputs)))
+    (define seen (data:get s :answers))
+    (if (data:includes? seen tuple)
+      (flow:next s :next succeeded)
+      (flow:next s :answers (data:add seen tuple) :next succeeded
+        :signal :yield :yield tuple))))
+
+;; Returning to a successful choice must permanently disable resolution there.
+(define succeeded
+  (network [s]
+    (define stack (data:get s :stack))
+    (define top (data:put (data:peek stack) :successful? true))
+    (flow:next s :stack (data:add (data:pop stack) top)
+      :situation (parent (data:get s :situation)) :next generate-alternatives)))
+
+(define ascend
+  (network [s]
+    (define stack (data:pop (data:get s :stack)))
+    (flow:next s :stack stack :next (data:pick (data:empty? stack) finish succeeded))))

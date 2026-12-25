@@ -1,0 +1,17 @@
+;; A descendant challenges the retained rule against fresh confirmations.
+;; Do not assume that a missing confirmation would have been faster.
+(define other (if (= (strategy:measure strategy:prior "(pick 0)") "west")
+  "(network [x] \"east\")" "(network [x] \"west\")"))
+(define revision (strategy:revise strategy:prior "pick" other))
+(define measure
+  "(event:via
+     (feed:matching (data:record :kind \"finding\" :source
+       (if (= (pick 0) \"west\") \"implement/confirm-west\" \"implement/confirm-east\")))
+     strategy:events)")
+(define split-cost (data:get strategy:observations :last-split-ms))
+(define result (strategy:race-on strategy:prior revision measure split-cost))
+(define retain-strategy (data:get result :winner))
+(define trial-inputs (data:get result :inputs))
+(define author (if (= (strategy:measure retain-strategy "(pick 0)") "west") "apply-west" "apply-east"))
+(define accepted (job author (data:vector) (data:vector "patch") "Apply the confirmed correction"))
+(define wake-on (data:vector "refutation"))

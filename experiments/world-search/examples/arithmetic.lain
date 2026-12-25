@@ -1,0 +1,9 @@
+(let-cell [a b]
+  (define sum (+ a b))
+  (define root (world:current))
+  (define left (world:extend root (tell a 1)))
+  (define right (world:extend root (tell a 2)))
+  (define both (world:extend left (tell b 3)))
+  (data:vector (world:observe root (cell:reference a))
+               (world:observe right (cell:reference a))
+               (world:observe both (cell:reference sum))))

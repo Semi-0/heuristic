@@ -1,0 +1,42 @@
+;; Partition the re-observed support into choices and fixed external versions.
+(define ddb:explain
+  (network [s evidence]
+    (define assignment (situation:facts s))
+    (define by-source (data:index (proof:support s evidence) :source))
+    (data:record :kind :failure :root-id (situation:root-id s)
+      :literals (data:select assignment (data:keys by-source))
+      :context (data:set (data:vals (data:without by-source (data:keys assignment)))))))
+
+(define minimize-nogoods
+  (network [known literals context]
+    (define rows (data:keys known))
+    (data:pick (data:empty? (data:submaps rows literals))
+      (data:put (data:without known (data:supersets rows literals)) literals context)
+      known)))
+
+(define ddb:learn
+  (network [knowledge proof]
+    (define known (proof:entries knowledge proof))
+    (data:record :root-id (data:get proof :root-id)
+      :entries (minimize-nogoods known (data:get proof :literals) (data:get proof :context)))))
+(define ddb:applicable?
+  (network [knowledge s]
+    (data:pick (data:equal? :none (proof:match knowledge s (situation:facts s))) false true)))
+;; Original version-only predicate for callers checking a saved external context.
+(define applicable? (network [root context] (world:valid? root context)))
+
+(define learn-nogood
+  (network [s]
+    (define proof (data:get s :proof))
+    (define known (ddb:learn (data:get s :knowledge) proof))
+    (flow:next s :knowledge known :next
+      (data:pick (data:empty? (data:get proof :literals)) finish select-repair))))
+
+(define reuse-nogood
+  (network [s]
+    ;; A match with the proposed value requires no child checkpoint.
+    (define proof (data:get s :proof))
+    (define source (data:get (data:peek (data:get s :stack)) :source))
+    (flow:next s :pruned (data:inc (data:get s :pruned))
+      :next (data:pick (data:has? (data:get proof :literals) source)
+                       accumulate-reason select-repair))))

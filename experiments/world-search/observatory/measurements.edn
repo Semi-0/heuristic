@@ -1,0 +1,12 @@
+{:trial 0 :arm :direct :repairs 0 :activations 7426 :steps 19 :peak-checkpoints 5 :checks 16 :allocated-bytes 3088774248 :capture-ms 946 :peak-requests 3 :tokens 0 :calls 5 :ms 3010 :peak-futures 3}
+{:trial 0 :arm :solo :repairs 1 :activations 3692 :steps 11 :peak-checkpoints 2 :checks 16 :allocated-bytes 1050818184 :capture-ms 171 :peak-requests 1 :tokens 0 :calls 3 :ms 1978 :peak-futures 1}
+{:trial 0 :arm :team :repairs 1 :activations 9278 :steps 23 :peak-checkpoints 5 :checks 16 :allocated-bytes 3519018488 :capture-ms 896 :peak-requests 3 :tokens 0 :calls 6 :ms 3229 :peak-futures 3}
+{:trial 0 :arm :untraced :repairs 1 :activations 9276 :steps 23 :peak-checkpoints 5 :checks 16 :allocated-bytes 1712874992 :capture-ms 0 :peak-requests 3 :tokens 0 :calls 6 :ms 2390 :peak-futures 3}
+{:trial 1 :arm :direct :repairs 0 :activations 7426 :steps 19 :peak-checkpoints 5 :checks 16 :allocated-bytes 3088443984 :capture-ms 838 :peak-requests 3 :tokens 0 :calls 5 :ms 2797 :peak-futures 3}
+{:trial 1 :arm :solo :repairs 1 :activations 3692 :steps 11 :peak-checkpoints 2 :checks 16 :allocated-bytes 1050864872 :capture-ms 174 :peak-requests 1 :tokens 0 :calls 3 :ms 1932 :peak-futures 1}
+{:trial 1 :arm :team :repairs 1 :activations 9276 :steps 23 :peak-checkpoints 5 :checks 16 :allocated-bytes 3517838864 :capture-ms 873 :peak-requests 3 :tokens 0 :calls 6 :ms 3195 :peak-futures 3}
+{:trial 1 :arm :untraced :repairs 1 :activations 9277 :steps 23 :peak-checkpoints 5 :checks 16 :allocated-bytes 1711805240 :capture-ms 0 :peak-requests 3 :tokens 0 :calls 6 :ms 2269 :peak-futures 3}
+{:trial 2 :arm :direct :repairs 0 :activations 7426 :steps 19 :peak-checkpoints 5 :checks 16 :allocated-bytes 3088485232 :capture-ms 850 :peak-requests 3 :tokens 0 :calls 5 :ms 2787 :peak-futures 3}
+{:trial 2 :arm :solo :repairs 1 :activations 3692 :steps 11 :peak-checkpoints 2 :checks 16 :allocated-bytes 1050532224 :capture-ms 171 :peak-requests 1 :tokens 0 :calls 3 :ms 1895 :peak-futures 1}
+{:trial 2 :arm :team :repairs 1 :activations 9277 :steps 23 :peak-checkpoints 5 :checks 16 :allocated-bytes 3517980728 :capture-ms 876 :peak-requests 3 :tokens 0 :calls 6 :ms 3146 :peak-futures 3}
+{:trial 2 :arm :untraced :repairs 1 :activations 9276 :steps 23 :peak-checkpoints 5 :checks 16 :allocated-bytes 1712352248 :capture-ms 0 :peak-requests 3 :tokens 0 :calls 6 :ms 2264 :peak-futures 3}

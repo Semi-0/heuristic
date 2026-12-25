@@ -1,0 +1,28 @@
+;; Nodes arrive after their dependencies. Losing a hard requirement
+;; removes the node. Losing one provider changes only the pending watch
+;; while any other provider survives. A consumed watch has no providers.
+(define actor:reconsider
+  (network [s]
+    (define node (data:get s :item))
+    (define id (data:get node :id))
+    (define out (data:get s :acc))
+    (define removed (data:get out :removed))
+    (define lost (data:select removed (data:get node :sources)))
+    (define providers (data:pick (data:has? node :providers)
+      (data:get node :providers) (data:vector)))
+    (define left (data:exclude providers (data:keys removed)))
+    (define changed (data:equal? false (data:equal? providers left)))
+    (define blocked (or (data:has? removed id)
+      (or (data:equal? false (data:empty? lost)) (and changed (data:empty? left)))))
+    (define watches (data:get out :watches))
+    (data:record :done
+      (data:pick blocked (data:put out :removed (data:put removed id true))
+        (data:pick changed (data:put out :watches (data:put watches id left)) out)))))
+
+(define actor:withdraw-with-alternatives
+  (network [s]
+    (define initial (data:record :removed (data:record (data:get s :target) true)
+                                 :watches (data:record)))
+    (define result (query:fold actor:reconsider :none initial (data:get s :nodes)))
+    (data:record :done (data:record :roles (data:keys (data:get result :removed))
+                                    :watches (data:get result :watches)))))

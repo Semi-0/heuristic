@@ -1,0 +1,6 @@
+;; Call a registered assignment on one input. Callers on independent
+;; paths can now share the same installed query without sharing results.
+(define schedule:invoke
+  (network [assignment]
+    (network [s]
+      (query:fold assignment :none :none (data:vector s)))))

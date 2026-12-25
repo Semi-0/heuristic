@@ -1,0 +1,8 @@
+;; Start two independent investigations. Retain the initial rule, leaving
+;; its inputs open until the next split gets the actual observations.
+(define retain-strategy
+  (strategy:fork strategy:root "(define pick (network [x] \"west\"))"))
+(define survey (network [id port]
+  (job id (data:vector) (data:vector port) "Report a diagnosis")))
+(define accepted (all-goals (survey "west" "evidence-west") (survey "east" "evidence-east")))
+(define wake-on (data:vector))

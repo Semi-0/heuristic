@@ -1,0 +1,101 @@
+;; Ready checks and authors are functions of this situation. An unresolved
+;; sibling contributes no version and cannot delay a check that doesn't use it.
+(define certify:ready
+  (network [done rows]
+    (define satisfied (data:subsets (data:column rows :needs) done))
+    (data:where-in rows (data:vector :needs) satisfied)))
+
+(define arrival:present
+  (network [subjects facts]
+    (data:where-in subjects (data:vector :port) (data:keys facts))))
+
+;; A backjump may precede the first response from a dependent. Only review
+;; a source which existed at the failed checkpoint. Keep pending work separate.
+(define arrival:rebuild
+  (network [s]
+    (define subjects (data:get s :subjects))
+    (define removed (data:get s :removed))
+    (define prior (arrival:present subjects (data:get s :prefix)))
+    (define retained (data:exclude (data:column prior :role) removed))
+    (define affected (data:where-in prior (data:vector :role) (data:rest removed)))
+    (define review (data:concat (data:get s :review) (data:column affected :role)))
+    (define deferred (data:exclude (data:column subjects :role) (data:column prior :role)))
+    (define change (data:record :invalidated removed :retained retained :deferred deferred))
+    (flow:next s :recovery (data:merge (data:get s :recovery) change)
+      :review (data:distinct review) :fixes (data:add (data:get s :fixes) (data:first removed))
+      :next flow:id)))
+
+;; A rejected saved source returns to the available set of repair authors.
+(define arrival:repair
+  (network [s]
+    (define here (data:get s :situation))
+    (define proof (ddb:explain here (data:get s :failure)))
+    (define q (data:get s :request))
+    (if (data:has? (data:get proof :literals) (data:get q :port))
+      (flow:next s :situation (ddb:backjump here proof)
+        :fixes (data:add (data:get s :fixes) (data:get q :role)) :next flow:id)
+      (flow:fail s (data:get s :failure)))))
+
+;; Transfer exactly one checked receipt. The worker's partial world might
+;; predate independent results. Verify the stamp again on the current branch.
+(define arrival:accept
+  (network [s]
+    (define result (data:get s :arrival))
+    (define role (data:get result :name))
+    (define row (data:get (data:get s :by-role) role))
+    (define port (data:get row :port))
+    (define version (data:get (situation:facts (data:get result :situation)) port))
+    (define joined (extend (data:get s :situation) (world:tell port version)))
+    (flow:next s :arrival :none :situation joined
+      :fixes (data:exclude (data:get s :fixes) (data:vector role))
+      :next (then (verify (data:get row :test)) arrival:next))))
+
+(define arrival:listen
+  (network [s]
+    (define ready (data:get s :available))
+    (define fix (data:where-in ready (data:vector :role) (data:get s :fixes)))
+    (define launch (data:exclude ready fix))
+    (define jobs (data:concat (data:column fix :fix) (data:column launch :start)))
+    (flow:next s :next (receive jobs arrival:accept))))
+
+(define arrival:review
+  (network [s]
+    (define row (data:first (data:get s :saved)))
+    (flow:next s :request row
+      :review (data:exclude (data:get s :review) (data:vector (data:get row :role)))
+      :next (then (recover certify:ask arrival:repair) arrival:next))))
+
+(define arrival:work
+  (network [s]
+    (define available (data:get s :available))
+    (define saved (data:where-in available (data:vector :role) (data:get s :review)))
+    (define active (data:pick (data:empty? saved) arrival:listen arrival:review))
+    (flow:next s :saved saved :next (data:pick (data:empty? available)
+      (verify (data:get s :objective)) active))))
+
+(define arrival:verify
+  (network [s]
+    (flow:next s :request (data:first (data:get s :tests))
+      :next (then (recover certify:test certify:recover) arrival:next))))
+
+(define arrival:next
+  (network [s]
+    (define facts (situation:facts (data:get s :situation)))
+    (define subjects (data:get s :subjects))
+    (define checks (data:get s :obligations))
+    (define done (arrival:present subjects facts))
+    (define roles (data:column done :role))
+    (define permitted (data:get s :eligible))
+    (define ready (permitted roles (data:exclude subjects done)))
+    (define tests (permitted roles (data:exclude checks (arrival:present checks facts))))
+    (flow:next s :available ready :tests tests
+      :next (data:pick (data:empty? tests) arrival:work arrival:verify))))
+
+;; The caller chooses both eligibility and how to select a participant.
+(define certify:incremental
+  (network [choose eligible]
+    (network [s]
+      (flow:next s :origin (data:get s :situation) :choose choose :eligible eligible
+        :by-role (data:index (data:get s :subjects) :role) :after-scan arrival:rebuild
+        :attempt 0 :recovery (data:record) :knowledge (data:record)
+        :review (data:vector) :fixes (data:vector) :next arrival:next))))

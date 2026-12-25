@@ -1,0 +1,10 @@
+(let-cell [a b]
+  (define sum (+ a b))
+  (define root (initial-situation (world:current)))
+  (define left (extend root (tell a 2)))
+  (define right (extend root (tell b 3)))
+  (define checks (data:vector (observe left (cell:reference a)) (observe right (cell:reference b))))
+  (define joined (situation:join root left right checks))
+  (define result (observe joined (cell:reference sum)))
+  (data:vector (data:get result :value) (data:count (data:get result :evidence))
+               (situation:join root left (extend root (tell a 7)) checks)))

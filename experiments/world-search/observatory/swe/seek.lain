@@ -1,0 +1,15 @@
+(define reproduced (= receipt0 true))
+(define repaired (= receipt1 true))
+(define integrated (and reproduced repaired))
+(define objective
+  (goal (cell:reference integrated)
+    (data:vector
+      (explore:producer "reproduce" (cell:reference receipt0) (cell:reference reproduced))
+      (explore:producer "implement" (cell:reference receipt1) (cell:reference repaired)))))
+(define swe:active
+  (search:connect
+    (flow:machine
+      (data:record :situation (initial-situation (world:current)) :value objective
+        :knowledge (data:record)
+        :next (with-tracer (trace:continuations "run") (solve-with (goal:arrange both)))))))
+(search:observe "proof" swe:active)

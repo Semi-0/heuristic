@@ -1,0 +1,44 @@
+;; Two controlled rounds. Each pair of proposals starts at the same accepted tip.
+(let-cell [baseline first-delta second-delta]
+  (define score1 (+ baseline first-delta))
+  (define score2 (+ score1 second-delta))
+  (define pass1 (> score1 baseline))
+  (define pass2 (> score2 score1))
+  (define initial (extend (initial-situation (world:current)) (tell baseline 10)))
+  (define reconsider
+    (network [s]
+      (define failed (data:get s :situation))
+      (define accepted (ddb:backjump failed (ddb:explain failed (data:get s :failure))))
+      (flow:next s :signal :ok :situation accepted :value :rejected)))
+  (define improve-search
+    (network [s] (flow:apply s (tell first-delta 1))))
+  (define improve-reasoning
+    (network [s] (flow:apply s (tell first-delta -2))))
+  (define evaluate-candidate
+    (network [s] (flow:check s (cell:reference pass1))))
+  (define improve
+    (recover (then (either improve-search improve-reasoning) evaluate-candidate) reconsider))
+  (define revise-search
+    (network [s] (flow:apply s (tell second-delta -1))))
+  (define revise-reasoning
+    (network [s] (flow:apply s (tell second-delta 2))))
+  (define recheck
+    (network [s] (flow:check s (cell:reference pass2))))
+  (define second-round
+    (recover (then (either revise-search revise-reasoning) recheck) reconsider))
+  (define advance
+    (network [s]
+      (flow:next s :next (data:pick (data:equal? (data:get s :value) true)
+                                    second-round flow:id))))
+  (define outcomes (data:get (flow:run initial (then improve advance)) :answers))
+  (define report
+    (network [outcome]
+      (define s (data:get outcome :situation))
+      (define depth (data:count (actions s)))
+      (define metric
+        (if (data:equal? depth 1) (observe s (cell:reference baseline))
+          (if (data:equal? depth 2) (observe s (cell:reference score1))
+            (observe s (cell:reference score2)))))
+      (data:vector (data:get outcome :value) depth (data:get metric :value))))
+  (data:vector (report (data:first outcomes)) (report (data:get outcomes 1))
+               (report (data:peek outcomes))))

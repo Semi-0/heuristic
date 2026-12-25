@@ -1,0 +1,4 @@
+;; Attach to the same eligible requests as the two-policy comparison.
+(define swe:compare
+  (guide:section "compare" (data:record :experiments true :continuation :offer)
+    "In on-wake compare child situations on trial exits. ((strategy:screen (strategy:expected port :exit)) options rows) takes a vector of situations and selected events. port maps a row to the predicted binding name. :remaining holds survivors. Use strategy:rescreen with fresh rows, or (strategy:report reply result) to trace. For a live test use strategy:predict with strategy:instrument. For two policies use event:compare with strategy:compare and strategy:adopt. Predictions need verification."))

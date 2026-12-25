@@ -1,0 +1,35 @@
+;; A ranked offer is not necessarily a model call. Classify requests
+;; after the application has decided whether to invoke a saved network.
+(define actor:charge-requests
+  (network [issued slots]
+    (define internal (data:supersets (data:column issued :briefing)
+                       (data:record :continuation :invoke)))
+    (define local (data:where-in issued (data:vector :briefing) internal))
+    (define requests (data:exclude issued local))
+    (define overflow (data:exclude requests (data:take requests slots)))
+    (data:exclude issued overflow)))
+
+(define actor:meter
+  (network [deliver charge]
+    (network [s]
+      (define result (data:get (deliver s) :done))
+      (define chosen (charge (data:get result :agents) (data:get s :model-slots)))
+      (data:record :done (data:put result :agents chosen)))))
+
+;; Only expand the ranking if a saved network could otherwise be
+;; crowded out. The same scheduler still handles watches and withdrawal.
+(define actor:independent
+  (network [dispatch metered]
+    (network [s]
+      (define board (data:get s :board))
+      (define offers (data:get board :offers))
+      (define slots (data:get board :agents))
+      (define possible (data:where-in offers (data:vector :continuation)
+                         (data:column offers :continuation)))
+      (define full (and (data:has? board :inbox) (< slots (data:count offers))))
+      (define expand (and full (data:equal? false (data:empty? possible))))
+      (define wider (data:put board :agents (data:count offers)))
+      (define result (dispatch (flow:next s :board (data:pick expand wider board))))
+      (define pending (data:equal? :none (data:get result :done)))
+      (data:pick (and expand pending)
+        (flow:next result :next metered :model-slots slots) result))))

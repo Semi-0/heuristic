@@ -1,0 +1,56 @@
+;; Apply the author's observation rule before placing a tool in the ordinary
+;; queue. The earliest match starts one clock. Further polls cannot renew it.
+(define schedule:gate
+  (network [s]
+    (define entry (data:get s :item))
+    (define rule (data:get entry :gate))
+    (define roles (data:get rule :roles))
+    (define context (data:get s :context))
+    (define times (data:get context :times))
+    (define facts (data:where-in (data:get context :facts) (data:vector :source) roles))
+    (define pattern (data:pick (data:has? rule :match) (data:get rule :match) (data:record)))
+    (define matches (data:supersets (data:where-in facts (data:vector :kind) (data:get rule :on)) pattern))
+    (define per-role ((feed:one-per :source) matches))
+    (define ids (data:column per-role :id))
+    (define first-of (network [rows]
+      (data:peek (data:concat (data:vector (data:record :id 0)) (data:take rows 1)))))
+    (define first-hit (first-of per-role))
+    (define start (data:get times (data:get first-hit :id)))
+    (define sample (first-of (data:supersets facts
+      (data:record :kind (data:get rule :sample) :source (data:get first-hit :source)))))
+    (define measured (< 0 (data:get sample :id)))
+    (define observed (and measured (< (data:get sample :id) (data:get first-hit :id))))
+    (define cost (- start (data:get times (data:get sample :id))))
+    (define cap (data:get rule :grace-ms))
+    (define grace (data:pick (and observed (< cost cap)) cost cap))
+    (define until (+ start grace))
+    (define complete (data:equal? (data:count roles) (data:count ids)))
+    (define expired (and (data:equal? false (data:empty? ids))
+                         (data:equal? false (< (data:get context :now) until))))
+    ;; Completed providers can still have outstanding measurements.
+    (define open (data:exclude roles (data:get context :done)))
+    (define pending (data:where-in (data:get context :pending) (data:vector :source) roles))
+    (define settled (and (data:empty? open) (data:empty? pending)))
+    (define reason (data:pick complete :matched
+      (data:pick expired :expired (data:pick settled :settled :waiting))))
+    (define held (data:equal? reason :waiting))
+    (define alarm (data:pick (and held (data:equal? false (data:empty? ids))) until 0))
+    (define note (data:record :role (data:get entry :role) :state reason :facts ids
+                   :grace-ms grace :sample (data:pick observed (data:get sample :id) 0)))
+    (define out (data:get s :acc))
+    (define blocked (data:get out :held))
+    (data:record :done (data:record :held (data:pick held (data:add blocked entry) blocked)
+      :alarm-ms (schedule:earlier (data:get out :alarm-ms) alarm)
+      :gates (data:add (data:get out :gates) note)))))
+(define schedule:gates
+  (network [view]
+    (network [s]
+      (define input (data:get s :context))
+      (define board (data:get input :board))
+      (define facts (data:get (data:get board :inbox) :facts))
+      (define pending (data:where-in (view facts) (data:vector :subject)
+                       (data:keys (data:get input :checking))))
+      (define times (data:put (data:zipmap (data:column facts :id) (data:get board :fact-ms)) 0 0))
+      (define context (data:record :facts facts :pending pending :times times
+                        :now (data:get board :now-ms) :done (data:keys (data:get board :done))))
+      (data:record :done (query:fold schedule:gate context (data:get s :acc) (data:get s :item))))))

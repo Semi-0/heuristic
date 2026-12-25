@@ -1,0 +1,16 @@
+;; The result is unknown when this network is wired. A measurement can
+;; enable an edit before the competing investigation has finished.
+(define survey (network [name port]
+  (job name (data:vector) (data:vector port) "Report the endpoint convention")))
+(define accepted
+  (all-goals (schedule:using (survey "sample" "evidence-tool") "read")
+             (survey "analyst" "evidence-model")))
+(define wake-on (data:vector "trial" "finding"))
+(define correction (job "correct" (data:vector) (data:vector "patch") "Fix the inclusive count"))
+(define measured (feed:matching (data:record :kind "trial" :source "implement/sample")))
+(define on-wake
+  (network [events budget]
+    (define known (measured events))
+    (define ready (and (< 0 (data:get budget :trials-left)) (= false (data:empty? known))))
+    (define configure (if ready schedule:using (network [task label] task)))
+    (strategy:continue (configure correction "apply") (data:vector "refutation"))))

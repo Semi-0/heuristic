@@ -1,0 +1,5 @@
+;; An arm names a continuation. A tail call to receive keeps matching
+;; outstanding arms. Omission withdraws them and replacement starts fresh.
+(define flow:arm (network [name body] (data:record :name name :body body)))
+(define receive
+  (network [arms after] (data:record :op :receive :arms arms :after after)))

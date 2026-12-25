@@ -1,0 +1,8 @@
+(define swe:assign (schedule:assignment swe:available))
+(define swe:metered (actor:meter swe:deliver actor:charge-requests))
+(define swe:compete
+  (schedule:assignment (actor:independent (schedule:invoke swe:assign) swe:metered)))
+(define swe:normal (schedule:screen swe:assign swe:repair-window? swe:repair-window))
+(define swe:crowded (schedule:screen swe:compete swe:repair-window? swe:repair-window))
+(define swe:ready (schedule:before-by swe:can-inherit? swe:inherit-child
+                    (actor:when-crowded swe:normal swe:crowded)))

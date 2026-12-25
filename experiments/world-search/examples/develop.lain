@@ -1,0 +1,45 @@
+;; The spec is already present. The two remaining producers are independent.
+(let-cell [spec parser evaluator unused]
+  (define parsed (= parser 1))
+  (define integrated (and (= spec 1) (and parsed (= evaluator 1))))
+  (define implement-parser
+    (network [s] (flow:apply s (tell parser 1))))
+  (define parser-test
+    (network [s] (flow:check s (cell:reference parsed))))
+  (define implement-evaluator
+    (network [s] (flow:await s (cell:reference evaluator) flow:id)))
+  (define integration-test
+    (network [s] (flow:check s (cell:reference integrated))))
+  (define project
+    (goal (cell:reference integrated)
+      (data:vector (producer (cell:reference spec) flow:id)
+                   (producer (cell:reference parser) (then implement-parser parser-test))
+                   (producer (cell:reference unused) flow:id)
+                   (producer (cell:reference evaluator) implement-evaluator))))
+  (define initial (initial-situation (world:current)))
+  (define prepared (extend initial (tell spec 1)))
+  (define work (unresolved prepared project))
+  ;; The failing receipt is the last contributing tell in the joined history.
+  ;; The parser checkpoint remains on the path. Only the evaluator is open.
+  (define repair
+    (network [s]
+      (define failed (data:get s :situation))
+      (define prefix (ddb:backjump failed (ddb:explain failed (data:get s :failure))))
+      (define port (data:get (data:first (unresolved prefix project)) :cell))
+      (flow:next s :signal :ok :situation (extend prefix (world:tell port 1)))))
+  (define develop
+    (recover
+      (then (both (data:get (data:first work) :agent)
+                  (data:get (data:peek work) :agent))
+            integration-test)
+      (then repair integration-test)))
+  (define waiting (flow:run prepared develop))
+  (define request (data:first (flow:requests waiting)))
+  (define receipt (data:put request :value 0))
+  (define done (flow:iterate (flow:resume waiting receipt)))
+  (define final (data:get (data:first (data:get done :answers)) :situation))
+  (define result (observe final project))
+  (data:record :open (data:count work) :before-receipt (data:get waiting :status)
+               :integrated (data:get result :value) :support (data:count (data:get result :evidence))
+               :remaining (data:count (unresolved final project))
+               :history (data:count (actions final))))

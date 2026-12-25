@@ -1,0 +1,25 @@
+;; Wrap any ready-job selector. Bind capacity and knowledge at dispatch
+;; time, so neither the architect nor the first job freezes future choices.
+(define team:current
+  (network [dispatch]
+    (network [board]
+      (define offers (data:get board :offers))
+      (define exhausted (data:where-in offers (data:vector :attempts)
+        (data:vector (data:get board :role-limit))))
+      (define unavailable (data:where-in offers (data:vector :role) (data:get board :unavailable)))
+      (define possible (data:exclude offers (data:concat exhausted unavailable)))
+      ;; A result for the same goal has already arrived. Check it before
+      ;; spending another request, leaving unrelated work free to start.
+      (define queued (data:values (data:get board :goals) (data:get board :queued)))
+      (define held (data:where-in possible (data:vector :goal) queued))
+      (define remaining (data:exclude possible held))
+      (define capacity (data:get board :capacity))
+      (define budget (+ (data:count (data:get board :active)) (data:get board :calls-left)))
+      (define context (data:select board (data:vector :done :active)))
+      (define next-board (data:put context :capacity (data:pick (< budget capacity) budget capacity)))
+      (define selected (dispatch (data:put next-board :offers remaining)))
+      (data:record :done (data:merge (data:get selected :done)
+        (data:record :held (data:column held :role)
+                     :exhausted (data:column exhausted :role)))))))
+
+(flow:machine (data:record :next (team:current team:dispatch) :reducers schedule:reducers))

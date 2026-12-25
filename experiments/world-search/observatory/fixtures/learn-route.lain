@@ -1,0 +1,22 @@
+;; Run the same question in two situations. Replaying a winner in a
+;; later split binds fresh inputs without retaining a copy of the events.
+(define candidate
+  (strategy:revise strategy:prior "pick" "(network [x] \"east\")"))
+(define metric
+  "(event:via
+     (feed:matching (data:record :kind \"finding\" :source
+       (if (= (pick 0) \"west\") \"implement/west\" \"implement/east\")))
+     strategy:events)")
+(define result (strategy:race-on strategy:prior candidate metric 0))
+(define trial-inputs (data:get result :inputs))
+(define retain-strategy (data:get result :winner))
+(define selected (strategy:measure retain-strategy "(pick 0)"))
+(define check (network [id port]
+  (job id (data:vector) (data:vector port) "Check the proposed diagnosis")))
+(define repair (job "repair" (data:vector) (data:vector "patch") "Apply the confirmed diagnosis"))
+(define provider (if (= selected "west") "confirm-west" "confirm-east"))
+(define accepted
+  (all-goals
+    (all-goals (check "confirm-west" "evidence-west") (check "confirm-east" "evidence-east"))
+    (schedule:listen repair (data:vector provider) (data:vector "finding"))))
+(define wake-on (data:vector "refutation"))

@@ -1,0 +1,12 @@
+;; A preparation policy decorates a reservation, preserving its eligibility
+;; and timer. Only an authorized reservation can prepare the library.
+(define schedule:preload
+  (network [reserve]
+    (network [team allowance]
+      (let-cell [selected limits active]
+        (define selected (reserve team allowance))
+        (define limits (data:get selected :limits))
+        (define active (< 0 (data:get limits :reserve-after-ms)))
+        (data:pick (or active (data:has? limits :prepare-planner))
+          (data:put selected :limits (data:put limits :prepare-planner active))
+          selected)))))

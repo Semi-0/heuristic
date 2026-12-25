@@ -1,0 +1,119 @@
+;; Test alternative orderings against the same completed observations.
+;; No strategy sees proof capabilities. It may permute a set, never trim it.
+(define lesson:positions
+  (network [ids ranks]
+    (data:zipmap (explore:order ids ranks) (range 1 (data:count ids)))))
+
+;; Work until the first contradiction. A fully passing row costs every check.
+(define lesson:prefix
+  (network [positions failures]
+    (define ordered (data:sort-by failures positions))
+    (data:first (data:add (data:values positions ordered) (data:count positions)))))
+
+;; Replay a work-conserving queue. The free map holds the next available
+;; time of each worker. The first failure to finish can be launched last.
+(define lesson:place
+  (network [s]
+    (define context (data:get s :context))
+    (define row (data:get (data:get context :tests) (data:get s :item)))
+    (define acc (data:get s :acc))
+    (define free (data:get acc :free))
+    (define n (data:count free))
+    (define fresh (< n (data:get context :slots)))
+    (define earliest (data:first (data:sort-by (data:keys free) free)))
+    (define start (data:pick fresh 0 (data:get free earliest)))
+    (define end (+ start (data:get row :ms)))
+    (define last-end (data:get acc :last))
+    (define failure (data:get acc :failure))
+    (define sooner (and (data:equal? (data:get row :kind) "failed")
+                        (or (data:equal? failure 0) (< end failure))))
+    (data:record :done (data:record
+      :free (data:put free (data:pick fresh n earliest) end)
+      :last (data:pick (< last-end end) end last-end)
+      :failure (data:pick sooner end failure)))))
+
+(define lesson:verdict
+  (network [context positions]
+    (define order (data:sort-by (data:keys positions) positions))
+    (define result (query:fold lesson:place context
+      (data:record :free (data:put (data:record) 0 0) :last 0 :failure 0) order))
+    (define failure (data:get result :failure))
+    (data:pick (data:equal? failure 0) (data:get result :last) failure)))
+
+;; Skip partial or inconclusive evidence. The two strategies must face the
+;; same complete cases, including all positive and negative observations.
+(define lesson:score
+  (network [s]
+    (define id (data:get s :item))
+    (define context (data:get s :context))
+    (define acc (data:get s :acc))
+    (define history (data:supersets (data:get context :rows) (data:record :candidate id)))
+    ;; Reconstruct the information available before this candidate's first
+    ;; launch. Neither order may look at the failure it is trying to predict.
+    (define previous (explore:prior (data:first (data:add history (data:record))) 0))
+    (define checks (data:get context :checks))
+    (define order-a (lesson:positions checks (explore:ranks (data:get context :baseline) previous)))
+    (define order-b (lesson:positions checks (explore:ranks (data:get context :challenger) previous)))
+    (define keys (data:column history :test))
+    (define full (and (data:equal? (data:count keys) (data:count order-a))
+                      (data:equal? (data:set keys) (data:set (data:keys order-a)))))
+    (define failed (data:column (offering history "failed") :test))
+    (define queue (data:record :tests (data:index history :test) :slots (data:get context :slots)))
+    (data:record :done (if full
+      (data:record :cases (data:add (data:get acc :cases) id)
+        :before (+ (data:get acc :before) (lesson:prefix order-a failed))
+        :after (+ (data:get acc :after) (lesson:prefix order-b failed))
+        :current-ms (+ (data:get acc :current-ms) (lesson:verdict queue order-a))
+        :proposal-ms (+ (data:get acc :proposal-ms) (lesson:verdict queue order-b)))
+      acc))))
+
+(define lesson:compare
+  (network [s]
+    (define event (data:get s :event))
+    (define checks (data:get event :checks))
+    (define current (data:get event :current))
+    (define proposal (data:get event :proposal))
+    (define observed (data:get event :observations))
+    (define rows (data:concat (offering observed "passed") (offering observed "failed")))
+    (define ids (data:take (data:distinct (data:reverse (data:column observed :candidate))) 8))
+    (define previous (explore:prior event 0))
+    (define baseline (explore:ranks current previous))
+    (define challenger (explore:ranks proposal previous))
+    (define width (data:get event :slots))
+    (define planning (data:get event :planning-ms))
+    (define score (query:fold lesson:score
+      (data:record :rows rows :checks checks :baseline current :challenger proposal :slots width)
+      (data:record :cases (data:vector) :before 0 :after 0 :current-ms 0 :proposal-ms 0) ids))
+    (define slots (range 1 (data:count checks)))
+    (define valid (data:equal? (data:count checks) (data:count challenger)))
+    ;; Require the mean estimated saving on one more similar case to
+    ;; cover this proposal's entire wall time, even if it overlapped work.
+    (define gain (- (data:get score :current-ms) (data:get score :proposal-ms)))
+    (define charge (* planning (data:count (data:get score :cases))))
+    (define accept (and valid (< charge gain)))
+    (define reason (data:pick valid
+      (data:pick (data:empty? (data:get score :cases)) :insufficient
+        (data:pick accept :improved (data:pick (< 0 gain) :cost :incumbent))) :stale))
+    (data:record :done (data:merge (data:select score (data:vector :before :after :cases))
+      (data:record :accepted accept :reason reason :timing
+        (data:record :before (data:get score :current-ms) :after (data:get score :proposal-ms)
+                     :slots width :planning planning)
+        :incumbent (explore:order slots baseline)
+        :challenger (explore:order slots challenger)
+        :prior-slot previous
+        :adaptive (or (data:has? current :after) (data:has? proposal :after))
+        :ranking (data:pick accept proposal current))))))
+
+;; Do not compile a ranking if every check fits in the first wave or
+;; even the total observed service time cannot cover one evaluation.
+(define lesson:available
+  (network [prior]
+    (network [budget]
+      (define b (data:merge (data:record :checks 0 :revisions 0 :failures 0 :slots 1
+                          :check-ms 0 :last-plan-ms 0 :remaining-ms 0) budget))
+      (define n (data:get b :checks))
+      (define previous (data:get b :last-plan-ms))
+      (define cost (data:pick (< 0 previous) previous prior))
+      (and (and (< (data:get b :slots) n) (< n 13))
+        (and (and (< 0 (data:get b :revisions)) (< 0 (data:get b :failures)))
+             (and (< cost (data:get b :check-ms)) (< cost (data:get b :remaining-ms))))))))

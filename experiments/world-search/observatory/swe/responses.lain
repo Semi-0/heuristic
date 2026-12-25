@@ -1,0 +1,62 @@
+(define swe:release (schedule:release feed:all))
+;; These limits belong to this application. Source observations are
+;; read-only context and have no path to a proof receipt.
+(define swe:reading
+  (data:record :extensions (data:vector ".py" ".pyi") :files 8000
+    :bytes 50331648 :blob-bytes 524288 :timeout-ms 3000
+    :symbols 16 :frames 8 :min-length 3 :occurrences 16
+    :above 3 :below 15 :line-chars 120))
+(define swe:configure
+  (network [s]
+    (define requested (data:get s :capacity))
+    (define limit (data:pick (data:equal? :none requested) (data:get swe:limits :agents) requested))
+    (define team (schedule:configure limit swe:solo swe:parallel))
+    (data:record :done (data:put (swe:reserve team (data:get s :reserve)) :reading swe:reading))))
+
+(define swe:revision-open (lesson:available 5500))
+(define swe:alongside
+  (actor:alongside (data:vector :compile :revise)
+                   (data:vector :edit :adopt :fork :base)))
+(define swe:check-alongside
+  (actor:alongside (data:vector :base) (data:vector :edit :adopt :fork)))
+(define swe:on-base
+  (network [s]
+    (data:record :done
+      (data:pick (data:equal? "unseen" (data:get (data:get s :item) :previous))
+        (actor:step :base :wait) (actor:step :prune :request)))))
+
+;; Context is the current step, even for an action accompanying a reply.
+;; Test only the admission rules for the proposed kind of work.
+(define swe:on-budget
+  (network [s]
+    (define e (data:get (data:get s :context) :event))
+    (define kind (data:get (data:get s :item) :kind))
+    (define limited (actor:bounded actor:defaults (data:get e :budget)))
+    (define busy (and (data:equal? "split" kind) (data:equal? true (data:get e :planning))))
+    (data:record :done (data:pick busy (actor:step :busy :request) (data:get limited kind)))))
+(define swe:on-revision
+  (network [s]
+    (define e (data:get (data:get s :context) :event))
+    (define seen (data:get (data:get s :item) :previous))
+    (define revision
+      (data:pick (swe:revision-open (data:get e :budget))
+        (data:pick (data:equal? "unseen" seen)
+          (actor:step :revise :wait) (actor:step :duplicate :request))
+        (actor:step :skip-revision :request)))
+    (data:record :done (data:pick (data:equal? true (data:get e :planning))
+      (actor:step :busy :request) revision))))
+(define swe:on-finish
+  (network [s]
+    (define context (data:get s :context))
+    (define e (data:get context :event))
+    (define open (data:has? (data:get context :branches) swe:reproduction))
+    (define untouched (and (data:equal? false (data:get e :patch))
+                           (data:equal? 0 (data:get e :children))))
+    (define needs-work (and open (and untouched (data:equal? 0 (data:get e :depth)))))
+    (data:record :done (data:pick needs-work
+      (actor:step :missing :request) (data:get s :acc)))))
+
+(define swe:actions
+  (actor:combine actor:defaults
+    (data:record "command" (data:record :effect :edit :after :wait)
+                 "use" (data:record :effect :adopt :after :wait))))

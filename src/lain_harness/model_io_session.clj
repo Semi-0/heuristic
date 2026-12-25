@@ -1,7 +1,6 @@
 (ns lain-harness.model-io-session
   "Local assembly for the model IO experiment; no editor deployment or global rebinding."
   (:require [clojure.string :as str]
-            [graph.lain-editor.runtime.display :as display]
             [propagators.compiler-2.session :as session]
             [propagators.compiler-2.session.files :as files]
             [propagators.compiler-2.session.host :as host]
@@ -36,11 +35,17 @@
       :imports (merge (:imports runtime) (:imports project))
       :evaluation (:evaluation project)})))
 
-(defn compiler []
-  (session/create-session {:id (random-uuid) :run-id (random-uuid)
-                           :native-extensions [retention/extension visualization/extension
-                                               display/extension history/extension observation/extension]
-                           :propagation-options {:max-steps 100000 :timeout-ms 30000}}))
+(defn compiler
+  "Keep display support for existing callers. Headless workers may pass
+   {:display? false} without putting an editor implementation on the classpath."
+  ([] (compiler {}))
+  ([{:keys [display?] :or {display? true}}]
+   (session/create-session
+    {:id (random-uuid) :run-id (random-uuid)
+     :native-extensions (into (cond-> [retention/extension visualization/extension]
+                                display? (conj @(requiring-resolve 'graph.lain-editor.runtime.display/extension)))
+                              [history/extension observation/extension])
+     :propagation-options {:max-steps 100000 :timeout-ms 30000}})))
 
 (defn open! [root source options]
   (let [owner (host/open! (compiler))]

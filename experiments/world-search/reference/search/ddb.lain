@@ -1,0 +1,27 @@
+;; Only classify can dispatch the selected recovery network.
+(define ddb
+  (network [s]
+    (define proof (explain (data:get s :evidence) (data:get s :assignment)))
+    (flow:next s :literals (data:get proof :literals) :context (data:get proof :context)
+                :recoveries (data:inc (data:get s :recoveries)) :next learn-nogood)))
+
+(define search:result
+  (network [s status]
+    (data:record :done
+      (data:put (data:select s
+        (data:vector :knowledge :outputs :tells :recoveries :pruned :jumps :resolutions))
+        :answers (data:distinct (data:get s :answers)) :status status))))
+(define finish
+  (network [s] (search:result s
+    (data:pick (data:empty? (data:get s :answers)) :unsatisfiable :completed))))
+(define search:pending (network [s] (search:result s :pending)))
+(define search:error (network [s] (search:result s :error)))
+
+(define solve
+  (network [policy root choices test outputs]
+    (flow:iterate
+      (data:record :next enter :policy policy :test test :outputs outputs
+                   :root root :world root :choices (order-choices choices)
+                   :assignment (data:record) :stack (data:vector)
+                   :answers (data:vector) :knowledge (data:record)
+                   :recoveries 0 :tells 0 :pruned 0 :jumps 0 :resolutions 0))))

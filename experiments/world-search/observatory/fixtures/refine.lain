@@ -1,0 +1,11 @@
+(define candidate (strategy:revise strategy:prior "width" "(network [n] 1)"))
+(define score "(elapsed (width 2))")
+(define cost (network [branch facts]
+  (if (< 0 (data:get facts :refutations))
+    (strategy:measure branch score) (strategy:measure branch "(width 2)"))))
+(define retain-strategy (strategy:prefer-by strategy:prior candidate cost strategy:observations))
+(define trial-results (data:vector (cost strategy:prior strategy:observations)
+                                   (cost candidate strategy:observations)))
+(define accepted (if (= (strategy:measure retain-strategy "(width 4)") 4)
+    (job "best" (data:vector) (data:vector "patch") "Apply the retained choice")
+    (job "wrong" (data:vector) (data:vector "evidence") "Bad revision")))
