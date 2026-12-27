@@ -29,8 +29,14 @@
                                                  :active :done :ready :blocked :admitted :slots :phase
                                                  :goal :winner :superseded :reused :queued :held :exhausted
                                                  :needs :obligations :check :involved :versions :pivot
-                                                 :invalidated :deferred :artifact :attempt :cause :parked])
+                                                 :invalidated :deferred :artifact :attempt :cause :parked
+                                                 :allocated :request :outcome :team :credits :idle :remaining
+                                                 :withdrawn :wake-ms :provider :consume :disposition
+                                                 :awaiting :stranded :unavailable :transport-loss
+                                                 :allocation-version :repair-context :trials :strategy :resample
+                                                 :turn :turns :authors :basis :learned :covered :coverage])
                             (:kind e) (assoc :kind (name (:kind e)))
+                            (keyword? (:reason e)) (update :reason name)
                             (:support e) (assoc :support (mapv #(update % :status name) (:support e)))))
                         events))]
     (when-not (= (logical before) (logical after))
@@ -66,6 +72,21 @@
     "export" (site/export! (or arg (str dir "/index.html")) (site/catalog dir))
     "test" (do (require 'observatory.test)
                (test/successful? (test/run-tests 'observatory.test)))
+    "test-coverage" (do (require 'observatory.coverage-test)
+                        (test/successful? (test/run-tests 'observatory.coverage-test)))
+    "test-pending" (do (require 'observatory.pending-test)
+                       (test/successful? (test/run-tests 'observatory.pending-test)))
+    "test-outcomes" (do (require 'observatory.outcome-test)
+                        (test/successful? (test/run-tests 'observatory.outcome-test)))
+    "test-recovery" (do (require 'observatory.recovery-test)
+                        (test/successful? (test/run-tests 'observatory.recovery-test)))
+    "test-loss" (do (require 'observatory.loss-test)
+                    (test/successful? (test/run-tests 'observatory.loss-test)))
+    "test-allocated-team" (do (require 'observatory.allocated-team-test)
+                              (test/successful? (test/run-tests 'observatory.allocated-team-test)))
+    "test-allocation" (do (require 'observatory.allocation-test 'observatory.allocation-remote-test)
+                          (test/successful? (test/run-tests 'observatory.allocation-test
+                                                            'observatory.allocation-remote-test)))
     "test-sessions" (do (require 'tests.live-test 'tests.session-worker-test)
                         (test/successful? (test/run-tests 'tests.live-test 'tests.session-worker-test)))
     "test-editor" (do (require 'tests.session-editor-test)
@@ -79,7 +100,7 @@
           (println path)
           (every? #(= :accepted (:type (last (:events %)))) runs))
         (finally (isolate/close! p))))
-    (throw (ex-info "Use demo [TASK], test, test-sessions, test-editor, replay FILE, live [TASK], bench [N], serve [PORT] or export [PATH]" {}))))
+    (throw (ex-info "Use demo [TASK], test, test-allocation, test-allocated-team, test-loss, test-recovery, test-outcomes, test-pending, test-coverage, test-sessions, test-editor, replay FILE, live [TASK], bench [N], serve [PORT] or export [PATH]" {}))))
 
 (defn -main [& [mode arg]]
   (let [ok (try (dispatch (or mode "demo") arg) (finally (shutdown-agents)))]

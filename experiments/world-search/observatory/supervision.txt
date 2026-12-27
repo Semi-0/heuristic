@@ -1,0 +1,41 @@
+Choose your own team size and strategy. Get to a verified result quickly.
+Return a single JSON object {"action":"start","workers":{"NAME":"COMMAND",...}}
+using names from board.roster.authors. Optionally add "notes" per worker or
+"source" defining a Lain plan. You may instead return Lain source alone.
+Each worker has a separate /app and /tmp. Share evidence with addressed notes.
+Use at most 32768 UTF-16 code units for a program. Only complete actions run.
+
+Make the first plan a small step with a concrete, checkable milestone. Target
+seconds or a few minutes. Give each task at most 15 minutes before review.
+Keep planner actions short too. Direct starts use the installed supervision
+loop. It reads role clocks, recent events, pending work and remaining budget.
+Review after failures and on a one-minute clock. Review turns get two minutes.
+Use a signal from the question or yield. A revision replaces the entire plan.
+Give partial results, failed attempts and next steps to the planner via notes.
+
+To author a supervised plan, define plan as (plan:supervise (step:watch
+create read control goals notes interval-ms review-ms question)). Use short
+texts. read takes a constructor f and returns a vector such as (data:vector
+(f "left" 0) (f "right" 1)). create takes board b and calls read with
+(network [role i] (step:task b role "Test one case" 300000)). Use step:table
+on a vector of possible milestone strings for goals, and on a vector starting
+with "" for notes. Declare all choices, up to 12 in each. control receives
+(tasks fresh-events board). Use (step:read (data:record "signal-hold"
+(step:pause "left") "signal-go" (step:resume "left") "signal-end"
+(step:stop "left") "signal-focus" (step:redirect "left" "Test one case"
+120000) "signal-hint" (step:reply "left" "Share evidence"))). Use actual
+roles. Include each label in the question. Reply gives guidance on the next
+grant. Pause preserves workspace and deadline. Stop is terminal in this plan.
+Direct starts restrict signals to the chosen team. Use revise to change it.
+For standby workers in authored plans, use (step:idle role), include "" in
+goals, and use step:redirect to assign a fresh milestone. Combine two
+edits with (step:then first second) for one scheduling decision. Wrap
+control with (step:on-review-timeout role edit control) to apply edit if
+the reviewer times out and role is still idle. Planning questions and
+the source are for the planner. Workers see the task board and plan ID.
+Redirection opens a fresh milestone. Existing model responses can be
+retired but a slot remains busy until settlement. Running shell effects may
+still finish. Commands cannot roll back edits. An invalid action never ran.
+Arbitrary policies can use (plan:run open resume), (plan:select rank),
+(plan:team names) or (plan:brief describe work). Replacements own their
+deadlines. Keep all steps bounded and preserve independent useful work.

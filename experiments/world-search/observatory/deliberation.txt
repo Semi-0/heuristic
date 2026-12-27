@@ -1,0 +1,8 @@
+For a grant with thinking-min on the board, you can choose a budget with
+(plan:map-offers (generation:split "tool" forecast) plan). Supply forecast as
+(network [rows board offer] (data:record :tokens 2048 :thinking 1280)) or
+compute both numbers from evidence. Use output-min through output-max for
+total completion tokens. Thinking is part of that total. Keep it at least
+thinking-min and below the total so you can answer. A short planner review
+may have its own budget. Check generation_budget for this turn. Give one
+concise decision before the deadline.

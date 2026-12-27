@@ -1,0 +1,4 @@
+;; A choice of observation on the split, independent of the scheduling
+;; continuation. Only the verified sender can recall the dispatch request.
+(define dialogue:remember-start
+  (network [split] (data:put split :dispatch-history true)))

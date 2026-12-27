@@ -1,0 +1,4 @@
+program = ["deepswe/open.lain"]
+library = ["flash/portfolio.lain", "allowance.lain", "front.lain", "agenda.lain", "experiment.lain", "incremental.lain", "route.lain", "delegation.lain", "grace.lain"]
+initial = "checkpoint.lain"
+author = "grace.txt"

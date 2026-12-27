@@ -1,0 +1,24 @@
+(define strategy:search true)
+(define packing (strategy:fork strategy:root
+ "(define fit (strategy:instrument
+   (network [capacity]
+    (let-cell [width height fits]
+     (define fits (= (* width height) capacity))
+     (data:record :choices (data:vector (domain (cell:reference width) (data:vector 1 2))
+                                       (domain (cell:reference height) (data:vector 1 2)))
+                  :test (require fits)
+                  :outputs (data:vector (cell:reference width) (cell:reference height)))))))"))
+(define sample (strategy:trial packing "fit" 6))
+(define original (data:vector 0 1))
+(define reverse-order (data:vector 1 0))
+(define describe (network [s] (data:without s (data:vector :replace))))
+(define a (study:explore sample original))
+(define b ((data:get a :replace) 0 (data:vector 1 2 3) reverse-order))
+(define c ((data:get b :replace) 1 (data:vector 1 2 3) original))
+;; The first two expansions add witnesses. Try a sibling, narrow,
+;; empty and reopen the same question from separate checkpoints.
+(define sibling ((data:get a :replace) 1 (data:vector 1 2 3) original))
+(define narrow ((data:get c :replace) 0 (data:vector 1 2) original))
+(define empty-width ((data:get narrow :replace) 0 (data:vector) original))
+(define reopened ((data:get empty-width :replace) 0 (data:vector 1 2 3) reverse-order))
+(define unchanged ((data:get c :replace) 0 (data:vector 3 2 1) original))

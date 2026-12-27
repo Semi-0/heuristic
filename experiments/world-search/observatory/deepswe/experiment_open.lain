@@ -1,0 +1,26 @@
+;; Compare two independent probes and keep a third measurement. A fourth
+;; worker can try a separate derivation while these results come in.
+(define west (strategy:fork strategy:prior
+  "(define route (strategy:instrument (network [n] (data:vector \"left\"))))"))
+(define east (strategy:fork strategy:prior
+  "(define route (strategy:instrument (network [n] (data:vector \"right\"))))"))
+(define observed
+  (network [order rows]
+    (data:count (data:supersets rows
+      (data:record :kind "trial" :source (data:first order) :exit 0)))))
+(define sample (network [b] (data:get b :refutations)))
+(define keep
+  (network [winner] (portfolio:repeat (experiment:use winner "route" sample))))
+(define probes (data:vector "left" "right" "tool"))
+(define accepted (allocation:workers strategy:observations (data:add probes "late") 30000))
+(define wake-on (data:vector))
+(define on-wake
+  (network [rows b]
+    (define seen (data:column (data:supersets rows (data:record :kind "trial")) :source))
+    (if (data:empty? (data:exclude probes seen))
+      (let-cell [compare decision]
+        (define compare (experiment:prefer observed rows
+                          (experiment:route west "route") (experiment:route east "route")))
+        (define decision (compare (sample b) b))
+        (experiment:adopt decision b keep))
+      (allocation:resample (allocation:workers b (data:vector) 30000)))))

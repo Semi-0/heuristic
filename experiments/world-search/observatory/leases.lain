@@ -1,0 +1,323 @@
+;; This side is trusted. A lease identifies a single request, not the
+;; worker, so a late reply cannot close a replacement's slot.
+(define lease:finish
+  (network [board request]
+    (let-cell [busy match draining]
+      (define busy (data:get board :busy))
+      (define match (data:supersets busy (data:record :request request)))
+      (define draining (data:get board :draining))
+      (if (or (data:empty? match) (data:includes? (data:get board :unconfirmed) request))
+        (data:record :status "stale" :board board)
+        (data:record :status (data:pick (data:includes? draining request) "retired" "accepted")
+          :role (data:get (data:first match) :role)
+          :board (data:merge board (data:record
+            :version (data:inc (data:get board :version))
+            :busy (data:exclude busy match)
+            :draining (data:exclude draining (data:vector request)))))))))
+
+;; A shared provider reports only other solves' physical commitments.
+;; Always start from the configured ceiling, even after a zero-slot turn.
+(define lease:provider
+  (network [s]
+    (let-cell [board provider ceiling available]
+      (define board (data:get s :board))
+      (define provider (data:get s :provider))
+      (define ceiling (data:get s :ceiling))
+      (define available (- (data:get provider :limit) (data:get provider :outside)))
+      (data:record :done (data:merge board (data:record
+        :provider provider :shared true :ceiling ceiling
+        :capacity (data:pick (< available ceiling) available ceiling)))))))
+
+;; A new order can reclaim any unused turns. Already started requests
+;; stay charged. Only a completion or an acknowledged stop releases a slot.
+(define lease:balance
+  (network [board offer]
+    (let-cell [busy roles draining team credits protected keep retiring stop
+               ready eligible free start]
+      (define busy (data:get board :busy))
+      (define roles (data:column busy :role))
+      (define draining (data:get board :draining))
+      (define team (data:get offer :team))
+      (define credits (data:take (data:get offer :credits) (data:get board :remaining)))
+      (define protected (data:get board :protected))
+      ;; A withdrawn proof ticket overrides even an explicit keep order.
+      (define keep (data:exclude (data:concat protected team) (data:get board :withdrawn)))
+      (define retiring (data:where-in busy (data:vector :role) (data:exclude roles keep)))
+      (define stop (data:exclude (data:column retiring :request) draining))
+      (define ready (data:exclude (data:get board :ready) roles))
+      (define eligible (data:exclude (data:distinct credits) (data:exclude team ready)))
+      (define free (- (data:get board :capacity) (data:count busy)))
+      (define start (data:take eligible free))
+      (data:record :status "scheduled" :start start :cancel stop
+        :waiting (data:exclude eligible start) :credits credits
+        :idle (- free (data:count start)) :wake-ms (data:get offer :wake-ms)
+        :draining (data:concat draining stop)))))
+
+;; A reservation spends at most one turn per selected role. Keep any
+;; further grants in order for the next arrival, until a policy replaces
+;; them. The version and role identify a call within one solve.
+(define lease:charge
+  (network [s]
+    (let-cell [acc role open]
+      (define acc (data:get s :acc))
+      (define role (data:get s :item))
+      (define open (data:get acc :open))
+      (data:record :done
+        (data:pick (data:includes? open role)
+          (data:merge acc (data:record
+            :open (data:exclude open (data:vector role))
+            :issued (data:add (data:get acc :issued)
+              (data:record :role role :request (data:vector (data:get s :context) role)))))
+          (data:put acc :left (data:add (data:get acc :left) role)))))))
+
+(define lease:reserve
+  (network [board offer]
+    (let-cell [plan tally version issued future updated]
+      (define plan (lease:balance board offer))
+      (define version (data:inc (data:get board :version)))
+      (define tally (query:fold lease:charge version
+        (data:record :open (data:get plan :start) :issued (data:vector) :left (data:vector))
+        (data:get plan :credits)))
+      (define issued (data:get tally :issued))
+      (define future (data:put offer :credits (data:get tally :left)))
+      (define updated (data:merge (data:without board (data:vector :arrived)) (data:record
+        :version version :offer future :draining (data:get plan :draining)
+        :waiting (data:get plan :waiting)
+        :ready (data:exclude (data:get board :ready) (data:get plan :start))
+        :busy (data:concat (data:get board :busy) issued)
+        :remaining (- (data:get board :remaining) (data:count issued)))))
+      (data:merge plan (data:record :board updated :issued issued)))))
+
+;; Validation selects a query stage. Only a current, valid plan runs
+;; the credit fold. Optional coverage defaults to one class per role
+;; for validation alone. Keep the author's actual offer unchanged.
+(define lease:issue
+  (network [s]
+    (data:record :done (lease:reserve (data:get s :board) (data:get s :offer)))))
+
+(define lease:plan-query
+  (network [s]
+    (let-cell [board offer team allowed unique known granted groups valid current]
+      (define board (data:get s :board))
+      (define offer (data:get s :offer))
+      (define team (data:get offer :team))
+      (define allowed (data:get board :roles))
+      (define unique (data:equal? team (data:distinct team)))
+      (define known (data:empty? (data:exclude team allowed)))
+      (define granted (data:empty? (data:exclude (data:get offer :credits) team)))
+      (define groups (data:get (data:merge (data:record :coverage allowed) offer) :coverage))
+      (define valid (and (= (data:count allowed) (data:count groups))
+                         (data:empty? (data:exclude groups allowed))))
+      (define current (and (data:equal? (data:get s :version) (data:get board :version))
+                           (data:equal? false (data:get board :sealed))))
+      (data:pick current
+        (data:pick (and unique (and known (and granted valid)))
+          (data:record :next lease:issue :board board :offer offer)
+          (data:record :done (data:record :status "invalid")))
+        (data:record :done (data:record :status "stale"))))))
+
+;; The initial author needs one turn before its own callback exists.
+;; The same physical limits apply when the provider is already occupied.
+(define lease:bootstrap
+  (network [s]
+    (define team (data:take (data:get s :ready) 1))
+    (data:record :done (data:record :team team :credits team :wake-ms (data:get s :timeout)))))
+(define lease:finish-query
+  (network [s]
+    (data:record :done (lease:finish (data:get s :board) (data:get s :request)))))
+(define lease:continue
+  (network [s]
+    (define board (data:get s :board))
+    (data:record :done (lease:reserve board (data:get board :offer)))))
+
+;; Only a completed search with a current observation of its designated
+;; objective can end speculation. A successful local branch is insufficient.
+(define lease:witness
+  (network [s]
+    (let-cell [answer previous check]
+      (define answer (data:get s :item))
+      (define previous (data:get s :acc))
+      (define check (observe (data:get answer :situation) (data:get s :context)))
+      (data:record :done
+        (if (and (data:equal? (data:get check :status) :ready)
+                 (data:includes? (data:get answer :observations) check))
+          (if (data:equal? (data:get check :value) true)
+            (data:record :verified true :premise-count (data:count (data:get check :evidence)))
+            previous)
+          previous)))))
+
+;; Clear all future grants before stopping outstanding work. In-flight
+;; releases still have to settle, even for an already verified objective.
+(define lease:seal
+  (network [board]
+    (let-cell [empty closed stop]
+      (define empty (data:vector))
+      (define closed (data:merge board (data:record :sealed true :protected empty :ready empty)))
+      (define stop (data:record :team empty :credits empty :wake-ms 0))
+      (data:put (lease:reserve closed stop) :status "verified"))))
+
+(define lease:objective
+  (network [s]
+    (let-cell [board machine proof]
+      (define board (data:get s :board))
+      (define machine (data:get s :machine))
+      (define proof
+        (if (data:equal? (data:get machine :status) :completed)
+          (query:fold lease:witness (data:get s :target) (data:record :verified false)
+            (data:get machine :answers))
+          (data:record :verified false)))
+      (data:record :done
+        (if (data:get board :sealed)
+          (data:record :status "stale")
+          (if (data:get proof :verified)
+            (data:put (lease:seal board) :premise-count (data:get proof :premise-count))
+            (data:record :status "pending")))))))
+
+;; Playback receives the trusted verdict as a recorded input. It never
+;; reconstructs private worlds from the redacted journal.
+(define lease:replay-verdict
+  (network [s]
+    (define board (data:get s :board))
+    (data:record :done (if (data:get board :sealed)
+      (data:record :status "stale") (lease:seal board)))))
+
+;; Losing contact says nothing about physical capacity. Keep the token
+;; occupied, mark its result unusable, and wait for provider evidence.
+(define lease:lost
+  (network [s]
+    (let-cell [board request known held draining]
+      (define board (data:get s :board))
+      (define request (data:get s :request))
+      (define known (data:column (data:get board :busy) :request))
+      (define held (data:get board :unconfirmed))
+      (define draining (data:get board :draining))
+      (data:record :done
+        (if (data:includes? (data:exclude known held) request)
+          (data:record :status "unconfirmed"
+            :disposition (if (data:includes? draining request) "retired" "unavailable")
+            :board (data:merge board (data:record
+              :version (data:inc (data:get board :version))
+              :unconfirmed (data:add held request)
+              :draining (data:distinct (data:add draining request)))))
+          (data:record :status "stale" :board board))))))
+
+;; A cancelled call can free capacity for the *latest* pending offer.
+;; Yield a useful reply first so it can change or end the search.
+(define lease:refill
+  (network [s]
+    (define receipt (data:get s :receipt))
+    (define board (data:get receipt :board))
+    (data:record :done
+      (data:merge (lease:reserve board (data:get board :offer))
+        (data:record :status "retired" :role (data:get receipt :role))))))
+
+(define lease:settle
+  (network [s]
+    (let-cell [receipt board offer accepted retired result]
+      (define receipt (lease:finish (data:get s :board) (data:get s :request)))
+      (define board (data:get receipt :board))
+      (define offer (data:get (data:merge (data:record :offer (data:record)) board) :offer))
+      (define accepted (data:equal? (data:get receipt :status) "accepted"))
+      (define retired (data:equal? (data:get receipt :status) "retired"))
+      (define result (data:pick (and accepted (data:has? offer :coverage))
+                       (data:put receipt :board (data:put board :arrived true)) receipt))
+      ;; Shared capacity can change between a stop and its receipt.
+      ;; Give the owner the receipt before spending another grant.
+      (data:pick (or (data:matches? (data:record :shared true) board)
+                     (data:equal? false retired))
+        (data:record :done result)
+        (data:record :next lease:refill :receipt receipt)))))
+
+;; The ordinary return path can never discharge a lost request. A
+;; provider acknowledgement can discharge only a lost request.
+(define lease:boundary
+  (network [confirmation]
+    (network [s]
+      (let-cell [board request held pending]
+        (define board (data:get s :board))
+        (define request (data:get s :request))
+        (define held (data:get board :unconfirmed))
+        (define pending (data:includes? held request))
+        (data:pick (data:equal? pending confirmation)
+          (data:record :next lease:settle :request request
+            :board (data:put board :unconfirmed (data:exclude held (data:vector request))))
+          (data:record :done (data:record :status "stale" :board board)))))))
+(define lease:arrive (lease:boundary false))
+(define lease:confirm (lease:boundary true))
+
+;; An author's offer can prefer arriving evidence over another scheduling
+;; decision. A withdrawn or draining ticket always needs reconciliation.
+(define lease:feedback
+  (network [board s]
+    (let-cell [policy]
+      (define policy (data:get (data:merge (data:record :offer (data:record)) board) :offer))
+      (and (data:matches? (data:record :feedback-first true) policy)
+           (and (< 0 (data:get s :queued-count))
+                (and (data:empty? (data:get s :withdrawn))
+                     (data:empty? (data:get board :draining))))))))
+
+;; An author can name interchangeable roles. After a productive receipt,
+;; skip a decision only if every ready class still has a live member.
+;; A timer or provider wake has no fresh receipt and must reconsider.
+(define lease:covered
+  (network [board s]
+    (if (data:matches? (data:record :arrived true) board)
+      (let-cell [groups roles active ready]
+        (define groups (data:get (data:get board :offer) :coverage))
+        (define roles (data:zipmap (data:get board :roles) groups))
+        (define active (data:column (data:get board :busy) :role))
+        (define ready (data:get s :ready))
+        (and (< 0 (data:count active))
+          (and (data:empty? (data:get s :withdrawn))
+            (and (data:empty? (data:get board :draining))
+              (data:empty? (data:exclude (data:values roles ready)
+                                         (data:values roles active)))))))
+      false)))
+
+;; Lost clients hold physical capacity but can never publish evidence.
+;; If a worker is still running or an alternative is eligible, keep the
+;; search open. Otherwise there is no logical progress to wait for.
+(define lease:stranded
+  (network [board ready]
+    (let-cell [lost live]
+      (define lost (data:get board :unconfirmed))
+      (define live (data:exclude (data:column (data:get board :busy) :request) lost))
+      (and (< 0 (data:count lost))
+           (and (data:empty? live)
+                (or (data:empty? ready) (= (data:get board :remaining) 0)))))))
+
+;; No new calls need not mean no decisions. Existing leases can still
+;; be kept or withdrawn. Only a terminal receipt can release a drainer.
+;; lease:balance caps every requested credit against :remaining.
+(define lease:exhausted
+  (network [board]
+    (and (= (data:get board :remaining) 0)
+         (data:empty?
+           (data:exclude (data:column (data:get board :busy) :request)
+                         (data:get board :draining))))))
+
+;; Publish new readiness only after the caller has incorporated feedback.
+;; Any proposal sampled on the previous evidence is now obsolete.
+(define lease:observe
+  (network [s]
+    (let-cell [board ready covered]
+      (define board (data:get s :board))
+      (define ready (data:get s :ready))
+      (define covered (lease:covered board s))
+      (data:record :done (data:pick (data:get board :sealed) board
+        (data:merge (data:without board (data:vector :arrived)) (data:record
+          :version (data:inc (data:get board :version))
+          :covered covered
+          :consume (or covered (lease:feedback board s))
+          :stranded (lease:stranded board ready)
+          :exhausted (lease:exhausted board)
+          :withdrawn (data:get s :withdrawn)
+          :ready (data:exclude (data:distinct ready)
+                   (data:concat (data:column (data:get board :busy) :role) (data:get s :withdrawn)))
+          :protected (data:get s :protected))))))))
+(flow:machine (data:record :next lease:plan-query :finish lease:finish-query
+  :issue lease:issue :settle lease:settle :refill lease:refill
+  :continue lease:continue :arrive lease:arrive :observe lease:observe :provider lease:provider
+  :lost lease:lost :confirm lease:confirm
+  :objective lease:objective :replay-verdict lease:replay-verdict :bootstrap lease:bootstrap
+  :reducers (data:vector lease:charge lease:witness)))

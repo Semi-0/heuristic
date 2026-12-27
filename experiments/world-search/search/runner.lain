@@ -1,0 +1,32 @@
+(load-lain "search/continuations.lain")
+(load-lain "search/receive.lain")
+
+;; K is an ordinary continuation, including an entire search.
+;; choose : (State, K) -> K. Return again as data to schedule another
+;; turn. Returning any other K transfers control to that continuation.
+(define runner:make
+  (network [choose]
+    (let-cell [again]
+      (define again
+        (network [s] (flow:next s :next (choose s again))))
+      again)))
+
+;; The guard sees the state left by the preceding turn. On exit preserve
+;; its value for the enclosing continuation. No speculative first turn.
+(define runner:while
+  (network [more? turn]
+    (runner:make
+      (network [s again]
+        (if (more? s) (then turn again) flow:id)))))
+
+;; Reconsider the open arms on each arrival. Put the return edge INSIDE
+;; receive so a waiting peer keeps its ticket through the handler.
+;; Both alternatives are values. Reuse the installed constructors on
+;; every receipt. Only the chosen continuation can open arms or run work.
+(define runner:listen
+  (network [select handle finish]
+    (runner:make
+      (network [s again]
+        (define arms (select s))
+        (data:pick (data:empty? arms) finish
+          (receive arms (then handle again)))))))

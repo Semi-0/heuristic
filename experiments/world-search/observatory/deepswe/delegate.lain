@@ -1,0 +1,8 @@
+;; Scripted worker revision. Hand the remaining work to a peer who
+;; can use the shared observation in its own persistent workspace.
+(define choose
+  (network [b]
+    (allocation:workers b (allocation:among (data:vector "PEER") (portfolio:ready b)) 30000)))
+(define accepted (choose strategy:observations))
+(define wake-on (data:vector))
+(define on-wake (portfolio:repeat choose))

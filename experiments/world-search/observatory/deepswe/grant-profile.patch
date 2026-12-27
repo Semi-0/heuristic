@@ -1,0 +1,217 @@
+--- a/experiments/world-search/observatory/deepswe/pilot.py
++++ b/experiments/world-search/observatory/deepswe/pilot.py
+@@ -8,7 +8,7 @@
+ from task_owner import assignment, read
+ from task_adapter import DEFAULT_ASSEMBLY, LEGACY_DIALOGUE, Native, portfolio
+ from check_grader import PLAN, ROOT, digest, pinned, require, write
+-from meter import MODEL, TEMPLATE, Limits
++from meter import MODEL, TEMPLATE, Limits, TurnLimits, ReasoningLimits, ObjectLimits, decode_limits
+ from pristine import Seed, admitted
+ from task_input import materialize
+ from tool_facts import profiles
+@@ -20,17 +20,29 @@
+ HERE = Path(__file__).resolve().parent
+
+
++# The owner advertises identical capabilities to either client. A policy
++# may spend less than the ceiling on an individual grant. No role, plan
++# name or benchmark task selects a budget here.
++GRANTS = {"fixed":Limits, "variable":TurnLimits, "thinking":ReasoningLimits, "objects":ObjectLimits}
++
++
++def allowance(output, grants="fixed"):
++    require(grants in GRANTS, "Unknown grant profile")
++    base = replace(LIMITS,output=output)
++    return base if grants=="fixed" else GRANTS[grants](**asdict(base),minimum_output=256)
++
++
+ def client(arm, scratch=None, *, assembly=None):
+     require(arm in ("ddb", "autolith"), "Unknown client")
+     return (portfolio(log_bytes=LOG_BYTES, scratch=scratch, assembly=assembly) if arm == "ddb"
+             else Native(scratch=scratch))
+
+
+-def settings(ddb=None, *, assembly=None, output=LIMITS.output):
++def settings(ddb=None, *, assembly=None, output=LIMITS.output, grants="fixed"):
+     if ddb is None:
+         ddb = client("ddb", assembly=assembly)
+     result = dict(model=MODEL, temperature=1.0, template=dict(TEMPLATE),
+-                limits=asdict(replace(LIMITS, output=output)),
++                limits=asdict(allowance(output,grants)),
+                 checkpoint=7200, grader=1800, log_bytes=LOG_BYTES,
+                 policy={key: digest(getattr(ddb, key).encode()) for key in ("initial", "library", "author")},
+                 runner=digest((HERE.parent/"portfolio_runner.lain").read_bytes()))
+@@ -48,11 +60,14 @@
+     name = spec.get("assembly", {}).get("name")
+     require(isinstance(name, str) and name, "Expected a named Lain portfolio")
+     options = dict(assembly=name, output=spec["limits"]["output"])
++    limits = decode_limits(spec["limits"])
++    if type(limits) is not Limits:
++        options["grants"] = next(k for k,cls in GRANTS.items() if type(limits) is cls)
+     require(spec == settings(**options), "Changed frozen policy or budget")
+     return options
+
+
+-def catalog(root, *, assembly=None, output=LIMITS.output):
++def catalog(root, *, assembly=None, output=LIMITS.output, grants="fixed"):
+     """No client process, model request, disk mount or grading call."""
+     kit = root/"toolchains"
+     facts = profiles(kit)
+@@ -71,11 +86,11 @@
+         task = materialize(root, root/"adapter/prompts", number, tools=brief, layer=layer)
+         require(task.name == item["task"] and task.seconds == 10800, "Changed task")
+         pairs.append(dict(task=task.identity(), order=item["order"], solver=disk.image, disk=disk.digest))
+-    return dict(revision=plan["revision"], settings=settings(assembly=assembly, output=output),
++    return dict(revision=plan["revision"], settings=settings(assembly=assembly, output=output, grants=grants),
+                 storage=policy, pairs=pairs), facts, disks
+
+
+-def one(path, root, frozen, number, arm, store, upstream, *, assembly=None, output=LIMITS.output):
++def one(path, root, frozen, number, arm, store, upstream, *, assembly=None, output=LIMITS.output, grants="fixed"):
+     """Perform one explicitly selected assignment. Never select, retry or advance a pair."""
+     require(type(number) is int and 1 <= number <= 10 and arm in ("ddb", "autolith"),
+             "Invalid assignment")
+@@ -88,8 +103,8 @@
+             print(json.dumps(dict(action=action, seconds=time.monotonic()-started, **fields)), file=out)
+
+     try:
+-        limits = replace(LIMITS, output=output)
+-        current, facts, disks = catalog(root, assembly=assembly, output=output)
++        limits = allowance(output,grants)
++        current, facts, disks = catalog(root, assembly=assembly, output=output, grants=grants)
+         require(frozen == current and store.slots == limits.slots and
+                 current["settings"]["limits"] == asdict(limits), "Changed pilot inputs")
+         pair = current["pairs"][number-1]
+@@ -102,7 +117,7 @@
+         event("opening", image=seed.image, digest=seed.digest)
+         with provision(path, root/"volume/tools", policy[layout], roles, event, seed=seed) as scratch:
+             agent = client(arm, scratch, assembly=assembly)
+-            require(settings(agent if arm == "ddb" else None, assembly=assembly, output=output) == current["settings"],
++            require(settings(agent if arm == "ddb" else None, assembly=assembly, output=output, grants=grants) == current["settings"],
+                     "Policy changed during provisioning")
+             record["setup"] = time.monotonic()-started
+             event("ready")
+@@ -131,6 +146,8 @@
+ def selection(parser):
+     parser.add_argument("--output", type=int, default=LIMITS.output,
+                         help="Shared per-call completion allowance for both clients, including reasoning")
++    parser.add_argument("--grants", choices=tuple(GRANTS), default="fixed",
++                        help="Shared per-turn capabilities under the same output ceiling")
+     options = parser.add_mutually_exclusive_group()
+     options.add_argument("--assembly", help=f"Installed portfolio name (default {DEFAULT_ASSEMBLY})")
+     options.add_argument("--legacy-dialogue", dest="assembly", action="store_const", const=LEGACY_DIALOGUE,
+@@ -142,5 +159,5 @@
+     parser.add_argument("root", type=Path)
+     selection(parser)
+     args = parser.parse_args()
+-    print(json.dumps(catalog(args.root.resolve(), assembly=args.assembly, output=args.output)[0],
++    print(json.dumps(catalog(args.root.resolve(), assembly=args.assembly, output=args.output, grants=args.grants)[0],
+                      indent=2, sort_keys=True))
+--- a/experiments/world-search/observatory/deepswe/pilot_metrics.py
++++ b/experiments/world-search/observatory/deepswe/pilot_metrics.py
+@@ -1,6 +1,5 @@
+ """Read-only pilot clocks. Only independently regraded terminals enter matched times."""
+ import argparse
+-from dataclasses import replace
+ from collections import Counter
+ import json
+ from math import isfinite
+@@ -9,7 +8,7 @@
+
+ from audit_finished import finished, journal
+ from check_grader import PLAN, ROOT, pinned, require
+-from meter import valid_usage
++from meter import valid_usage, decode_limits
+ from observe_pilot import arm as observed_arm, feedback, project
+ from pilot import LIMITS, catalog, client, frozen_profile, materialize, read, selection
+ from scratch import Scratch
+@@ -188,7 +187,7 @@
+     layer,brief = facts[pair["task"]["task"]]
+     task = materialize(root,root/"adapter/prompts",number,tools=brief,layer=layer)
+     require(task.identity()==pair["task"], "Task drift")
+-    limits = replace(LIMITS, output=frozen["settings"]["limits"]["output"])
++    limits = decode_limits(frozen["settings"]["limits"])
+     clock, log = finished(path/"attempt",task,agent,limits,verifier_inputs(root/"grading",task))
+     ready,retired = [e["seconds"] for e in disks if e["action"] in ("ready","retired")]
+     require(all(outer[k]==clock[k] for k in ("start","reward","submitted")) and
+@@ -216,7 +215,7 @@
+     return labels
+
+
+-def audit(pilot, assembly=None, output=None):
++def audit(pilot, assembly=None, output=None, grants=None):
+     expected = read(pilot/"frozen.json")
+     if "assembly" in expected["settings"]:
+         profile = frozen_profile(expected)
+@@ -224,9 +223,11 @@
+             assembly = profile["assembly"]
+         if output is None:
+             output = profile["output"]
++        if grants is None:
++            grants = profile.get("grants","fixed")
+     if output is None:
+         output = LIMITS.output
+-    frozen,facts,_ = catalog(pilot.parent,assembly=assembly,output=output)
++    frozen,facts,_ = catalog(pilot.parent,assembly=assembly,output=output,grants=grants or "fixed")
+     require(frozen==expected, "Changed pilot inputs")
+     repos = repositories(frozen)
+     pairs = [dict(task=pair["task"]["task"], repo=repos[n-1],
+@@ -239,6 +240,6 @@
+     parser = argparse.ArgumentParser(description=__doc__)
+     parser.add_argument("pilot",type=Path)
+     selection(parser)
+-    parser.set_defaults(output=None)
++    parser.set_defaults(output=None,grants=None)
+     args = parser.parse_args()
+-    print(json.dumps(audit(args.pilot.resolve(),args.assembly,args.output),indent=2,allow_nan=False))
++    print(json.dumps(audit(args.pilot.resolve(),args.assembly,args.output,args.grants),indent=2,allow_nan=False))
+--- a/experiments/world-search/observatory/deepswe/test_pilot.py
++++ b/experiments/world-search/observatory/deepswe/test_pilot.py
+@@ -140,9 +140,9 @@
+         self.assertEqual(pilot.read(self.path/"terminal.json")["reason"], "TimeoutError")
+
+
+-def inspect(root, *, assembly=None, frozen=None, output=pilot.LIMITS.output):
++def inspect(root, *, assembly=None, frozen=None, output=pilot.LIMITS.output, grants="fixed"):
+     """Stop at the solver boundary after reusing one audited input snapshot."""
+-    snapshot = pilot.catalog(root, assembly=assembly, output=output)
++    snapshot = pilot.catalog(root, assembly=assembly, output=output, grants=grants)
+     if frozen is None:
+         frozen = snapshot[0]
+     require(frozen == snapshot[0], "Pilot settings differ")
+@@ -151,6 +151,10 @@
+     original = pilot.read(root/"toolchains/pilot.json")
+     require(original["settings"]["limits"] == vars(pilot.LIMITS), "Changed baseline limits")
+     original["settings"]["limits"]["output"] = output
++    permitted = pilot.allowance(output,grants)
++    require({k:vars(permitted)[k] for k in vars(pilot.LIMITS)}==original["settings"]["limits"],
++            "A grant capability changed a shared ceiling")
++    original["settings"]["limits"] = vars(permitted)
+     def common(record):
+         shared = {k:v for k,v in record["settings"].items()
+                   if k not in ("policy", "runner", "assembly", "topology")}
+@@ -165,7 +169,7 @@
+         require(abortable is False, "Unexpected provider abort mode for this pilot")
+         pair = frozen["pairs"][task.number-1]
+         if client.name == "ddb":
+-            require(pilot.settings(client, output=output) == frozen["settings"], "Wrong portfolio binding")
++            require(pilot.settings(client, output=output, grants=grants) == frozen["settings"], "Wrong portfolio binding")
+         else:
+             require(not hasattr(client,"assembly"), "Leaked portfolio to native")
+         require(task.identity() == pair["task"] and layer["image"] == pair["solver"]
+@@ -186,7 +190,7 @@
+             for name in pair["order"]:
+                 try:
+                     pilot.one(Path(tmp)/f"{i}-{name}", root, frozen, i, name, SimpleNamespace(slots=4), 1,
+-                              assembly=assembly, output=output)
++                              assembly=assembly, output=output, grants=grants)
+                 except Stop:
+                     continue
+                 raise AssertionError("Unexpected client launch")
+@@ -202,5 +206,5 @@
+     parser.add_argument("--frozen", type=Path, help="Require every field to match this saved configuration")
+     pilot.selection(parser)
+     args = parser.parse_args()
+-    print(json.dumps(inspect(args.root.resolve(), assembly=args.assembly, output=args.output,
++    print(json.dumps(inspect(args.root.resolve(), assembly=args.assembly, output=args.output, grants=args.grants,
+                              frozen=pilot.read(args.frozen) if args.frozen else None), indent=2))

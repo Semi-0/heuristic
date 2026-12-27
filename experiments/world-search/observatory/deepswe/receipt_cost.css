@@ -1,0 +1,9 @@
+#ds .receipt-cost{margin:14px 0;padding:12px 14px;border:1px solid var(--line);border-radius:10px;font-size:13px;font-variant-numeric:tabular-nums}
+#ds .receipt-cost .cap{margin-top:5px}
+#ds .receipt-cost button{padding:3px 7px;font-size:12px;color:var(--blue)}
+#ds .receipt-cost summary{cursor:pointer;color:var(--green);font-weight:600;margin:8px 0}
+#ds .receipt-row{margin:10px 0}
+#ds .receipt-row strong{display:block;font-size:14px;margin:3px 0}
+#ds .receipt-bar{display:flex;height:7px;margin:6px 0;background:var(--line);overflow:hidden;border-radius:4px}
+#ds .receipt-bar i:first-child{background:var(--blue)}
+#ds .receipt-bar i:last-child{background:#80acd9}

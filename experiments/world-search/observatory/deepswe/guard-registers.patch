@@ -1,0 +1,13 @@
+--- a/experiments/world-search/observatory/policy_registers.py
++++ b/experiments/world-search/observatory/policy_registers.py
+@@ -26,7 +26,9 @@
+             # Ignore ordinary advisory fields, including other kinds of lists.
+             values = {k: v for k, v in answer.get("brief", {}).items() if k.startswith("save-")}
+             saved = None
+-            if values and (answer.get("resample") is True or payload.get("source")):
++            # A fresh continuation can retain new lexical cells and still
++            # publish numeric observations for the next accepted wake.
++            if values:
+                 # The observation port requires aligned numeric vectors. Pad
+                 # only at the end. Each reader owns its declared field widths.
+                 try:

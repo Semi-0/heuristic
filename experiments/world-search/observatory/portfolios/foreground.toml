@@ -1,0 +1,6 @@
+# Files in program run on the trusted OpenSession. Library and initial
+# run in the existing isolated allocation worker.
+program = ["foreground.lain", "deepswe/foreground.lain"]
+library = ["flash/portfolio.lain", "allowance.lain", "front.lain", "foreground_policy.lain"]
+initial = "deepswe/foreground_initial.lain"
+author = "deepswe/allocation_prompt.txt"

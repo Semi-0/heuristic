@@ -52,6 +52,7 @@ header{padding:20px 26px;background:white;border-bottom:1px solid var(--line);mi
 .fail{color:var(--rust);background:#fff0e8}
 .running{color:var(--blue);background:#e8f0ff}
 .actions button,.picker,.bordered{background:#fff;border:1px solid #d5dee6;height:35px;font-size:13px;box-shadow:0 1px 2px #12243506}
+.picker,select{min-width:0}
 .picker{border-radius:7px;padding:0 8px 0 12px;gap:3px;white-space:nowrap}
 select{max-width:210px;height:32px}
 #workspace{min-height:0;flex:1;padding:20px 24px 23px;display:flex;flex-direction:column;gap:17px}
@@ -88,6 +89,43 @@ select{max-width:210px;height:32px}
 .scroll{min-height:0;overflow:auto;scrollbar-width:thin}
 .detail{padding:17px}
 .detail p{margin-top:6px}
+.allocation p+h2{margin-top:20px}
+.allocation .check+p{margin:12px 0}
+.allocation p{overflow-wrap:anywhere}
+.context-packet,.allocation .bordered{margin:16px 0}
+.context-packet .row{justify-content:space-between;flex-wrap:wrap;gap:6px}
+.context-packet .check{flex-wrap:wrap}
+.advisory .row{display:flex;padding:4px 0;overflow-wrap:anywhere}
+.advisory .row b{font:12px var(--mono);color:var(--ink)}
+.workspace-role{padding:10px 0;border-bottom:1px solid var(--line)}
+.workspace-role .row{display:flex;justify-content:space-between}
+.shares{display:flex;gap:4px;padding-top:8px}
+.shares i{height:6px;border-radius:3px;flex:1;background:#e4e9ef}
+.shares .used{background:var(--sea)}
+.workspace-code{margin:12px 0}
+.phase-list{padding:8px 12px}
+.phase-row{display:grid;width:100%;grid-template-columns:1fr max-content;gap:4px 16px;align-items:center;text-align:left;padding:9px 10px;font-size:13px;border-bottom:1px solid #eef2f6}
+.phase-row.active{background:#edf8f5}
+.phase-row strong{font-weight:600}
+.phase-row .phase-value,.phase-key{color:#56667c;font-size:12px}
+.phase-value{text-align:right}
+.phase-bars,.phase-numbers{display:grid;grid-template-rows:repeat(2,15px);align-items:center}
+.phase-bars i{display:block;height:8px;border-radius:3px}
+.phase-numbers{font:12px var(--mono);text-align:right;color:#5a6c85}
+.phase-key,.phase-total{display:flex;align-items:center;gap:6px}
+.phase-key i{width:9px;height:9px;border-radius:2px;margin-left:4px}
+.phase-bars i,.phase-key i{background:#8495ad}
+.phase-bars i+i,.phase-key i+i{background:var(--sea)}
+.phase-total{margin-top:12px;font:18px var(--mono);color:#617086}
+.phase-numbers b,.phase-total b{color:var(--sea)}
+.phase-hint{margin-top:18px}
+.phases .panel+.panel{margin-top:0}
+@media(max-width:930px){.phases.beside>.panel:first-child{min-height:490px}}
+.workspace-code summary{cursor:pointer;color:var(--blue)}
+.workspace-code pre{background:#162539;color:white;padding:12px;white-space:pre-wrap;font:12px/1.6 var(--mono);border-radius:8px}
+.context-edge{display:flex;width:100%;justify-content:space-between;border-bottom:1px solid var(--line);text-align:left;padding:9px 0}
+.context-edge>span:first-child{font:12px var(--mono);overflow-wrap:anywhere}
+.allocation .bordered{padding:7px 12px}
 .tabs{display:flex;border-bottom:1px solid var(--line);padding:0 15px;gap:15px}
 .tabs button{font-size:13px;border-radius:0;padding:12px 3px;border-bottom:2px solid transparent;color:var(--muted)}
 .tabs .active{color:var(--sea);border-bottom-color:var(--sea);font-weight:600}
@@ -99,6 +137,8 @@ select{max-width:210px;height:32px}
 .code em{font-style:normal;color:#ffce96}
 .code .changed{background:#32645288}
 .code .removed{background:#91452f66}
+.allocation .code span{white-space:pre-wrap;overflow-wrap:anywhere;padding:0 10px 0 33px;text-indent:-33px}
+.allocation .code i{text-indent:0}
 section+section{margin-top:20px}
 .tabbody .bordered{font-size:12px;width:100%;margin-top:12px}
 .check{display:flex;align-items:center;gap:8px;font-size:12px;padding:9px 0;border-bottom:1px solid #eef1f4}
@@ -109,6 +149,19 @@ section+section{margin-top:20px}
 .hint{background:#f3f6fa;font-size:12px;line-height:1.6;border-radius:8px;padding:11px 13px;color:#536176;overflow-wrap:anywhere}
 .hint.warn{color:#984226;background:#fff3ec}
 .hint.recovery{background:#fff5e9;color:#813519;border-left:3px solid #d47934}
+.experiment{background:#ecf7f5;color:#165c55;border-left:3px solid var(--sea)}
+.experiment details{margin-top:7px;min-width:0}
+.experiment summary{cursor:pointer;font-weight:600}
+.experiment .blocktitle{margin-top:12px}
+.experiment .basis{margin-top:8px;padding:8px 0 0;border-top:1px solid #b7ddd5;overflow-wrap:anywhere}
+.experiment .basis .history{flex-wrap:wrap}
+.experiment .learned{margin:10px 0;padding:9px 10px;background:white;border-radius:6px}
+.experiment .learned .basis{margin-top:3px;padding-top:0;border:0}
+.order-cost{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px 10px;margin:12px 0}
+.order-cost .meter{height:6px;border-radius:4px;background:#d2eae6}
+.order-cost .meter i{display:block;height:100%;border-radius:4px;background:var(--sea)}
+.order-cost span:nth-child(3n){font:12px var(--mono);text-align:right}
+.order-cost .meter:nth-last-child(2) i{background:#65768d}
 .hint button{padding:2px;color:inherit;text-decoration:underline}
 .tabbody{padding:0 17px 18px}
 .history{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
@@ -121,8 +174,12 @@ section+section{margin-top:20px}
 .playback{gap:4px;font-size:12px}
 .playback button{padding:6px}
 #play{background:var(--sea);color:white;padding:7px;border-radius:50%}
-.tick{height:32px;position:relative;display:flex;gap:3px;align-items:center;margin:14px 0 3px}
-.tick button{height:14px;min-width:0;flex:1;padding:0;border-radius:3px;background:#c4cfdc}
+.tick{height:38px;position:relative;display:flex;gap:3px;align-items:center;margin:11px 0 0;padding:0 3px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.tick button{height:14px;min-width:12px;flex:1;padding:0;border-radius:3px;background:#c4cfdc}
+.tick .context.trial{height:26px;background:#9174cc}
+.tick .context.compose{height:22px;background:#86a4de}
+.tick .context.withdraw{height:26px;background:#e58a52}
+.tick .context.verified{height:30px;background:var(--sea)}
 .tick .dispatch,.tick .reply{height:22px;background:#86a4de}
 .tick .admit{height:22px;background:#9174cc}
 .tick .promote{height:30px;background:var(--sea)}

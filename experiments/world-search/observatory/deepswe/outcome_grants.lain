@@ -1,0 +1,16 @@
+;; Fixture author. Gather the paired observations before opening the
+;; next group. Leave surplus capacity idle. The writer owns the edit.
+(define choose
+  (network [b]
+    (define remaining (data:get b :remaining))
+    (define ready (portfolio:ready b))
+    (define cohort
+      (if (= remaining 7) (data:vector "left" "right")
+        (if (= remaining 5) (data:vector "right" "left" "tool")
+          (data:vector "right"))))
+    (define free (and (= (data:get b :busy) 0)
+                      (data:empty? (data:exclude (data:vector "left" "right" "tool") ready))))
+    (allocation:workers b (if free cohort (data:vector)) 30000)))
+(define accepted (choose strategy:observations))
+(define wake-on (data:vector))
+(define on-wake (portfolio:repeat choose))

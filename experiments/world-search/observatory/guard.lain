@@ -1,0 +1,87 @@
+;; A plan can choose an entirely different search network on every wake.
+;; Follow its selected team, keeping one clock per worker across callbacks.
+;; A pause or stop has precedence over a fresh preference for that worker.
+(define guard:follow
+  (network [read tasks b team goal]
+    (let-cell [joining leaving indexed changed present]
+      (define present (data:column (data:supersets tasks (data:record :state "active")) :role))
+      (define joining (allocation:among team
+        (data:column (data:supersets tasks (data:record :state "idle")) :role)))
+      (define leaving (data:exclude present team))
+      (define indexed (data:index tasks :role))
+      (define changed
+        (network [prior]
+          (read (network [role i]
+            (let-cell [task enter exit start]
+              (define task (data:get indexed role))
+              (define enter (step:member role joining))
+              (define exit (step:member role leaving))
+              (define start (network [row]
+                (define age (plan:time b role :model-ms (plan:time b role :tool-ms 0)))
+                (data:pick (= (data:get row :due) 0)
+                  (step:task b role goal (- step:limit age))
+                  (data:put row :state "active"))))
+              ((data:pick enter start
+                (network [row] (data:pick exit (data:put row :state "idle") row))) task))))))
+      ((data:pick (and (data:empty? joining) (data:empty? leaving))
+         (network [prior] prior) changed) tasks))))
+
+;; Intersect permissions, never reorder the author's credits. The only
+;; additional credit is a planner consultation. Preserve earlier alarms,
+;; goal graphs, source continuation, and output bounds for retained roles.
+(define guard:combine
+  (network [offer monitor]
+    (let-cell [team grants review allowed credits earlier wake base outputs limits result]
+      (define team (data:get monitor :team))
+      (define grants (data:get monitor :credits))
+      (define review (allocation:among grants (data:vector "architect")))
+      (define allowed (data:exclude team (data:vector "architect")))
+      (define credits (data:concat review (allocation:among (data:get offer :credits) allowed)))
+      (define earlier (and (data:has? offer :alarm)
+        (or (not (data:has? monitor :alarm))
+            (< (data:get offer :wake-ms) (data:get monitor :wake-ms)))))
+      (define wake (data:pick earlier (data:get offer :wake-ms) (data:get monitor :wake-ms)))
+      (define base (data:merge (data:without offer (data:vector :outputs)) monitor))
+      (define outputs (data:get (data:merge (data:record :outputs (data:vector)) offer) :outputs))
+      (define limits (data:where-in outputs (data:vector :role) credits))
+      (define result (data:put (data:put base :credits credits) :wake-ms wake))
+      (data:pick (data:empty? limits) result (data:put result :outputs limits)))))
+
+;; Keep the parameterized rules in Lain. The application supplies the
+;; roster reader and signal menu as lexical bindings, once per declaration.
+(define guard:goal "Test one hypothesis and share evidence")
+(define guard:opening (data:equal? (portfolio:ready strategy:observations) (data:vector "architect")))
+(define guard:first
+  (network [team rows b]
+    (let-cell [tasks empty result]
+      (define empty (supervise:read (network [role i] (step:idle role))))
+      (define tasks (guard:follow supervise:read empty b team guard:goal))
+      (define result (step:tick tasks tasks (data:vector) b (step:due b 60000)
+                     0 60000 120000 supervise:question 0))
+      (step:save result (scan:through strategy:events) supervise:goals supervise:notes))))
+(define guard:next
+  (network [team rows b]
+    (define edit
+      (network [tasks fresh board]
+        (guard:follow supervise:read (supervise:menu tasks fresh board) board team guard:goal)))
+    (step:poll supervise:read edit supervise:goals supervise:notes 60000 120000
+       supervise:question (data:concat strategy:events rows) b)))
+(define guard:attach
+  (network [rows b offer]
+    (let-cell [selected result]
+      (define selected (data:pick (data:has? b :measurements) guard:next guard:first))
+      (define result (selected (data:get offer :team) rows b))
+      (guard:combine offer (data:get result :plan)))))
+(define guard:keep (network [rows b offer] offer))
+(define guard:policy
+  (network [rows b offer]
+    (let-cell [brief native]
+      (define brief (data:get (data:merge (data:record :brief (data:record)) offer) :brief))
+      (define native (data:has? brief :save-due-ms))
+      ((data:pick (or guard:opening native) guard:keep guard:attach) rows b offer))))
+
+;; The author's declaration binds plan in the same lexical frame.
+(define guard:program (plan:map-offers guard:policy plan))
+(define accepted ((data:get guard:program :open) strategy:observations))
+(define wake-on (data:vector))
+(define on-wake (data:get guard:program :resume))

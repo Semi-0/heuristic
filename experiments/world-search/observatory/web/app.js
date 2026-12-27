@@ -93,6 +93,7 @@ function status(id) {
   if(id==='architect'&&plan)return 'pass'
   if(id==='accepted'&&step.at(-1)?.type==='stopped')return 'fail'
   if(id==='accepted'&&!check(id)&&[...jobs,...(plan?.obligations||[])].some(j=>status(j.id)!=='pass'))return 'pending'
+  if(step.some(e=>e.id===id&&e.type==='unavailable'&&e['transport-loss']))return 'unavailable'
   const parent=groupFor(id),win=parent&&promotion(parent.id)
   if(win)return win.winner===id?'pass':'closed'
   const race=jobs.find(j=>j.id===id)?.alternatives
@@ -103,21 +104,22 @@ function status(id) {
   if(['plan','dispatch','reply','resume','backjump'].includes(e.type))return 'running'
   return e.pass||e.type==='accepted'?'pass':'fail'
 }
-const names={pass:'Verified',fail:'Failed',running:'Running',pending:'Pending',closed:'Superseded'}
+const names={pass:'Verified',fail:'Failed',running:'Running',pending:'Pending',closed:'Superseded',unavailable:'Unavailable'}
 function header() {
   const start=events[0],last=step.at(-1),stats=last.metrics
   const stop=last.type==='stopped',done=last.type==='accepted'
   const calls=step.filter(e=>e.type==='dispatch').length, repairs=step.filter(e=>e.type==='dispatch'&&e.kind==='repair').length
+  const held=stats?.['awaiting-release']??step.reduce((n,e)=>n+(e.type!=='arrival'?0:e.outcome==='unconfirmed'?1:e.outcome==='confirmed'?-1:0),0)
   const passed=jobs.filter(j=>status(j.id)==='pass').length
   const mode=start.mode==='live'?'Live model · '+(start.model||'Flash'):start.mode==='replay'?'Computational replay':'Scripted · '+title(start.mode)
   $('#runHead').innerHTML=`<div class="row"><h1>${esc(start.title)}</h1>${pill(stop?'Stopped':done?'Verified':'In progress',stop?'fail':done?'pass':'running')}</div>
-    <p>${esc(mode)} &nbsp; / &nbsp; ${plan?`${passed} of ${jobs.length} jobs verified`:'Planning'} &nbsp; / &nbsp; ${esc(stop?title(last.reason):stats?.checks?stats.checks+' checks passed':clock(last.ms))}</p>`
+    <p>${esc(mode)} &nbsp; / &nbsp; ${plan?`${passed} of ${jobs.length} jobs verified`:'Planning'} &nbsp; / &nbsp; ${esc(stop?title(last.reason):stats?.checks?stats.checks+' checks passed':clock(last.ms))}${held>0?' · '+esc(held)+' awaiting provider release':''}</p>`
   $('#runStats').innerHTML='<div class="kicker">Run summary</div>'+Object.entries({
     'Duration':clock(last.ms),'Requests':calls,'Repairs':repairs,'Peak in flight':stats?.['peak-requests']??'–','Events':step.length
   }).map(([k,v])=>`<div class="stat"><span>${k}</span><b>${esc(v)}</b></div>`).join('')
 }
 function graphNode(id,label,sub,x,y) {
-  const s=status(id),color={pass:'#098572',fail:'#cb522e',pending:'#a6b0bd',running:'#346acc',closed:'#788496'}[s]
+  const s=status(id),color={pass:'#098572',fail:'#cb522e',pending:'#a6b0bd',running:'#346acc',closed:'#788496',unavailable:'#956325'}[s]
   const repaired=records(id).some(e=>['backjump','reopen'].includes(e.type))
   return `<g class="node ${s==='pass'?'passed':s==='fail'?'failed':''} ${selected===id?'selected':''}" data-id="${esc(id)}" tabindex="0" role="button" aria-label="${esc(label)} · ${names[s]}" transform="translate(${x-101},${y-32})">
     <rect class="card" width="202" height="64" rx="11"/>
@@ -151,10 +153,11 @@ function graph() {
       status(j.id)==='pending'&&invalidatedAt(j.id)>=0?
         (attempts(j.id).length?'Needs recheck':'Waiting for inputs'):
       win?'Via '+title(win.winner):j.alternatives?j.alternatives.length+' alternatives':
-      status(j.id)==='closed'?'Superseded':decision?.held?.includes(j.id)?'Checking sibling':
+      status(j.id)==='unavailable'?'Connection lost':status(j.id)==='closed'?'Superseded':decision?.held?.includes(j.id)?'Checking sibling':
       decision?.exhausted?.includes(j.id)?'At request limit':
       group&&status(j.id)==='pass'?'Selected result':
       waiting&&decision.admitted.includes(j.id)?'Selected':
+      waiting&&decision.ready.includes(j.id)&&decision.credits&&!decision.credits.includes(j.id)?'Held by policy':
       waiting&&decision.ready.includes(j.id)?'Waiting for slot':
       waiting&&decision.blocked.includes(j.id)?(missing.length>1?'Needs '+missing.length+' results':missing.length?'Needs '+missing[0]:'Ready'):
       j.owns.join(', ') + (attempts(j.id).length>1?' · v'+attempts(j.id).length:'')
@@ -197,6 +200,7 @@ function canvas(){
   const scene=network?(inner&&capture.inner?.nodes.length?capture.inner:capture):null
   const [width,height,content]=scene?semantic(scene):graph()
   const legend=scene?[['#63bbaa','Propagator'],['#b8c5d6','Cell']]:[['#098572','Verified'],['#346acc','Running'],['#a6b0bd','Pending'],['#e58a52','Backjump'],['#cb522e','Failed']]
+  if(!scene&&step.some(e=>e.type==='unavailable'&&e['transport-loss']))legend.push(['#956325','Unavailable'])
   if(!scene&&jobs.some(j=>j.alternatives))legend.push(['#788496','Superseded'])
   return `<div class="panel"><div class="bar"><h2>${scene?btn('returnGraph','Return to graph','back')+esc(title(selected)):icon('graph')+'Goal graph'}</h2>
     <div class="tools">${scene&&capture.inner?`<button id="scope" class="smallbtn">${inner?'Outer':'Inner'} scope</button>`:''}
@@ -246,6 +250,53 @@ function recoveryInfo(jump){
      <div class="history">${failure?'<button data-seq="'+failure.seq+'">Failed check</button>':''}
        <button data-seq="${jump.seq}">View event ${jump.seq+1}</button></div></section>`
 }
+function callbackTiming(e){
+  if(e['callback-ms']==null)return ''
+  const summary='<br>Policy &nbsp; '+esc(e['callback-ms'])+' ms · '+(e['cached-callback']?'resumed':'rebuilt')
+  const parts=[['render','Prepare observations'],['extend','Extend world and run policy'],
+               ['observe','Read result'],['project','Validate and return decision']]
+  const ns=e['phases-ns']
+  if(!parts.every(([key])=>Number.isFinite(ns?.[key])&&ns[key]>=0))return summary
+  return summary+'<details class="callback"><summary>Inside the isolated callback</summary>'+
+    parts.map(([key,label])=>label+' &nbsp; '+(ns[key]/1e6).toFixed(2)+' ms').join('<br>')+
+    '</details>'
+}
+function citation(seq,basis){
+  const cited=step.find(s=>s.seq===basis&&s.seq<seq&&
+    (s.type==='reopen'||s.type==='joint'&&s.pass))
+  return cited?`<div class="basis">
+    <b>Policy cites ${esc(cited.check||cited.id)}</b> · ${cited.pass?'passed':cited.reused?'reused failure':'failed'}
+    <div class="history"><button data-seq="${cited.seq}">View evidence</button>
+    ${(cited.authors||[]).map((author,i)=>{
+      const turn=cited.turns[i]
+      const grant=step.find(a=>a.type==='admit'&&a.turn===turn&&a.admitted.includes(author))
+      return grant?`<button data-seq="${grant.seq}">${esc(author)} · lease ${esc(turn)}</button>`:''
+    }).join('')}</div></div>`:''
+}
+function retainedSource(actions){
+  const sources=(actions||[]).map(action=>
+    `<div class="blocktitle">${esc(title(action.op))} ${esc(action.name||'source')}</div>${code(action.source)}`).join('')
+  return sources?`<details><summary>Retained Lain source</summary>${sources}</details>`:''
+}
+const hasStrategy=e=>e?.trials||e?.strategy?.length||e?.learned?.length||e?.basis!=null
+function strategyInfo(e){
+  if(!hasStrategy(e))return ''
+  const history=step.filter(s=>s.seq<e.seq&&hasStrategy(s))
+  const previous=history.at(-1),context=e['repair-context']
+  const learned=e.learned||[]
+  const primary=learned.find(hit=>hit.basis===e.basis)
+  const order=xs=>esc(xs.join(' → ')||'none')
+  return `<section class="hint experiment"><strong>Author strategy ${history.length+1}</strong>
+    ${context?`<br>Reopened &nbsp; ${esc(context.pivot)} · previously ${order(context.displaced)}
+      <br>Participating authors &nbsp; ${order(context.participants)}
+      <br>Retained authors &nbsp; ${order(context.retained)}`:''}
+    ${(e.trials||[]).map((roles,i)=>`<br>${i?'Other order':'Chosen order'} &nbsp; ${order(roles)}`).join('')}
+    ${primary?'':citation(e.seq,e.basis)}
+    ${learned.map(hit=>`<div class="learned"><strong>${esc(title(hit.goal))}</strong> · ${esc(hit.role)}
+      ${citation(e.seq,hit.basis)}${retainedSource(hit.strategy)}</div>`).join('')}
+    ${previous?`<br><button data-seq="${previous.seq}">Previous strategy</button>`:''}
+    ${primary&&JSON.stringify(primary.strategy)===JSON.stringify(e.strategy)?'':retainedSource(e.strategy)}</section>`
+}
 function inspector(labels=['source','inspect']){
   const group=groupFor(selected)
   const job=jobs.find(j=>j.id===selected)||group?.alternatives.find(a=>a.id===selected)
@@ -257,13 +308,21 @@ function inspector(labels=['source','inspect']){
   const result=check(selected,rev),state=rev&&result?(result.pass?'pass':'fail'):status(selected)
   const gate=obligation(selected)
   const brief=job?.brief||(gate?'Public check over '+gate.needs.join(', ')+'.':selected==='architect'?'Decompose the problem into jobs and assign output ports.':'Join the verified implementations and run the complete test suite.')
-  const jump=step.findLast(e=>e.type==='reopen'&&e.invalidated.includes(selected))
+  const jump=step.findLast(e=>e.type==='reopen'&&e.invalidated.includes(group?.id||selected))
   const recovery=recoveryInfo(jump)
   const reuse=result?.type==='recheck'?'<section class="hint">'+(result.reused?'Reused a check for identical sources.':'Rechecked the saved source with its current dependencies.')+' No author request was needed for this check.</section>':''
   const src=sourceFor(selected,revision)
   const decision=step.at(-1)?.type==='admit'?step.at(-1):null
-  const assignment=decision?`<section class="hint dispatch-info"><b>${esc(title(decision.phase))} · ${decision.slots} free of ${events[0].capacity} slots</b>
+  const assignment=decision?`<section class="hint dispatch-info"><b>${esc(title(decision.phase))} · ${esc(decision.slots)} free of ${esc(decision.provider?decision.slots+decision.active.length+(decision.awaiting?.length||0):events[0].capacity)} slots</b>
+    ${decision.provider?'<br>Shared provider &nbsp; '+esc(decision.provider.outside)+' of '+esc(decision.provider.limit)+' held by other solves · '+esc(decision.provider.unresolved)+' awaiting release':''}
+    ${decision.awaiting?.length?'<br>Awaiting provider release &nbsp; '+esc(decision.awaiting.join(', ')):''}
+    ${decision.stranded?'<br>No remaining author can supply evidence':''}
+    ${callbackTiming(decision)}
     <br>Selected &nbsp; ${esc(decision.admitted.join(', ')||'none')}
+    ${decision.covered?'<br><b>Allocation deferred</b> · Active workers cover all ready groups. Wait for a reply or the next wake.':decision.consume?'<br>Consume queued feedback before revising the team':''}
+    ${decision.idle!=null?'<br>After dispatch &nbsp; '+esc(decision.idle)+' idle · '+esc(decision.remaining)+' calls left':''}
+    ${decision.credits?.length?'<br>Turn order &nbsp; '+esc(decision.credits.join(', ')):''}
+    ${decision.withdrawn?.length?'<br>Withdrawn &nbsp; '+esc(decision.withdrawn.join(', ')):''}
     <br>In flight &nbsp; ${esc(decision.active.join(', ')||'none')}
     ${decision.queued?.length?'<br>Replies queued &nbsp; '+esc(decision.queued.join(', ')):''}
     ${decision.held?.length?'<br>Awaiting sibling check &nbsp; '+esc(decision.held.join(', ')):''}
@@ -282,16 +341,32 @@ function inspector(labels=['source','inspect']){
   return `<div class="panel inspector"><div class="bar"><h2>${icon('info')}Inspector</h2>${pill(names[state],state)}</div>
    <div class="scroll"><div class="detail"><h3>${esc(title(selected))}</h3><p>${esc(brief)}</p></div>
    <div class="tabs">${labels.map(k=>`<button data-tab="${k}" class="${tab===k?'active':''}">${icon(k==='source'?'source':'evidence',15)}${k==='source'?'Source':'Evidence'}</button>`).join('')}</div>
-   <div class="tabbody"><section style="margin-top:14px">${assignment}${recovery}${reuse}${race}${versions}${body}</section></div></div></div>`
+   <div class="tabbody"><section style="margin-top:14px">${assignment}${strategyInfo(decision)}${recovery}${reuse}${race}${versions}${body}</section></div></div></div>`
 }
 function description(e) {
   switch(e.type){
+    case 'allocation':return allocationSummary(e)
+    case 'provider':return providerSummary(e)
+    case 'context':return contextSummary(e)
+    case 'workspace':return workspaceSummary(e)
+    case 'phase':return e.label+' · '+clock(e.duration)
     case 'step':return `${title(e.op)} · ${e.ready} ready · ${e.waiting} waiting${e.parked?' · '+e.parked+' tickets held':''} · ${e.joins} joins`
     case 'dispatch':return `${title(e.kind)} · revision ${e.revision} · from ${short(e.parent)}`
-    case 'admit':return `${title(e.phase)} · ${e.admitted.length?'Start '+e.admitted.join(', '):'No new requests'} · ${e.active.length} in flight · ${e.blocked.length} blocked`
+    case 'admit':{
+      if(e.covered)return 'Allocation deferred · '+e.active.join(', ')+' still working'
+      if(e.stranded)return 'No remaining author can supply evidence'
+      if(e.consume)return 'Consume queued feedback · '+e.queued.join(', ')
+      const decision=e.trials?'Author comparison · '+e.trials.map(xs=>xs.join(', ')||'none').join(' vs ')+' · '+e['callback-ms']+' ms':
+        `${title(e.phase)} · ${e.admitted.length?'Start '+e.admitted.join(', '):'No new requests'} · ${e.active.length} in flight · ${e.blocked.length} blocked`+(e.idle!=null?` · ${e.idle} idle · ${e.remaining} calls left`:'')
+      return decision+(e.learned?.length?' · Learned from '+e.learned.map(hit=>hit.role).join(', '):'')
+    }
+    case 'arrival':
+      if(e.outcome==='unconfirmed')return 'Client disconnected · '+title(e.request[1])+' still occupies a slot'
+      if(e.outcome==='confirmed')return 'Provider released slot · '+title(e.request[1])
+      return e.request?`${title(e.outcome)} · ${title(e.request[1])} · lease ${e.request[0]}`:'Recheck allocation'
     case 'promote':return `${title(e.winner)} verified ${e.id} · Superseded ${e.superseded.join(', ')}`
-    case 'retire':return `Stopped waiting for ${e.id} v${e.revision} · ${e.cause==='withdrawn'?'Inputs invalidated':title(e.goal)+' verified'}`
-    case 'unavailable':return `${title(e.reason)} · No proof received`
+    case 'retire':return e['transport-loss']?'Withdrawn request disconnected · awaiting release':`Stopped waiting for ${e.id} v${e.revision} · ${e.cause==='withdrawn'?'Inputs invalidated':title(e.goal)+' verified'}`
+    case 'unavailable':return e['transport-loss']?'Connection lost · no evidence received':`${title(e.reason)} · No proof received`
     case 'reply':return `Revision ${e.revision} · ${e.latency} ms worker${e['queue-ms']!=null?' · '+e['queue-ms']+' ms queued':''}${e.tokens?' · '+e.tokens+' tokens':''}`
     case 'reopen':return `${e.reused?'Reused failure for':'Failed'} ${e.check} · Repair ${e.pivot} · Kept ${e.retained.join(', ')||'no other jobs'}`
     case 'recheck':return e.reason||`Rechecked ${e.id} v${e.revision} with updated dependencies`
@@ -314,8 +389,8 @@ function lanes(){
 }
 function items(){
   const tests=['checked','joint','recheck']
-  const kinds={source:['reply','plan'],agents:['admit','dispatch','reply','promote','retire','unavailable'],worlds:[...tests,'join','backjump','reopen'],evidence:[...tests,'join','promote','reopen'],recovery:['backjump','reopen','rejected','stopped','unavailable']}
-  const filtered=step.filter(e=>!kinds[view]||kinds[view].includes(e.type)||view==='recovery'&&tests.includes(e.type)&&!e.pass)
+  const kinds={source:['reply','plan'],agents:['admit','arrival','dispatch','reply','promote','retire','unavailable'],worlds:[...tests,'join','backjump','reopen'],evidence:[...tests,'join','promote','reopen'],recovery:['backjump','reopen','rejected','stopped','unavailable']}
+  const filtered=step.filter(e=>((view==='recovery'||view==='worlds'||view==='source')&&hasStrategy(e))||!kinds[view]||kinds[view].includes(e.type)||view==='recovery'&&tests.includes(e.type)&&!e.pass)
   const list=filtered.map(e=>{
     const state=e.pass===false||['backjump','reopen','rejected','stopped'].includes(e.type)?'fail':e.pass?'pass':''
     const desc=view==='worlds'&&e.type!=='backjump'?`${short(e.parent||'join')} → ${short(e.world)} · ${description(e)}`:description(e)
@@ -326,7 +401,13 @@ function items(){
 }
 function timeline(){
   const e=events[at]
-  const ticks=events.map((evt,i)=>`<button data-seq="${i}" title="${esc((i+1)+' · '+title(evt.type)+' '+(evt.id||evt.op||''))}" aria-label="Event ${i+1}" class="${inView(evt,'timeline')?'tracked':''} ${evt.pass===false||['rejected','stopped'].includes(evt.type)?'error':evt.type} ${i===at?'current':i>at?'future':''}"></button>`).join('')
+  const ticks=events.map((evt,i)=>{
+    const context=evt.type==='context'
+    const label=context?contextActions[evt.action]||'Context':evt.type==='phase'?evt.label:title(evt.type)
+    const kind=evt.pass===false||['rejected','stopped'].includes(evt.type)?'error':evt.type
+    const action=context&&Object.hasOwn(contextActions,evt.action)?evt.action:''
+    return `<button data-seq="${i}" title="${esc((i+1)+' · '+label+' '+(evt.id||evt.op||''))}" aria-label="Event ${i+1}" class="${inView(evt,'timeline')?'tracked':''} ${esc(kind)} ${esc(action)} ${i===at?'current':i>at?'future':''}"></button>`
+  }).join('')
   return `<div class="panel timeline">
    <div class="bar"><h2>${icon('timeline')}Timeline</h2><div class="playback">${btn('prev','Previous event')}${btn('play',timer?'Pause':'Play replay',timer?'pause':'play')}${btn('next','Next event')}<span class="divider"></span><span class="mono">${at+1} / ${events.length}</span></div></div>
    <div class="tick">${ticks}</div><input id="scrub" aria-label="Replay position" type="range" min="0" max="${events.length-1}" value="${at}">
@@ -345,6 +426,475 @@ function layout(d){
     default:return ''
   }
 }
+const requestLabel=([v,w])=>w+' · v'+v
+const allocationNames={open:'Ledger opened',observed:'Evidence updated',invalid:'Invalid proposal',wake:'Recheck allocation',
+  unconfirmed:'Awaiting provider release',confirmed:'Provider release confirmed',
+  verified:'Objective verified',
+  stale:'Stale proposal',scheduled:'Team revised',continued:'Credits reconsidered',
+  retired:'Exit confirmed',accepted:'Reply accepted'}
+function allocationSummary(e){
+  const parts=[]
+  if(e.trials)parts.push('Selected '+(e.trials[0].join(' → ')||'none')+' from '+e.trials.length+' alternatives')
+  if(e.experiment?.prior!=null)parts.push('Prior rule available')
+  if(e.covered)parts.push('Allocation deferred · Active workers cover all ready groups')
+  else if(e.consume)parts.push('Consume queued feedback · '+e['queued-count']+' waiting')
+  if(e.action==='unconfirmed')parts.push('Client disconnected · slot still occupied')
+  if(e.stranded)parts.push('No remaining author can supply evidence')
+  if(e.sealed&&e.unconfirmed?.length)parts.push(e.unconfirmed.length+' awaiting provider release')
+  if(e.action==='confirmed')parts.push('Provider released slot')
+  if(e.provider)parts.push(e.provider.outside+' of '+e.provider.limit+' slots used by other solves · '+e.provider.unresolved+' awaiting release')
+  if(e.action==='verified')parts.push('Verified at search revision '+e['proof-version']+' · '+e['premise-count']+' supporting premises')
+  if(e.signals){
+    parts.push(e.wake?'Callback':'New source')
+    if('tokens-free' in e.signals)parts.push(e.signals['tokens-free'].toLocaleString('en-US')+' tokens free at decision')
+    for(const key of ['progress','uncertain','waiting','backjumps']){
+      if(key in e.signals)parts.push(title(key)+' '+e.signals[key])
+    }
+  }
+  if(e.receipt)parts.push(requestLabel(e.receipt))
+  if(e.cancel.length)parts.push('Stop requested for '+e.cancel.map(requestLabel).join(', '))
+  if(e.issued.length)parts.push('Started '+e.issued.map(requestLabel).join(', '))
+  if(e.waiting.length)parts.push('Waiting for space · '+e.waiting.join(', '))
+  if(['invalid','stale'].includes(e.action))parts.push('No change to the allocation')
+  if(!parts.length)parts.push(e.idle+' idle · '+e.remaining+' turns left')
+  return parts.join(' / ')
+}
+const providerLabels={starting:'Solver started',exit:'Solver exited',reaped:'Workspace cleanup',
+  sandbox:'Sandbox ready',committed:'Patch committed','tool-feedback':'Tool feedback arrived',
+  backjump:'Backjump',released:'Provider settled',settled:'Final balance',complete:'Supervisor finished'}
+function providerSummary(e) {
+  switch(e.action){
+    case 'starting':return 'New session · '+e.clientName
+    case 'exit':return e.interrupted?'Interrupted · '+e.balance.held.toLocaleString('en-US')+' tokens still reserved':'Repair verified in the fixture'
+    case 'reaped':return e.removed+(e.removed===1?' container removed':' containers removed')
+    case 'sandbox':return 'Isolated tool workspace opened'
+    case 'committed':return 'Committed bytes checked before interruption'
+    case 'tool-feedback':return 'Shell result reached the next request while another session held a slot'
+    case 'backjump':return 'Public check failed · a peer still holds one slot'
+    case 'released':return 'Usage confirmed after exit · one slot returned'
+    case 'settled':return 'Replacement finished with no outstanding requests'
+    case 'complete':return 'All clients closed and descendants reaped'
+  }
+}
+function providerView(){
+  const names=new Map(step.filter(e=>e.action==='starting').map(e=>[e.client,e.clientName]))
+  const balances=new Map(step.filter(e=>e.balance).map(e=>[e.subject,e.balance]))
+  const total=key=>[...balances.values()].reduce((s,b)=>s+b[key],0)
+  const removed=step.reduce((n,e)=>n+(e.removed||0),0)
+  $('nav').innerHTML='<button class="active" aria-label="Provider" disabled>'+icon('agents')+'<span>Provider</span></button>'
+  $('#runHead').innerHTML=`<div class="row"><h1>Shared inference</h1>${pill('Scripted')}</div>
+    <p>${esc(events[0].limit)} slots · Independent sessions · Supervisor clock</p>`
+  $('#runStats').innerHTML='<div class="kicker">Recorded balances</div>'+Object.entries({
+    'Sessions':names.size,'Calls':total('calls'),'Awaiting release':total('busy'),'Containers removed':removed
+  }).map(([k,v])=>`<div class="stat"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')
+  const list=step.slice().reverse().map(e=>`<button data-seq="${esc(e.seq)}" class="item ${e===step.at(-1)?'active':''}">
+    <time>${clock(e.ms)}</time><span class="grow"><b>${esc(providerLabels[e.action])}</b>
+    <p>${esc(providerSummary(e))}</p></span>${pill(e.action==='complete'?'All':names.get(e.action==='released'?e.subject:e.client),e.interrupted?'fail':e.action==='released'?'pass':'')}</button>`).join('')
+  const details=[...names].map(([key,name])=>{
+    const b=balances.get(key)
+    return `<section class="hint"><div class="row"><b>${esc(name)}</b>
+      ${pill(!b?'Active':b.busy?'Awaiting release':'Settled',!b?'running':b.busy?'fail':'pass')}</div>
+      <p>${b?esc(b.calls)+' calls · '+esc(b.used.toLocaleString('en-US'))+' tokens used · '+esc(b.held.toLocaleString('en-US'))+' held':'No closing balance yet'}</p></section>`
+  }).join('')
+  return `<div class="beside"><section class="panel"><div class="bar"><h2>${icon('agents')}Supervisor events</h2></div>
+    <div class="list">${list}</div></section><section class="panel inspector"><div class="bar"><h2>Session balances</h2></div>
+    <div class="scroll detail">${details}<p>Each balance appears when the solver exits. Only final provider usage releases a pending reservation.</p>
+    <p>Use the session selector to inspect individual DDB grants.</p></div></section></div>${timeline()}`
+}
+// A retained action records available source. It doesn't tell us whether
+// the policy called it. The evaluator's reuse bit describes a continuation.
+function orderHistory(){
+  const history=new Map()
+  let previous,change,advanced
+  for(const e of step){
+    if(e.action!=='scheduled')continue
+    const info=e.experiment, actions=info?.actions
+    if(!Array.isArray(actions)){previous=change=advanced=undefined;continue}
+    // Resampling preserves a callback even after a cold evaluator rebuild.
+    // Never infer its history across a new policy, checkpoint or missing data.
+    const tracked=e.wake&&typeof info.resample==='boolean'&&info.restart==null
+    if(!tracked)advanced=undefined
+    const same=(a,b)=>a.op===b.op&&a.name===b.name&&a.source===b.source
+    const extendsPrior=previous&&actions.length>=previous.length&&previous.every((a,i)=>same(a,actions[i]))
+    const unchanged=extendsPrior&&previous.length===actions.length
+    const added=extendsPrior?actions.slice(previous.length):actions
+    const state=!actions.length?'No retained source':unchanged?'Retained source unchanged':
+      previous&&!extendsPrior?'Retained source replaced':'Source retained'
+    const names=added.map(a=>a.name||a.op).join(', ')
+    const mode=info.reused===true?'Continuation in memory':info.reused===false?'Continuation rebuilt':
+      e.wake?'Callback':'New policy'
+    const callback=tracked?(info.resample?'Callback unchanged':'Callback advanced'):''
+    history.set(e,{mode,state,names,change,callback,advanced})
+    if(tracked&&!info.resample)advanced=e
+    if(!unchanged)change=actions.length||previous?.length?e:undefined
+    previous=actions
+  }
+  return history
+}
+function orderCosts(info){
+  // The result phase includes its own subphases. Count it just once.
+  const ns=info['phases-ns'], keys=['world','bindings','source','result']
+  if(!ns||!keys.every(k=>Number.isSafeInteger(ns[k])&&ns[k]>=0)||
+     !Number.isFinite(info.duration)||info.duration<=0)return ''
+  const ms=keys.map(k=>ns[k]/1e6), other=info.duration-ms.reduce((x,y)=>x+y)
+  if(other<0)return ''
+  const labels=['World','Bindings','Load source','Evaluate','Outside evaluator']
+  return `<div class="order-cost">${[...ms,other].map((t,i)=>
+    `<span>${labels[i]}</span><span class="meter"><i style="width:${100*t/info.duration}%"></i></span>
+     <span>${t>0&&t<1?'&lt;1':Math.round(t)} ms</span>`).join('')}</div>`
+}
+function orderDetail(e,history){
+  const latest=step.findLast(s=>s.action==='scheduled')
+  if(!history.has(latest))return ''
+  if(latest!==e)return `<div class="history"><button data-seq="${esc(latest.seq)}">Last decision · ${clock(latest.experiment.duration)}</button></div>`
+  const {mode,state,names,change,callback,advanced}=history.get(e),info=e.experiment
+  const assigned=e.issued.map(([,w])=>events[0].scripted?.[w]||w)
+  return `<section class="hint experiment order">
+    <strong>${esc(mode)} · ${clock(info.duration)}</strong>
+    <div>${assigned.length?'Started '+esc(assigned.join(', ')):'No new grants'} · ${esc(e.idle)} idle</div>
+    ${orderCosts(info)}
+    ${callback?`<div>${callback}</div>`:''}
+    ${advanced?`<div><button data-seq="${esc(advanced.seq)}">Previous callback update · event ${esc(advanced.seq+1)}</button></div>`:''}
+    <strong>${state}</strong>${names?' · '+esc(names):''}
+    ${info.restart!=null?`<div>Checkpoint saved · label ${esc(info.restart)}</div>`:''}
+    ${change?`<div><button data-seq="${esc(change.seq)}">Previous source change</button></div>`:''}
+    ${retainedSource(info.actions)}
+    ${info.actions.length?'<p>These definitions were available. Individual calls are untraced.</p>':''}
+  </section>`
+}
+function allocationExperiment(e){
+  const info=e.experiment
+  if(!info)return ''
+  // Only an explicitly annotated scripted export includes the grant brief.
+  // Keep author claims separate from receipts and measured evaluator times.
+  const brief=events[0].scripted&&info.brief
+  const advisory=brief?`<section class="context-packet advisory">
+    <h2>Author brief · unverified</h2>
+    ${Object.entries(brief).map(([key,value])=>
+      `<div class="row"><span>${esc(title(key))}</span><b>${esc(JSON.stringify(value))}</b></div>`).join('')}
+  </section>`:''
+  const rows=info.events.map(row=>{
+    const outcome=row.kind==='trial'?'shared tool exit '+row.exit:
+      row.kind.startsWith('signal-')?'Worker signal · '+row.kind.slice(7)+' (unverified)':title(row.kind)
+    const id=Number.isSafeInteger(row.id)?'#'+row.id+' · ':''
+    return `<div class="check"><b>${esc(row.source)}</b><span>${id}${esc(outcome)}</span><small>${clock(row.ms)}</small></div>`
+  }).join('')
+  return `${strategyInfo(e)}${advisory}
+    <section class="context-packet"><h2>Policy feedback</h2>
+    <p>Order took ${clock(info.duration)} · Observations since workspace setup</p>
+    ${rows}
+    ${info.prior!=null?`<div class="history"><button data-seq="${esc(info.prior)}">View retained rule</button></div>`:''}
+    <details class="workspace-code"><summary>Active Lain policy</summary>${code(info.source)}</details></section>`
+}
+function allocationView(){
+  const e=step.at(-1), order=e.offer, roles=events[0].roles
+  const history=orderHistory()
+  const sample=step.findLast(s=>Number.isSafeInteger(s.signals?.['tokens-free']))
+  const allowance=sample?.signals
+  const units=key=>esc(allowance[key]?.toLocaleString('en-US')??'Unknown')
+  const budget=sample?`<section class="hint allowance"><b>Inference budget at decision ${esc(sample.seq+1)}</b>
+    <p>${units('tokens-free')} tokens free · ${units('tokens-held')} reserved · ${units('tokens-spent')} spent</p>
+    ${units('calls-free')} calls available before grants</section>`:''
+  const list=xs=>esc(xs?.join(' → ')||'None')
+  $('nav').innerHTML='<button class="active" aria-label="Allocation" disabled>'+icon('agents')+'<span>Allocation</span></button>'
+  $('#runHead').innerHTML=`<div class="row"><h1>Worker allocation</h1>${pill(events[0].scripted?'Offline fixture':'Redacted')}${e.sealed?pill('Verified','pass'):''}</div>
+    <p>${esc(e.busy.length)} of ${esc(e.capacity)} slots occupied · ${esc(e.idle)} idle · ${esc(e.remaining)} turns left</p>`
+  $('#runStats').innerHTML='<div class="kicker">Resource use</div>'+Object.entries({
+    'Peak occupied':Math.max(...step.map(s=>s.busy.length)),'Turns spent':events[0].remaining-e.remaining,
+    'Stopping':e.draining.length,'Released':step.filter(s=>['accepted','retired','confirmed'].includes(s.action)).length
+  }).map(([k,v])=>`<div class="stat"><span>${k}</span><b>${esc(v)}</b></div>`).join('')
+  const decisions=step.slice().reverse().map(s=>{
+    const entry=history.get(s)
+    const label=entry?entry.mode+' · '+clock(s.experiment.duration):
+      s.trials?'Strategies compared':allocationNames[s.action]
+    return `<button data-seq="${esc(s.seq)}" class="item ${s===e?'active':''}">
+      <time>${clock(s.ms)}</time><span class="grow"><b>${esc(label)}</b>
+      ${entry?`<p>${entry.callback?entry.callback+' · ':''}${esc(entry.state)}${s.experiment.restart!=null?' · Checkpoint saved':''}</p>`:''}
+      <p>${esc(allocationSummary(s))}</p></span>${pill(s.busy.length+'/'+s.capacity,s.draining.length?'fail':s.busy.length?'running':'')}</button>`
+  }).join('')
+  const workers=roles.map(w=>{
+    const active=e.busy.find(t=>t[1]===w), stopping=e.draining.some(t=>t[1]===w)
+    const pending=e.unconfirmed?.some(t=>t[1]===w)
+    const label=pending?'Awaiting release':stopping?'Stopping':active?'Running':e.waiting.includes(w)?'Waiting':e.ready.includes(w)?'Ready':'Idle'
+    const name=events[0].scripted?.[w]
+    return `<div class="check"><b>${esc(name?w+' · '+name:w)}</b>${pill(label,stopping?'fail':active?'running':'')}
+      <small>${active?'v'+esc(active[0]):''} ${e.protected.includes(w)?'Protected':''}</small></div>`
+  }).join('')
+  return `<div class="beside"><section class="panel"><div class="bar"><h2>${icon('agents')}Decisions and receipts</h2>
+    <span class="small">Version ${esc(e.version)}</span></div><div class="list">${decisions}</div></section>
+    <section class="panel inspector"><div class="bar"><h2>Workers</h2>${pill(e.idle+' idle slot'+(e.idle===1?'':'s'))}</div>
+    <div class="scroll detail allocation">${e.provider?`<section class="hint supply">Shared provider · ${esc(e.provider.limit)} slots<br>Other solves · ${esc(e.provider.outside)} occupied · ${esc(e.provider.unresolved)} awaiting release<br>This solve · current limit ${esc(e.capacity)} of ${esc(e.ceiling)}</section>`:''}
+    ${orderDetail(e,history)}${allocationExperiment(e)}${budget}${workers}<p>Stopping workers hold their slots until release is confirmed.</p>
+    <h2>Team</h2><p>${list(order?.team)}</p><h2>Unspent grants in order</h2><p>${list(order?.credits)}</p>
+    ${order?.coverage?`<h2>Coverage groups</h2><p>${[...new Set(order.coverage)].map(key=>
+      esc(roles.filter((_,i)=>order.coverage[i]===key).join(' + '))).join(' · ')}</p>`:''}
+    ${order?'<p>Wake delay · '+esc(order['wake-ms'])+' ms</p>':''}</div></section></div>${timeline()}`
+}
+const contextActions={open:'Session opened',remember:'Evidence added',withdraw:'Support withdrawn',
+  compose:'Prompt measured',offer:'Ranking received',trial:'Ranking trial',verified:'Objective verified',closed:'Session closed'}
+const trialNames={retain:'Adopt proposal',restore:'Restore earlier rule',revise:'Request a revision',
+  keep:'Keep incumbent',validate:'Check on new evidence',
+  invalid:'Invalid ranking',stale:'Stale trial',missing:'Evidence unavailable'}
+const reviewNames={covered:'Evidence covered',limited:'Preserve final grant',
+  invite:'Invite a separate reviewer',delegated:'Review on a separate grant',reviewing:'Review in progress',
+  expired:'Evidence withdrawn',defer:'Different turn settings',unreachable:'Support cannot fit or is unavailable',
+  blocked:'Dispatch blocked',...trialNames}
+const labels=ids=>ids?.join(' · ')||'None'
+function contextSummary(e){
+  switch(e.action){
+    case 'open':return 'Each R label identifies a reader and subject. E labels identify observations.'
+    case 'remember':return e.id+' · '+e.tokens+' tokens'+(e.needs.length?' · Requires '+labels(e.needs):'')
+    case 'withdraw':return labels(e.ids)+' · Dependent claims lose this support'
+    case 'compose':return [e.scope,'v'+e.version,e.author?'Author':'Solver',
+      e.background?'Prepared in parallel':'',
+      e.observed?.length?'Observed failure · '+labels(e.observed):'',
+      reviewNames[e.review],e['author-blocked']?'Author blocked · '+e['author-blocked']:'',
+      e.rescue==='selected'?'Recovered for this turn':e.rescue?'Recovery unavailable · '+e.rescue:'',
+      e.packet.status==='ready'?e.packet.tokens+' prompt tokens':title(e.packet.status),
+      e.packet.error?'Fallback · '+e.packet.error:title(e.packet.path)].filter(Boolean).join(' · ')
+    case 'offer':return [e.scope,'v'+e.parent,e.status==='retired'?'Review retired without adoption':title(e.status)].join(' · ')
+    case 'trial':return [e.scope,trialNames[e.status],e.ancestor==null?'':'Earlier rule v'+e.ancestor,
+      e.error,e.targets?.length?'Required '+labels(e.targets):'',
+      'v'+e.version].filter(Boolean).join(' · ')
+    case 'verified':return e['premise-count']+' supporting premises'
+    default:return 'No verification recorded'
+  }
+}
+function contextView(){
+  const e=step.at(-1), trials=step.filter(s=>s.action==='trial'), packets=step.filter(s=>s.packet)
+  const sources=new Map(step.filter(s=>s.action==='remember').map(s=>[s.id,s]))
+  const removed=new Set(step.filter(s=>s.action==='withdraw').flatMap(s=>s.ids))
+  // Follow recorded edges only. An absent edge says nothing about whether
+  // a reader was permitted to retrieve the observation or a verifier used it.
+  const affected=new Set(removed)
+  for(const [id,s] of sources)if(s.needs.some(n=>affected.has(n)))affected.add(id)
+  const edges=[...sources.values()].filter(s=>s.needs.length||removed.has(s.id))
+  const evidence=edges.map(s=>{
+    const state=removed.has(s.id)?'Withdrawn':affected.has(s.id)?'Lost support':'Recorded'
+    return `<button class="context-edge" data-seq="${esc(s.seq)}">
+      <span>${esc(s.id)}${s.needs.length?' ← '+esc(labels(s.needs)):''}</span>
+      ${pill(state,affected.has(s.id)?'fail':'')}</button>`
+  }).join('')
+  const elapsed=ns=>(ns/1e6).toFixed(1)+' ms'
+  $('nav').innerHTML='<button class="active" disabled>'+icon('evidence')+'<span>Context</span></button>'
+  $('#runHead').innerHTML=`<div class="row"><h1>${esc(step[0].title||'Evidence ranking')}</h1>${pill('Redacted')}${step.some(s=>s.action==='verified')?pill('Verified','pass'):''}</div>
+    <p>${sources.size} observations · ${removed.size} withdrawn · ${packets.length} measured prompts</p>`
+  $('#runStats').innerHTML='<div class="kicker">Through this event</div>'+Object.entries({
+    'Comparisons':trials.filter(t=>t.candidate).length,'Retained':trials.filter(t=>t.status==='retain').length,
+    'Author prompts':packets.filter(p=>p.author).length,'Trial time':clock(trials.reduce((n,t)=>n+t['elapsed-ns'],0)/1e6)
+  }).map(([k,v])=>`<div class="stat"><span>${k}</span><b>${esc(v)}</b></div>`).join('')
+  const list=step.slice().reverse().map(s=>`<button data-seq="${esc(s.seq)}" class="item ${s===e?'active':''}">
+    <time>${clock(s.ms)}</time><span class="grow"><b>${esc(contextActions[s.action])}</b>
+    <p>${esc(contextSummary(s))}</p></span>${s.status==='retain'?pill('Retained','pass'):s.status==='invalid'?pill('Rejected','fail'):''}</button>`).join('')
+  function packet(name,p){
+    const hits=e.targets?.filter(id=>p.ids.includes(id)).length
+    const badge=e.targets&&p.status==='ready'?pill(hits+'/'+e.targets.length+' required',hits===e.targets.length?'pass':'fail'):pill(title(p.status))
+    return `<section class="context-packet"><div class="row"><h2>${esc(name)}</h2>${badge}</div>
+      <p>${p.tokens==null?'':esc(p.tokens)+' prompt + '}${esc(p.reserve)} reserved · ${esc(p.limit)} limit</p>
+      ${p.ids.map(id=>`<div class="check">${pill(id,e.targets?.includes(id)?'pass':'')}
+        ${sources.get(id)?.needs.length?' Requires '+esc(labels(sources.get(id).needs)):''}</div>`).join('')}
+      ${p.error?'<p>Default ordering used · '+esc(p.error)+'</p>':''}</section>`
+  }
+  const prior=trials.findLast(t=>t.candidate&&(!e.scope||t.scope===e.scope))
+  const revisions=trials.filter(t=>['retain','restore'].includes(t.status)).map(t=>
+    `<button class="context-edge" data-seq="${esc(t.seq)}"><span>${esc(t.scope)} · v${esc(t.parent)} → v${esc(t.version)}</span>
+     ${pill(t.status==='restore'?'Restored v'+t.ancestor:'Retained','pass')}</button>`).join('')
+  const details=e.candidate?packet('Incumbent · v'+e.parent,e.incumbent)+
+    packet(e.ancestor==null?'Proposal':'Earlier rule · v'+e.ancestor,e.candidate):
+    e.packet?packet('Selection · v'+e.version,e.packet):''
+  const worker=e['worker-ns']??e.packet?.['worker-ns']
+  return `<div class="beside"><section class="panel"><div class="bar"><h2>${icon('timeline')}Session history</h2>
+    <span class="small">Event ${at+1}</span></div><div class="list">${list}</div></section>
+    <section class="panel inspector"><div class="bar"><h2>${icon('evidence')}${esc(contextActions[e.action])}</h2></div>
+    <div class="scroll detail allocation"><div class="hint">${esc(contextSummary(e))}</div>${details}
+    ${e['elapsed-ns']!=null?'<p>Trial · '+elapsed(e['elapsed-ns'])+'</p>':''}
+    ${worker!=null?'<p>Isolated worker · '+elapsed(worker)+'</p>':''}
+    ${!details&&prior?`<button class="bordered" data-seq="${esc(prior.seq)}">Last comparison ${icon('arrow')}</button>`:''}
+    ${revisions?`<section class="context-packet"><h2>Policy history</h2>${revisions}</section>`:''}
+    ${evidence?`<section class="context-packet"><h2>Support links</h2>
+      <p>Each claim points to the records it needs.</p>${evidence}</section>`:''}
+    <p>Labels are local to this session. Messages and source stay private.</p></div></section></div>${timeline()}`
+}
+function phaseView(){
+  const e=step.at(-1), origin=events[0]
+  const seconds=ms=>(ms/1000).toFixed(3)+'s'
+  const scale=Math.max(1,...step.flatMap(p=>[p.duration,p.prior]))
+  const delta=e.baseline-e.ms, source=step.find(p=>p.source)?.source
+  const [left,right]=origin.series||['Original','Prepared']
+  const difference=ms=>seconds(Math.abs(ms))+(origin.series?' apart':ms>=0?' saved':' longer')
+  const rows=step.map(p=>`<button class="phase-row ${p===e?'active':''}" data-seq="${esc(p.seq)}" aria-current="${p===e?'step':'false'}">
+    <strong>${esc(p.label)}</strong><span class="phase-value">${difference(p.prior-p.duration)}</span>
+    <span class="phase-bars" aria-hidden="true"><i style="width:${100*p.prior/scale}%"></i><i style="width:${100*p.duration/scale}%"></i></span>
+    <span class="phase-numbers"><span>${seconds(p.prior)}</span><b>${seconds(p.duration)}</b></span></button>`).join('')
+  $('nav').innerHTML='<button class="active" disabled>'+icon('clock')+'<span>Timing</span></button>'
+  $('#runHead').innerHTML=`<div class="row"><h1>${esc(origin.title)}</h1>${pill('Offline replay')}</div><p>${esc(origin.note)}</p>`
+  const gap=origin.series||!e.baseline?['Gap',seconds(Math.abs(delta))]:
+    ['Change',(100*Math.abs(delta)/e.baseline).toFixed(1)+'% '+(delta>=0?'less':'more')]
+  $('#runStats').innerHTML='<div class="kicker">Through this event</div>'+
+    [[left,seconds(e.baseline)],[right,seconds(e.ms)],gap].map(([k,v])=>
+      `<div class="stat"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')
+  return `<div class="beside phases">
+    <section class="panel"><div class="bar"><h2>${icon('clock')}Time per stage</h2>
+      <span class="phase-key"><i></i>${esc(left)}<i></i>${esc(right)}</span></div>
+      <div class="list phase-list">${rows}</div>
+    </section>
+    <section class="panel inspector"><div class="bar"><h2>${icon('timeline')}Elapsed time</h2>${pill('Step '+step.length)}</div>
+      <div class="scroll detail allocation">
+        <h3>${esc(e.label)}</h3>
+        <div class="phase-total"><span>${seconds(e.baseline)}</span>${origin.series?' / ':icon('arrow')}<b>${seconds(e.ms)}</b></div>
+        <p>${difference(delta)} through this event.</p>
+        <section class="hint phase-hint"><b>${esc(e.detail)}</b><p>${esc(origin.note)}</p></section>
+        ${e.grant?`<section class="context-packet"><h2>First allocation</h2>
+          <p>${esc(title(e.grant))} · ${esc(e.idle)} slots idle · ${esc(e.remaining)} turns left</p>
+          <p>The isolated interpreter spent ${seconds(e.library)} preparing trusted code. This work overlaps the recorded stages.</p></section>`:''}
+        ${source?`<details class="workspace-code"><summary>Open Lain preparation policy</summary><pre>${esc(source)}</pre></details>`:''}
+      </div>
+    </section>
+  </div>${timeline()}`
+}
+function workspaceSummary(e){
+  switch(e.action){
+    case 'resize':return 'Budget set to '+e.units[e.role]+' of 8 units'
+    case 'runtime':return e.fresh==null?'Session ready':e.fresh?'New interpreter ready':'Idle interpreter reused'
+    case 'proposal':return ({split:e.count?'Open '+e.count+' branches':'Open three branches',await:'Wait for surviving branches',
+      check:'Check '+title(e.target)+' with '+e.grant+' units',
+      retain:'Keep '+title(e.selected)+' and release peers',promote:'Promote '+title(e.selected)})[e.effect]+' · '+e.cost+' ms'
+    case 'screened':return e.result||(e.pass?'Public check passed':'Public check failed')
+    case 'holding':return 'Tool holds an open file on its private disk'
+    case 'lost':return 'Controller exited · recovering owned tools'
+    case 'recovered':return 'Branches removed after controller exit'
+    case 'opened':return 'Isolated repository opened'
+    case 'order':return e.queued?'Allocation deferred · reply already queued':
+      e.granted==null?'Three model grants · one slot idle':
+      (e.source?'New Lain policy · ':'')+e.granted+' model grant'+(e.granted===1?'':'s')+
+      ' · '+e.held+' tokens held · '+e.cost+' ms'
+    case 'model_request':return 'Scripted request'
+    case 'context':return (e.author?'Ranking request':'Prompt')+' · '+e.tokens+' tokens · '+
+      (e.ids.join(' + ')||'no evidence yet')+(e.review?' · '+reviewNames[e.review]:'')
+    case 'ranking':return 'Lain ranking proposal received'
+    case 'intent':return ({share:'Share tool result',inspect:'Inspect privately',
+      revise:'Propose new Lain policy',submit:'Submit committed patch'})[e.intent]
+    case 'evidence':return e.ref+' · '+(e.readers.length===1?'Private to '+title(e.role):'Shared with team')
+    case 'output':return e.ref+' · '+e.size.toLocaleString('en-US')+' bytes received · '+e.kept.toLocaleString('en-US')+' retained'+
+      (e.preview==null?'':' · '+e.preview.toLocaleString('en-US')+' in preview')+
+      (e.stored==null?'':' · '+e.stored.toLocaleString('en-US')+' in temporary file · '+e.free.toLocaleString('en-US')+' storage bytes free')
+    case 'page':return e.ref+' · Read '+e.size+' bytes from '+e.parent+' '+e.stream+' at byte '+e.offset.toLocaleString('en-US')+
+      (e.gap==null?' · '+e.cost+' ms':' · '+e.gap+' ms between model turns')
+    case 'launched':return 'Tool started'
+    case 'arrived':return 'Tool exited · '+e.exit
+    case 'checked':return e.pass?'Committed bytes passed':'Committed bytes rejected'
+    case 'backjump':return 'Failed commit recorded · repair ticket renewed'
+    case 'release-requested':return e.busy?'Cancel running tool':'Release requested'
+    case 'released':return 'Container and resource group removed'
+    case 'promoted':return 'Committed patch transferred'
+    case 'submitted':return 'Handoff submitted to supervisor'
+    case 'graded':return 'Independent grade · '+e.grade
+    case 'observed':return 'Tool completion reported'
+    case 'space':return 'Log full at '+e.written+' MiB · '+e.restored+' MiB reclaimed'
+    case 'pruned':return 'Duplicate rejected patch · skipped another check'
+    case 'verified':return e.premises==null?'Handoff verified · two premises':
+      'Handoff verified · '+e.premises+' premises · '+e.held+' tokens held'
+    case 'retired':return 'Late response discarded'
+    case 'settled':return 'All model reservations released'
+    case 'cutoff':return ({timeout:'Deadline reached',disconnect:'Provider stream lost',
+      tokens:'Insufficient tokens for a worker turn',calls:'Call limit reached'})[e.cause]+' · admission closed'
+    case 'removed':return 'All tool containers removed · '+(e.unresolved?'Provider release unconfirmed':'No outstanding reservations')
+    default:return ''
+  }
+}
+function workspaceView(){
+  const e=step.at(-1), units=step.findLast(s=>s.units).units
+  const scratch=e.scratch, sample=step.findLast(s=>s.action==='space')
+  const mib=n=>Number(n).toLocaleString('en-US')+' MiB'
+  const native=events[0].native
+  const first=step.find(s=>s.startup), runtime=step.find(s=>s.action==='runtime')
+  const startupLabels={resize:'Collector limits',runtime:'Interpreter',opening:'Open portfolio',base:'Open counted solve',
+    split:'Check base',order:'Open branches',model_request:'First grant'}
+  const roles=['collector',...events[0].roles],active=Object.values(units).reduce((a,b)=>a+b,0)
+  const winner=step.findLast(s=>s.selected)?.selected
+  const stop=step.findLast(s=>s.action==='cutoff')
+  const source=step.findLast(s=>s.source)?.source
+  const ranking=step.findLast(s=>s.ranking)?.ranking
+  const evidence=step.filter(s=>s.action==='evidence')
+  const prompt=step.findLast(s=>s.action==='context')
+  const outputs=step.filter(s=>s.action==='output')
+  const pages=step.filter(s=>s.action==='page')
+  const rows=roles.map(role=>{
+    const last=step.findLast(s=>s.role===role&&s.action!=='retired'), cost=units[role]||0
+    const action=last?.action,chosen=role===winner
+    const state=!last?'Pending':action==='removed'||(action==='settled'&&!cost)||(!cost&&step.some(s=>s.action==='recovered'))?'Released':action==='release-requested'?'Stopping':action==='launched'||action==='holding'?'Running':
+      action==='arrived'?'Exited':action==='released'?'Released':action==='promoted'?'Promoted':
+      action==='pruned'?'Duplicate':action==='model_request'||action==='context'?'Requested':
+      action==='backjump'||last.pass===false?'Refuted':last.pass?'Passed':chosen?'Selected':'Ready'
+    return `<div class="workspace-role"><div class="row"><b>${esc(title(role))}</b>${pill(state,
+      ['Selected','Promoted','Passed'].includes(state)?'pass':['Stopping','Refuted'].includes(state)?'fail':state==='Running'?'running':'')}</div>
+      <div class="shares" aria-label="${esc(cost)} units">${Array.from({length:8},(_,i)=>'<i'+(i<cost?' class="used"':'')+'></i>').join('')}</div>
+      <p>${esc(cost/4)} CPU · ${esc(cost)} GiB · ${esc(cost*32)} tasks</p>
+      ${scratch&&cost?`<p>Writable mounts · ${mib(scratch.mib[role])}</p>`:''}</div>`
+  }).join('')
+  const list=step.slice().reverse().map(s=>`<button data-seq="${esc(s.seq)}" class="item ${s===e?'active':''}">
+   <time>${clock(s.ms)}</time><span class="grow"><b>${esc(title(s.role))}</b>
+   <p>${esc(workspaceSummary(s))}</p></span>${s.pass!=null?pill(s.pass?'Pass':'Fail',s.pass?'pass':'fail'):''}</button>`).join('')
+  $('nav').innerHTML='<button class="active" disabled>'+icon('worlds')+'<span>Workspaces</span></button>'
+  $('#runHead').innerHTML=`<div class="row"><h1>${native?'Autolith workspace':'Parallel workspaces'}</h1>${pill('Scripted control')}${winner?pill(title(winner)+' selected','pass'):''}</div>
+    <p>Shared limit · 2 CPUs · 8 GiB · 256 tasks · no swap</p>`
+  $('#runStats').innerHTML='<div class="kicker">Granted now</div>'+Object.entries({
+    'CPUs':active/4, 'Memory':active+' GiB', 'Tasks':active*32, 'Refutations':step.filter(s=>s.action==='backjump'||(s.action==='screened'&&!s.pass)).length
+  }).map(([k,v])=>`<div class="stat"><span>${k}</span><b>${esc(v)}</b></div>`).join('')
+  return `<div class="beside"><section class="panel"><div class="bar"><h2>${icon('timeline')}Branch history</h2>
+    <span class="small">Session time</span></div><div class="list">${list}</div></section>
+    <section class="panel inspector"><div class="bar"><h2>Kernel limits</h2>${pill(active+'/8 granted')}</div>
+    <div class="scroll detail allocation">
+    ${events[0].note?`<section class="context-packet workspace-note"><b>${esc(events[0].note)}</b><p>${esc(workspaceSummary(e))}</p></section>`:''}
+    ${scratch?`<section class="context-packet workspace-storage">
+      <h2>Writable mounts · ${mib(events[0].ceiling)}</h2>
+      <p>${mib(events[0].ceiling-scratch.free)} assigned · ${mib(scratch.free)} unassigned</p>
+      <p>These temporary files use each tool’s memory allowance. Mount sizes are ceilings.</p>
+      ${sample?`<div class="hint"><b>${esc(title(sample.role))} · Log limit reached</b>
+        <p>Writing ${mib(sample.written)} charged ${mib(sample.charged)} of memory.
+        Deleting the file returned ${mib(sample.restored)}.</p></div>`:''}</section>`:''}
+    ${stop?`<section class="hint workspace-stop"><b>${esc(workspaceSummary(stop))}</b><br>
+      No verified solution · ${esc(stop.calls)} model call${stop.calls===1?'':'s'}<br>
+      ${e.action==='removed'?`${esc(e.used)} tokens charged · ${esc(e.held)} still held<br>${esc(workspaceSummary(e))}`:
+      `${esc(stop.held)} tokens held at cutoff · cleanup in progress`}</section>`:''}
+    ${e.grade!=null?`<div class="hint">Independent fixture grade · ${esc(e.grade)}<br>Total wall · ${clock(e.wall)} including ${clock(e.verifier)} verification</div>`:''}
+    ${first?`<section class="context-packet workspace-startup">
+      <h2>First model request · ${(first.first/1000).toFixed(3)}s</h2>
+      <p>${runtime?.fresh?'Cold start':'Warm start'} · New solve and private archive</p>
+      ${Object.entries(startupLabels).map(([key,label])=>`<div class="row"><span class="grow">${label}</span>
+        <b>${esc(first.startup[key].toLocaleString('en-US'))} ms</b></div>`).join('')}
+      </section>`:''}
+    ${native&&e.frames?`<p class="workspace-io">${esc(e.calls)} model calls · ${esc(e.tokens.toLocaleString('en-US'))} prompt tokens<br>
+      ${esc(e.frames)} ACP messages · up to ${esc(e.peak.toLocaleString('en-US'))} bytes buffered</p>`:''}
+    ${outputs.length?`<section class="context-packet workspace-output"><h2>Tool output</h2>
+      ${outputs.map(o=>`<button class="bordered" data-seq="${esc(o.seq)}">${esc(workspaceSummary(o))}</button>`).join('')}
+      ${pages.map(p=>`<button class="bordered" data-seq="${esc(p.seq)}">${esc(workspaceSummary(p))}</button>`).join('')}
+      <p>${outputs.length} shell commands · ${pages.length} private page ${pages.length===1?'read':'reads'}</p></section>`:''}
+    ${native&&prompt?`<section class="context-packet workspace-prompt"><h2>Latest prompt</h2>
+      <p>${esc(workspaceSummary(prompt))}</p><p>Output times mark the first request carrying each result.</p></section>`:''}
+    ${events[0].dialogue&&prompt?`<section class="context-packet workspace-prompt">
+      <h2>Latest prompt · ${esc(title(prompt.role))}</h2>
+      <p>${esc(workspaceSummary(prompt))}</p>
+      ${evidence.map(s=>`<button class="bordered" data-seq="${esc(s.seq)}">
+        ${esc(workspaceSummary(s))} · ${s.seq>prompt.seq?'New':prompt.ids.includes(s.ref)?'Included':
+         s.readers.includes(prompt.role)?'Omitted':'Restricted'}</button>`).join('')}
+      </section>`:''}
+    ${rows}<p>One unit grants 0.25 CPU, 1 GiB and 32 tasks. Released capacity becomes available after removal.</p>
+    ${prompt?.observed?.length?`<div class="hint workspace-review">Observed failure · ${esc(labels(prompt.observed))}<br>
+      ${esc(reviewNames[prompt.review])} · v${esc(prompt.version)}</div>`:''}
+    ${ranking?`<details class="workspace-code workspace-ranking"><summary>Open proposed ranking</summary><pre>${esc(ranking)}</pre></details>`:''}
+    ${source?`<details class="workspace-code"><summary>Open Lain policy</summary><pre>${esc(source)}</pre></details>`:''}
+    </div></section></div>${timeline()}`
+}
+// Keep every tick clickable on long histories. The range spans the
+// entire replay while the scrollable strip follows the current event.
+function centerTick(){
+  const tick=$('.tick .current')
+  if(!tick)return
+  const strip=tick.parentElement
+  strip.scrollLeft=tick.offsetLeft+(tick.offsetWidth-strip.clientWidth)/2
+}
+window.addEventListener('resize',centerTick)
 function render(){
   const scroll=$('.scroll')?.scrollTop||0,previousList=$('.list')?.scrollTop||0
   $('nav').innerHTML=Object.entries(views).map(([id,label])=>`<button title="${label}" aria-label="${label}" data-view="${id}" class="${id===view?'active':''}">${icon(id,18)}<span>${label}</span></button>`).join('')
@@ -361,11 +911,13 @@ function render(){
   plan=step.find(e=>e.type==='plan')
   jobs=plan?.waves.flat()||[]
   if(!plan) focus('architect')
-  header()
-  const main=plan?.layout?layout(plan.layout):`<div class="beside">${view==='graph'?canvas():items()}${inspector()}</div>${timeline()}`
-  $('#workspace').innerHTML=main
-  if($('.scroll'))$('.scroll').scrollTop=scroll
-  if($('.list'))$('.list').scrollTop=previousList
+  const dedicated=new Map([['context',contextView],['allocation',allocationView],['workspace',workspaceView],
+    ['provider',providerView],['phase',phaseView]]).get(events[0].type)
+  if(!dedicated)header()
+  $('#workspace').innerHTML=dedicated?dedicated():plan?.layout?layout(plan.layout):`<div class="beside">${view==='graph'?canvas():items()}${inspector()}</div>${timeline()}`
+  centerTick()
+  if($('.scroll')&&(!dedicated||dedicated===allocationView))$('.scroll').scrollTop=scroll
+  if($('.list')&&!dedicated)$('.list').scrollTop=previousList
   $('#prev').disabled=at===0
   $('#next').disabled=at===events.length-1
   $('#play').disabled=events.length<2
@@ -420,7 +972,8 @@ document.addEventListener('click',e=>{
   if(d.rev){rev=+d.rev;resetZoom()}
   if(d.event){
     const event=events[+d.event]
-    if(view==='timeline'||['admit','joint','reopen','recheck'].includes(event.type)){pause();seek(event.seq);return}
+    if(hasStrategy(event))view='graph'
+    if(view==='timeline'||['admit','arrival','joint','reopen','recheck'].includes(event.type)){pause();seek(event.seq);return}
     focus(event.id)
     rev=event.revision
     if(view==='evidence'||view==='worlds')tab='inspect'

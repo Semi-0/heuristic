@@ -1,0 +1,108 @@
+--- a/experiments/world-search/observatory/deepswe/observe_pilot.py
++++ b/experiments/world-search/observatory/deepswe/observe_pilot.py
+@@ -296,13 +296,24 @@
+                     rescue = (d["rescue"],len(view))
+                     row["guarded"] = True
+                 if "outputs" in d:
+-                    caps = {}
++                    caps, thinking, objects = {}, {}, set()
+                     for item in d["outputs"]:
++                        require(set(item) <= {"role","tokens","thinking","json-object"})
+                         worker = choose(item["role"],ROLES)
+                         limit = count(item["tokens"],1)
+                         require(worker not in caps and worker in d["offer"]["credits"] and limit<131072)
+                         caps[worker] = limit
++                        if "thinking" in item:
++                            thinking[worker] = count(item["thinking"],1)
++                            require(thinking[worker] < limit)
++                        if "json-object" in item:
++                            require(item["json-object"] is True)
++                            objects.add(worker)
+                     row["outputLimits"] = {r:caps[r] for r in row["granted"] if r in caps}
++                    if thinking:
++                        row["thinkingLimits"] = {r:thinking[r] for r in row["outputLimits"] if r in thinking}
++                    if objects:
++                        row["jsonObjects"] = [r for r in row["outputLimits"] if r in objects]
+                 armed = None
+                 timeline = d.get("observations", {}).get("timeline")
+                 visible = signals.on_board(timeline)
+@@ -485,6 +496,11 @@
+                 limit = view[row["grant"]].get("outputLimits",{}).get(role)
+                 if limit is not None:
+                     row["outputLimit"] = limit
++                    grant = view[row["grant"]]
++                    if role in grant.get("thinkingLimits",{}):
++                        row["thinkingLimit"] = grant["thinkingLimits"][role]
++                    if role in grant.get("jsonObjects",()):
++                        row["jsonObject"] = True
+         elif kind in ("context","model_reply","retired","ignored"):
+             request=requests[e["request"]]
+             require(view[request]["r"]==role)
+@@ -497,7 +513,9 @@
+             row.update(k=choose(kind,("context","model_reply","retired","ignored")),
+                        request=request,call=view[request]["call"])
+             if "outputLimit" in view[request]:
+-                row["outputLimit"] = view[request]["outputLimit"]
++                for name in ("outputLimit","thinkingLimit","jsonObject"):
++                    if name in view[request]:
++                        row[name] = view[request][name]
+                 if kind=="context":
+                     require(e["projection"]["reserve"]==row["outputLimit"])
+             if kind=="context":
+--- a/experiments/world-search/observatory/deepswe/pilot_view.html
++++ b/experiments/world-search/observatory/deepswe/pilot_view.html
+@@ -728,10 +728,14 @@
+  if(e.rescueFrom!=null)$('detail').append(element('p', e.failedWake!=null?
+    'Lain evaluated the alternate on the current board with the retained Situation.':
+    'The active plan failed to make a valid decision. No calls were spent or withdrawn.'))
++ const grantInfo=(thinking,object)=>(thinking?' Thinking budget '+num(thinking)+' tokens.':'')+
++   (object?' JSON object requested.':'')
+  if(e.outputLimits)for(const [role,n] of Object.entries(e.outputLimits))
+-   $('detail').append(element('p',actor(role)+' · Up to '+num(n)+' output tokens including reasoning.'))
+- if(e.outputLimit&&e.k!=='model_reply')
+-   $('detail').append(element('p','This grant allows '+num(e.outputLimit)+' tokens including reasoning.'))
++   $('detail').append(element('p',actor(role)+' · Up to '+num(n)+' output tokens including reasoning.'+
++     grantInfo(e.thinkingLimits?.[role],e.jsonObjects?.includes(role))))
++ if(e.outputLimit)
++   $('detail').append(element('p','This grant allows '+num(e.outputLimit)+' tokens including reasoning.'+
++     grantInfo(e.thinkingLimit,e.jsonObject)))
+  if(e.k==='model_reply'&&a.budgets)
+    $('detail').append(element('p','Slot held for '+time(e.held)+' · '+num(e.characters)+' visible characters.'))
+  if(e.startup){
+--- a/experiments/world-search/observatory/deepswe/dispatch_replay.py
++++ b/experiments/world-search/observatory/deepswe/dispatch_replay.py
+@@ -29,6 +29,8 @@
+         if t.get("thinkingBudget") is not None:
+             ctx["budget"] = [t["thinkingBudget"],t["cap"]]
+             receipt["generation"] = [t["reasoning"],t["completion"],t["finish"]]
++        if t.get("responseFormat")=="json_object":
++            require(ctx.get("jsonObject") and receipt.get("jsonObject"),"Object grant missing")
+         if "acted" in t:
+             action, = [e for e in events if e["k"]=="intent" and
+                        e["r"]==t["role"] and e["t"]==ms(t["acted"])]
+@@ -37,6 +39,8 @@
+                 action["cutReview"] = True
+             if "unavailable" in t:
+                 action["workerAction"] = True
++            elif t.get("responseFormat")=="json_object" and t["role"]=="architect" and t["action"]=="invalid" and t["finish"]=="stop":
++                action["invalidReview"] = True
+     first = data["first"]
+     entry, = [e for e in events if e["k"]=="evidence" and e["t"]==ms(first["recorded"])
+               and e["r"]=="architect" and e["readers"]==["architect"]]
+@@ -103,6 +107,16 @@
+    panel.append(element('p','Thinking budget '+num(e.budget[0])+' within '+num(e.budget[1])+' total output tokens.'))
+  if(e.generation)
+    panel.append(element('p','Reported reasoning '+num(e.generation[0])+' of '+num(e.generation[1])+' completion tokens · '+e.generation[2]+'.'))\n"""+hook)
++    if any(e.get("jsonObject") for e in events):
++        label = "e.workerAction?'Worker action rejected'"
++        hook = " if(e.workerAction)"
++        require(page.count(label)==page.count(hook)==1,"Review validation details")
++        page=page.replace(label,"e.invalidReview?'Review rejected':"+label)
++        page=page.replace(hook,""" if(e.jsonObject)
++   panel.append(element('p','JSON object requested. The planner still needs a valid action.'))
++ if(e.invalidReview)
++   panel.append(element('p','Flash finished normally but supplied no valid review action. No worker was redirected.'))
++"""+hook)
+     print(len(journal),"records",len(events),"projected events",meta)
+     return page
+

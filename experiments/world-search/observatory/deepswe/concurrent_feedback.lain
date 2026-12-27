@@ -1,0 +1,13 @@
+;; Give the reviewer and a preapproved continuation the same observation.
+;; Review is opportunistic. A worker keeps priority when only one slot fits.
+(define plan:review-handoff
+  (network [test ms build current]
+    (plan:consult-once test ms (plan:handoff test build current))))
+
+;; Local fixture. The inner program is the unchanged previous Flash revision.
+(define prepared (let-cell [plan]
+  SAVED_PROGRAM
+  plan))
+(define failed (plan:seen (data:record :kind "refutation" :source "right")))
+(define plan (plan:review-handoff failed 300000 (plan:always prepared)
+  (plan:team (data:vector "right"))))

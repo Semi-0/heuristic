@@ -20,6 +20,8 @@ with open(os.environ['SEND_LOG'], 'a') as f:
     f.write(json.dumps(sys.argv)+"\\n")
 if 'CRASH' in sys.argv[sys.argv.index('--message')+1]:
     time.sleep(60)
+if 'AMBIGUOUS' in sys.argv[sys.argv.index('--message')+1]:
+    print('Warning: message was queued, but could not resume thread synthetic: already has an active writer', file=sys.stderr)
 print('Queued message abc for thread synthetic.')
 """)
 FAKE.chmod(0o755)
@@ -175,6 +177,19 @@ try:
     report["explicit_reconciliation_no_resend"] = "passed"
     report["fresh_process_replay"] = "passed"
     report["crash_during_send_no_resend"] = "passed"
+    # A CLI warning while the service stays up used to wedge its only
+    # worker. A subsequent unrelated job must still finish without a replay.
+    warning = dict(tasks[0], id="warning", message="AMBIGUOUS synthetic notification")
+    assert producer(warning, "warning").wait(timeout=30) == 0
+    wait(lambda: count("blocked") == 1, "warning quarantined without restart")
+    after = dict(tasks[0], id="after-warning", message="SYNTHETIC after warning")
+    assert producer(after, "after").wait(timeout=30) == 0
+    wait(lambda: count("completed") == 8 and count("active") == 0, "queue advanced")
+    assert len(sends()) == 9
+    assert sum(warning["message"] in argv for argv in sends()) == 1
+    assert count("blocked") == 1
+    assert not json.loads((ROOT / "queue" / "status.json").read_text())["errors"]
+    report["warning_isolated_without_restart"] = "passed"
     report["status"] = "passed"
 except BaseException as error:
     report.update(status="failed", error=repr(error))

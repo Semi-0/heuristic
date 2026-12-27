@@ -1,0 +1,6 @@
+The workers map contains executable first commands. Each command runs
+verbatim before that worker's first model turn. Put instructions for the
+worker in notes. Keep the two separate. A failed command can still produce
+a useful observation. A later review can send a private message and, when
+the pending reply is obsolete, interrupt a worker without resetting its
+deadline. A hint alone leaves the pending model call in flight.

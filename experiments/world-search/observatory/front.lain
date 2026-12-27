@@ -1,0 +1,27 @@
+;; Bound concurrent workers while preserving running requests. The
+;; returning worker comes first in the current ready order. A grant
+;; may be narrower than the ceiling or empty until a peer returns.
+(define portfolio:bounded
+  (network [width]
+    (network [board]
+      (define busy (data:count (data:get (data:get board :roster) :running)))
+      (define free (if (< busy width) (- width busy) 0))
+      (define ready (data:take (portfolio:ready board) free))
+      (data:put (allocation:workers board ready 30000) :feedback-first true))))
+
+;; Review requests are independent credits. A normal worker order must
+;; still fit after the review. The underlying policy owns the total width.
+(define portfolio:with-reviews
+  (network [policy admit?]
+    (network [b]
+      (if (data:matches? (data:record :reviewing 1) b)
+        (if (admit? b)
+          (let-cell [offer]
+            (define offer (policy b))
+            (data:put offer :credits (data:take (data:get offer :credits) 1)))
+          (allocation:workers b (data:vector) 30000))
+        (policy b)))))
+(define portfolio:front
+  (network [width]
+    (portfolio:with-reviews (portfolio:bounded width)
+      (network [b] ((allowance:fits 2 (data:get b :review-window)) b)))))

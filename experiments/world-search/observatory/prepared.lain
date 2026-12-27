@@ -1,0 +1,17 @@
+;; A pair of declared, closed operations on the installed query port.
+;; Register each returned reducer in the machine's :reducers vector.
+;; They retain the empty application, never the input or its answer.
+(define query:pair
+  (network [f]
+    (network [s] (data:record :done (f (data:get s :context) (data:get s :item))))))
+(define query:run
+  (network [op x y] (query:fold op x :none (data:vector y))))
+
+;; Share one application across the rows, preserving their order.
+(define query:collect
+  (network [f]
+    (network [s]
+      (data:record :done (data:add (data:get s :acc)
+        (f (data:get s :context) (data:get s :item)))))))
+(define query:map
+  (network [op context xs] (query:fold op context (data:vector) xs)))

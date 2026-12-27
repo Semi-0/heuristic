@@ -1,0 +1,39 @@
+;; A policy maps current observations to a team, an ordered distribution
+;; of unspent model turns, and a relative wake time. A team member can
+;; keep an active request without being granted another one.
+(define allocation:offer
+  (network [team credits wake-ms]
+    (data:record :team team :credits credits :wake-ms wake-ms)))
+
+(define allocation:fixed
+  (network [offer] (network [board] offer)))
+
+(define allocation:when
+  (network [test yes no]
+    (network [board] (if (test board) (yes board) (no board)))))
+
+;; Reserve the next turn for a member. Multiple preferences compose
+;; outside in. No proposal creates credit in the trusted account.
+(define allocation:first
+  (network [role policy]
+    (network [board]
+      (let-cell [offer]
+        (define offer (policy board))
+        (data:put offer :credits
+          (data:concat (data:vector role) (data:get offer :credits)))))))
+
+;; Keep the callback itself in the isolated world. Only an offer for
+;; this observation crosses the boundary. The next board can arrive late.
+(define allocation:watch
+  (network [policy]
+    (network [events board]
+      (data:record :plan (policy board) :wake (data:vector)
+                   :then (allocation:watch policy)))))
+
+;; The current role vectors are observations. Live tickets still own all
+;; authority. A policy can choose its own credits and preserve running peers.
+(define allocation:workers
+  (network [board order delay]
+    (let-cell [running]
+      (define running (data:get (data:get board :roster) :running))
+      (allocation:offer (data:distinct (data:concat running order)) order delay))))

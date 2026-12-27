@@ -1,0 +1,4 @@
+Optionally combine worker plans with (plan:parallel a b). Use plan:attempt,
+plan:team or another such pair for a and b. Both see the same feedback.
+Running workers stay. Distinct new choices get available slots in order,
+a first. Put budget edits and other offer changes outside the pair.

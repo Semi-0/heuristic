@@ -1,0 +1,5 @@
+;; Scripted valid reply. Give the worker its shell and submission turns.
+(define choose (network [b] (portfolio:grant b (data:vector "writer") 30000)))
+(define accepted (choose strategy:observations))
+(define wake-on (data:vector))
+(define on-wake (portfolio:repeat choose))

@@ -1,0 +1,13 @@
+;; While a new observation is pending, compare two hypotheses. Once it
+;; arrives, preserve the independent check and redirect the remaining turns.
+(define explore
+  (allocation:fixed (allocation:offer (data:vector "propose" "inspect")
+    (data:vector "propose" "inspect") 200)))
+(define redirect
+  (allocation:fixed (allocation:offer (data:vector "inspect" "derive" "combine")
+    (data:vector "derive" "combine") 500)))
+(define choose (allocation:when
+  (network [board] (< 0 (data:get board :progress))) redirect explore))
+(define accepted (choose strategy:observations))
+(define wake-on (data:vector))
+(define on-wake (allocation:watch choose))

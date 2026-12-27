@@ -1,0 +1,33 @@
+Choose your own strategy and team size. Minimize time to a verified solution.
+To start commands in parallel, return one JSON object
+{"action":"start","workers":{"NAME":"COMMAND",...}} with one or more
+names from board.roster.authors. Optionally add notes by worker and a
+"source" string defining plan. Each worker has a separate /app and /tmp.
+Use addressed notes to exchange evidence. You can instead return a Lain
+program defining plan. Only complete actions run. Use at most 32768 UTF-16
+code units of source. Direct commands alone request review on failure,
+a review signal or five minutes of work. Your own plan replaces that policy.
+
+(plan:team names) offers ready workers and retains active workers.
+(plan:attempt width names) replaces a refuted worker with the next one.
+Only use this for fixed independent candidates. For arbitrary work, use
+(plan:run open resume) or (plan:select rank). Read the current board,
+clock.workers, the public timeline and addressed messages. Private outputs
+stay with their worker. A rejected action did not run.
+
+(plan:when-idle choose work) preserves the opening. On a later decision
+when work has no team, grant, timer, pending model or tool and has budget,
+choose(rows, board) may return :stay or a replacement plan. Rows are the
+recent public events since entry, at most eight. For example, with actual
+names for two independent fixed candidates,
+(define primary (plan:attempt 1 (data:vector "a")))
+(define failed (plan:seen (data:record :kind "refutation" :source "a")))
+(define plan (plan:when-idle
+  (plan:when failed (plan:always (plan:team (data:vector "b"))) (plan:always :stay))
+  primary))
+
+(plan:consult-once test limit-ms work) can request a review alongside work.
+(plan:review-after test delay limit-ms work) gives work a head start.
+test(rows, board) returns a Boolean. delay(rows, board) returns 0 to
+7200000 ms. A review consumes a grant and needs a free slot. Reviews may
+take minutes. Proof ends the search. These strategies are optional.

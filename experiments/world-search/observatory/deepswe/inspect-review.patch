@@ -1,0 +1,92 @@
+--- a/experiments/world-search/observatory/deepswe/audit_dispatch.py
++++ b/experiments/world-search/observatory/deepswe/audit_dispatch.py
+@@ -12,8 +12,9 @@
+ from audit_worker import History, grants_and_leases, load
+ from dialogue import action_body, unique
+-from dispatch_flash import CASE, DELAY, LIMIT, PROFILE, goal, participants, prepare, require, settings
+-
+-
+-def first_review(path, history, agent):
++import dispatch_flash
++from dispatch_flash import CASE, DELAY, LIMIT, require, settings
++
++
++def first_review(path, history, agent, control=dispatch_flash):
+     events = list(history.events.values())
+
+@@ -60,4 +61,10 @@
+             not any(r["seconds"] < context["seconds"] for r in items("arrived")+items("signal")),
+             "Wrong deadline or a result or signal preceded the timer")
++    suffix = []
++    if "question" in agent.assembly["ports"]:
++        suffix = [dict(role="user",content=(
++            "Planner review. Choose one JSON action for this turn. "
++            "Only signal, yield or revise are available. Worker commands are unavailable. "
++            "Recorded requests describe earlier decisions.\n"+board["brief"]["question"]))]
+     require(opening["purpose"] == "author" and review["purpose"] == "consult" and
+             history.owners[opening["id"]] == history.owners[uid] == history.owners[entry["id"]] and
+@@ -65,6 +72,6 @@
+             clock == consultation["decision"]["observations"]["clock"] and
+             board["brief"]["question"] and header["plan_reference"] == agent.assembly["review"] and
+-            messages == load(path/(uid+".json")) and messages[1] == dict(role="user",content=goal(CASE))
+-            and messages[3:] == [dict(role="user",content=raw)] and context["projection"]["ids"] == [ref],
++            messages == load(path/(uid+".json")) and messages[1] == dict(role="user",content=control.goal(CASE))
++            and messages[3:] == [dict(role="user",content=raw)]+suffix and context["projection"]["ids"] == [ref],
+             "Dispatch, prompt, sampled board or reader differs")
+     return dict(ref=ref, launched=launch["seconds"], recorded=entry["seconds"], dueMs=due,
+@@ -74,9 +81,10 @@
+                 temperature=body["temperature"], template=body["chat_template_kwargs"], cap=body["max_tokens"])
+
+-def audit(prior, target):
+-    answer,agent = prepare(prior)
++def audit(prior, target, control=dispatch_flash):
++    PROFILE = control.PROFILE
++    answer,agent = control.prepare(prior)
+     root = target/"live"
+     path = root/PROFILE
+-    scripts = participants(CASE,PROFILE,answer)
++    scripts = control.participants(CASE,PROFILE,answer)
+     result = load(root/"terminal.json")
+     require(result == load(path/"result.json") and result["case"] == CASE+1 and
+@@ -90,5 +98,5 @@
+         return [r for r in events if r["kind"]==kind and (role is None or r["role"]==role)]
+
+-    first = first_review(path,history,agent)
++    first = first_review(path,history,agent,control)
+     grants_and_leases(path,history,get,result,LIMIT)
+     checks,jumps,winner,proof = verify_repair(path,CASE,get,result,fixed_first=False)
+@@ -124,5 +132,5 @@
+                      e["kind"] in ("model_reply","retired","ignored") and e["request"] == key]
+         p = ctx["projection"]
+-        require(messages == body["messages"] and messages[1] == dict(role="user",content=goal(CASE))
++        require(messages == body["messages"] and messages[1] == dict(role="user",content=control.goal(CASE))
+                 and req["lease"] == ctx["lease"] == terminal["lease"] and
+                 req["seconds"] <= ctx["seconds"] <= terminal["seconds"] and
+--- a/experiments/world-search/observatory/deepswe/dispatch_replay.py
++++ b/experiments/world-search/observatory/deepswe/dispatch_replay.py
+@@ -4,12 +4,13 @@
+
+ from audit_dispatch import audit
+-from dispatch_flash import prepare, PROFILE, LIMIT, require
++import dispatch_flash
++from dispatch_flash import LIMIT, require
+ from supervision_replay import trace, annotate, records, snapshot, render, ms
+
+
+-def replay(prior,target):
+-    data = audit(prior,target)
+-    path = target/"live"/PROFILE
+-    _,agent = prepare(prior)
++def replay(prior,target,control=dispatch_flash):
++    data = audit(prior,target,control)
++    path = target/"live"/control.PROFILE
++    _,agent = control.prepare(prior)
+     view = trace(path,scripts=(agent.initial,),scripted=True)
+     journal = list(records(path/"events.jsonl"))
+@@ -46,4 +47,6 @@
+                 wall=ms(cost["wall"]),passed=data["verified"],
+                 proof=ms(data["proof"]) if data["verified"] else None)
++    if "question" in agent.assembly["ports"]:
++        card["label"] = "Flash · Planner question"
+     page = render([card])
+     for old,new in [

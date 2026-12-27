@@ -1,0 +1,130 @@
+--- a/experiments/world-search/observatory/deepswe/observe_pilot.py
++++ b/experiments/world-search/observatory/deepswe/observe_pilot.py
+@@ -806,5 +806,5 @@
+     No assumption about which evidence caused a model decision is needed.
+     """
+-    reviews, proposals, grants = {}, {}, {}
++    reviews, proposals, grants, sent = {}, {}, {}, {}
+     pending, notes, delivered, started = set(), set(), set(), set()
+     current = answered = None
+@@ -823,4 +823,10 @@
+         if e.get("peerNote") and "architect" in e["readers"] and role!="architect":
+             notes.add(i)
++        if "reviewNote" in e:
++            reply = e["reviewNote"]
++            owner = reviews[events[reply]["request"]]
++            require(owner.get("receipt")==reply and owner["result"]=="model_reply")
++            sent[i] = dict(note=i, postedMs=now, deliveries=[])
++            owner.setdefault("outgoing",[]).append(sent[i])
+         if k=="request":
+             if role=="architect":
+@@ -842,4 +848,10 @@
+                         item["newWorkers"].append(role)
+                 started.add(role)
++        elif k=="context" and role!="architect":
++            for key in e["evidence"]:
++                if key in sent:
++                    require(role in events[key]["readers"])
++                    sent[key]["deliveries"].append(dict(context=i, role=role, atMs=now,
++                                                       delayMs=count(now-events[key]["t"])))
+         elif k=="context" and role=="architect":
+             selected = [j for j in e["evidence"] if j in notes]
+@@ -847,4 +859,9 @@
+             if e["request"] in reviews:
+                 item = reviews[e["request"]]
++                results = [j for j in e["evidence"] if "dispatchResult" in events[j]]
++                if results:
++                    item["exits"] = [dict(status=j, output=events[j]["dispatchResult"],
++                                          delayMs=count(now-events[events[j]["dispatchResult"]]["t"]))
++                                     for j in results]
+                 failed = [j for j in e["evidence"] if "refutedBy" in events[j]]
+                 item.update(context=i, notes=selected, contextMs=now, refutations=failed,
+@@ -991,5 +1008,5 @@
+
+
+-def watch(pilot, base, site, pid=None, client=None):
++def watch(pilot, base, site, pid=None, client=None, *, predecessor=None):
+     require(base.resolve()!=site.resolve())
+     site.mkdir(mode=0o700,parents=True,exist_ok=True)
+@@ -1006,5 +1023,17 @@
+         require(old==prior)
+     home=site/"index.html"
+-    require(not home.exists() or home.read_bytes() in (original,html))
++    previous = home.read_bytes() if home.exists() else None
++    if predecessor is not None:
++        # A first publication can replace just the specific closed replay
++        # reviewed by its owner. No partial match, live handoff or fallback.
++        require(predecessor.resolve()!=site.resolve() and previous is not None and existing is not None)
++        require(previous==(predecessor/"index.html").read_bytes()
++                and existing==(predecessor/"index.json").read_bytes())
++        prior_arms=json.loads(existing)["deepswe"]["arms"]
++        require(prior_arms and all(a["status"] in ("timeout","unverified","graded","interrupted")
++                                   and a["events"] and a["events"][-1]["k"]=="terminal"
++                                   for a in prior_arms))
++    else:
++        require(previous in (None,original,html))
+     wait=select.poll()
+     if pid:
+@@ -1023,8 +1052,10 @@
+         # Do not overwrite another publisher or a changed historical snapshot.
+         require((target.read_bytes() if target.exists() else None)==existing)
++        require((home.read_bytes() if home.exists() else None)==previous)
+         write(target,blob)
+         existing=blob
+         if first:
+             write(home,html)
++            previous=html
+             first=False
+             print("Published redacted DeepSWE feed",flush=True)
+@@ -1040,4 +1071,5 @@
+     for key in ("pilot","base","site"):
+         parser.add_argument(key,type=Path)
++    parser.add_argument("--predecessor",type=Path)
+     parser.add_argument("--pid",type=int)
+     parser.add_argument("--client",type=Path)
+@@ -1046,3 +1078,3 @@
+     with (args.pilot/"observer.lock").open("a") as lock:
+         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+-        watch(args.pilot,args.base,args.site,args.pid,args.client)
++        watch(args.pilot,args.base,args.site,args.pid,args.client,predecessor=args.predecessor)
+--- a/experiments/world-search/observatory/deepswe/pilot_view.html
++++ b/experiments/world-search/observatory/deepswe/pilot_view.html
+@@ -1831,10 +1831,14 @@
+  if(review){
+    const context=review.context<=i,received=review.receipt<=i
+-   const incoming=context?[...review.notes,...review.refutations]:[]
++   const results=context?review.exits||[]:[]
++   const incoming=context?[...review.notes,...review.refutations,...results.map(x=>x.status)]:[]
+    if(incoming.length){
+-     const delays=[...review.deliveryMs,...review.backjumpMs]
+-     level(...incoming.map((k,n)=>node('delivered-'+k,(events[k].peerNote?'Note ':'Refutation ')+'E'+events[k].item,
+-       time(delays[n])+(events[k].peerNote?' from note to context':' from backjump to context'),
+-       'reported',k,'records'))).classList.add('steps')
++     const delays=[...review.deliveryMs,...review.backjumpMs,...results.map(x=>x.delayMs)]
++     level(...incoming.map((k,n)=>{
++       const event=events[k], out=events[event.dispatchResult]
++       const label=out?actor(out.r)+' · Exit '+out.exit:(event.peerNote?'Note ':'Refutation ')+'E'+event.item
++       const delay=out?' from tool to review':event.peerNote?' from note to context':' from backjump to context'
++       return node('delivered-'+k,label,time(delays[n])+delay,'reported',k,'records')
++     })).classList.add('steps')
+    }
+    const subtitle=context?(incoming.length?'Evidence delivered':'Context ready'):'Preparing context'
+@@ -1862,4 +1866,18 @@
+        time(events[j].t-review.decisionMs)+' after acceptance','active',j,'review-choice')))
+    }
++ }
++ // Keep the latest outgoing instruction visible across later planner reviews.
++ const message=a.feedback?.consultations.flatMap(c=>c.outgoing||[]).findLast(m=>m.note<=i)
++ if(message){
++   const same=review?.outgoing?.includes(message)&&review.intent<=i
++   const readers=events[message.note].readers.slice(1)
++   level(node('review-note','Planner note',time(message.postedMs)+' · '+readers.map(actor).join(', '),
++     'reported',message.note,same?'review-choice':'records'))
++   level(...readers.map(role=>{
++     const arrival=message.deliveries.find(d=>d.role===role&&d.context<=i)
++     return node('review-recipient-'+role,actor(role)+(arrival?' · Note in context':' · Awaiting context'),
++       arrival?time(arrival.delayMs)+' from note':'No matching request yet',
++       arrival?'ok':'waiting',arrival?arrival.context:message.note,'review-note',!arrival)
++   }))
+  }
+  // Display the latest edit visible at this cursor. A board update is not a receipt.

@@ -1,0 +1,12 @@
+;; A single-slot control. The timer changes the preferred hypothesis.
+;; The allocation ledger must wait for actual retirement to grant Late.
+(define failed (plan:seen (data:record :kind "refutation" :source "right")))
+(define expired (plan:seen (data:record :kind "timer" :source "session")))
+(define select-candidate
+  (plan:when expired
+    (plan:always (data:vector "late"))
+    (plan:always (data:vector "tool"))))
+(define plan
+  (plan:handoff failed
+    (plan:always (plan:after 3000 (plan:focus select-candidate)))
+    (plan:team (data:vector "right"))))

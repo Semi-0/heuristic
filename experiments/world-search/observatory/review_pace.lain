@@ -1,0 +1,20 @@
+;; Space periodic reviews of continuing inference. Do not delay new
+;; evidence, a queued request, expiry, or the first review of a task.
+;; The underlying milestone controller still owns grants and deadlines.
+(define review:pace
+  (network [tick reviewer ceiling reserve]
+    (network [prior jobs rows b check end interval limit question earlier]
+      (let-cell [running workers idle busy]
+        (define running (data:get (data:get b :roster) :running))
+        (define workers (data:exclude running (data:vector reviewer)))
+        (define idle (network [names]
+          (tick prior jobs rows b check end interval limit question earlier)))
+        (define busy (network [names]
+          (let-cell [age delay left hold due]
+            (define age (plan:time b (data:first names) :model-ms 0))
+            (define delay (step:min ceiling (+ interval age)))
+            (define left (step:min (data:get b :remaining) (data:get b :calls-free)))
+            (define hold (and (< 0 age) (and (< earlier check) (not (< reserve left)))))
+            (define due (data:pick hold (step:due b delay) check))
+            (tick prior jobs rows b due end delay limit question earlier))))
+        ((data:pick (or (data:empty? workers) (step:attention rows)) idle busy) workers)))))

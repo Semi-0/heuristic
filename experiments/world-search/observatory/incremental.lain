@@ -1,0 +1,86 @@
+;; One plan supplies the first policy and an open continuation. A new
+;; declaration can replace either half without changing the solve endpoint.
+(define plan:run
+  (network [open resume]
+    (data:record :open open :resume resume)))
+(define plan:repeat
+  (network [policy] (plan:run policy (portfolio:repeat policy))))
+(define plan:switch
+  (network [next consumed b]
+    ;; A nested race starts here. A report that closed the previous race
+    ;; cannot also discharge a new probe, even on the same worker.
+    (data:record :plan ((data:get next :open) b)
+      :wake (data:vector)
+      :then (network [rows board]
+        ((data:get next :resume) (data:exclude rows consumed) board)))))
+
+;; Keep an ordered subset while sampling readiness, capacity and pending
+;; work anew. A misspelled or duplicate role must never widen a grant.
+(define plan:dispatch
+  (network [names]
+    ;; Return a policy even while the name vector is pending. Apply the
+    ;; duplicate check to plain offers, leaving the continuation intact.
+    (network [b]
+      (data:get (data:record true ((agenda:dispatch names names) b) false :invalid)
+                (= names (data:distinct names))))))
+(define plan:team (network [names] (plan:repeat (plan:dispatch names))))
+
+;; Bind positions to this author's pair locally. Only the winning rule
+;; travels between Situations. Another author can apply it to a new pair.
+(define plan:position
+  (network [branch pair]
+    (allocation:trial branch "pick"
+      (network [indices b] (data:values pair indices)))))
+(define plan:apply
+  (network [branch pair]
+    (define selector (plan:position branch pair))
+    (network [b]
+      (define choice (selector (data:count pair) b))
+      (if (= choice :none) :invalid
+        (if (data:empty? (data:exclude pair (portfolio:authors b)))
+          (experiment:grant choice b) :invalid)))))
+(define plan:reuse
+  (network [a b]
+    (if (= a b) :invalid
+      (plan:repeat (plan:apply strategy:prior (data:vector a b))))))
+
+;; Compare alternatives as soon as one probe succeeds. Missing evidence
+;; confers no score. If all miss, continue with the author's chosen plan.
+(define plan:contest
+  (network [pair left right score miss]
+    (define start (plan:dispatch pair))
+    (define wake
+      (network [rows board]
+        (define fresh (data:exclude rows strategy:events))
+        (define probes (data:supersets fresh (data:record :kind "trial")))
+        (define waiting (data:exclude pair (data:column probes :source)))
+        (define hits (data:column (data:supersets probes (data:record :exit 0)) :source))
+        (if (data:empty? (allocation:among pair hits))
+          (if (data:empty? waiting)
+            (plan:switch miss rows board)
+            (allocation:resample ((agenda:dispatch pair waiting) board)))
+          (let-cell [compare winner]
+            (define compare (experiment:prefer score probes left right))
+            (define winner (compare (data:count pair) board))
+            (experiment:adopt winner board
+              (network [branch] (portfolio:repeat (plan:apply branch pair))))))))
+    (plan:run start wake)))
+
+(define plan:race
+  (network [a b miss]
+    (define pair (data:vector a b))
+    (define front (strategy:fork strategy:root
+      "(define pick (strategy:instrument (network [n] (data:vector 0))))"))
+    (define back (strategy:fork strategy:root
+      "(define pick (strategy:instrument (network [n] (data:vector (- n 1)))))"))
+    (define success (network [order probes]
+      (define passed (data:column (data:supersets probes (data:record :exit 0)) :source))
+      (define first-hit (data:take (allocation:among passed pair) 1))
+      (data:count (allocation:among order first-hit))))
+    (plan:contest pair (plan:position front pair) (plan:position back pair) success miss)))
+
+;; The author supplies the lexical binding 'plan' in this same declaration.
+;; An empty or unresolved proposal cannot issue a grant.
+(define accepted ((data:get plan :open) strategy:observations))
+(define wake-on (data:vector))
+(define on-wake (data:get plan :resume))

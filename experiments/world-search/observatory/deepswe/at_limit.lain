@@ -1,0 +1,2 @@
+;; Wrap any prior-team plan. Only change offers made after the last grant.
+(define plan (plan:at-limit finish:keep-running prior-team))

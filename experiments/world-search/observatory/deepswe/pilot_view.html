@@ -1,0 +1,2004 @@
+<style>
+.ds-link{color:#8ce4cf;text-decoration:none;font-size:.88rem;font-weight:650;margin-left:auto}
+.ds-link+#flash-link{margin-left:20px}
+body.ds-on>header,body.ds-on>main,body.ds-on>footer,#ds[hidden]{display:none}
+#ds{--ink:#172a38;--muted:#607381;--line:#dbe4e9;--green:#006f62;--violet:#574cb2;--blue:#245dab;--amber:#91460d;font:15px/1.5 system-ui,sans-serif;background:#f3f6f7;color:var(--ink);min-height:100vh;padding-bottom:48px}
+#ds *{box-sizing:border-box}
+#ds .shell{margin:auto;width:min(1200px,93%)}
+#ds .top{background:#152c37;color:white;position:static;padding:0}
+#ds .top .shell,#ds .row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#ds .top .shell{min-height:62px;padding:12px 0}
+#ds .top strong{margin-right:auto;letter-spacing:-.4px;font-size:17px}
+#ds .top strong span{color:#8ee2cb;font-weight:500}
+#ds a{color:#b4eddf;text-decoration:none;font-weight:550;font-size:13px}
+#ds h1{font-size:clamp(23px,3vw,34px);line-height:1.2;letter-spacing:-1px;margin:6px 0 7px;color:var(--ink)}
+#ds h2{font-size:17px;letter-spacing:-.3px;margin:0;color:var(--ink)}
+#ds .dim{color:var(--muted);font-size:13px}
+#ds .source{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;padding:12px;color:#164e52;background:#eaf5f3;border-radius:8px}
+#ds .cap{font:650 11px/1.35 system-ui;letter-spacing:1.3px;text-transform:uppercase;color:var(--green)}
+#ds .push{margin-right:auto}
+#ds .hero{margin:28px 0 20px}
+#ds button,#ds select{font:600 13px/1.4 system-ui;border:1px solid #cdd9de;border-radius:8px;cursor:pointer;background:white;color:var(--ink);padding:8px 11px;max-width:100%;margin:0;box-shadow:none}
+#ds button:hover,#ds button:focus-visible,#ds button[aria-pressed=true]{background:#e5f5f0;color:var(--green);border-color:#72b9a7}
+#ds button:disabled{opacity:.5;cursor:default}
+#ds .stat,#ds .pane{border:1px solid var(--line);border-radius:14px;background:white;min-width:0}
+#ds .pane{padding:20px;margin-top:14px}
+#ds .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+#ds .stat{padding:16px 18px;font-size:13px;font-weight:550;color:var(--muted)}
+#ds .stat b{display:block;color:var(--ink);font:630 26px/1.6 system-ui;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+#ds .stat small{font-size:12px;font-weight:450}
+#ds .badge{background:#e2f5ee;color:var(--green);padding:6px 10px;border-radius:30px;font-weight:650;font-size:12px}
+#ds .badge.warn{color:var(--amber);background:#fff1df}
+#ds #ds-match{padding:13px 18px;font-size:13px;font-variant-numeric:tabular-nums}
+#ds-match[hidden]{display:none}
+#ds-match summary{cursor:pointer;color:var(--green);font-weight:650}
+#ds-match summary span{color:var(--muted);font-weight:500;margin-left:10px}
+#ds-match .row{margin-top:13px}
+#ds-match table{width:100%;border-collapse:collapse;line-height:1.35;margin-top:8px}
+#ds-match th,#ds-match td{padding:6px 3px;text-align:right;border-top:1px solid var(--line);width:29%}
+#ds-match th:first-child{width:42%;text-align:left;font-weight:500;color:var(--muted)}
+#ds-match tr:first-child th{border:0}
+#ds-match p{margin:9px 0 0}
+@media(max-width:550px){
+ #ds #ds-match{padding:11px;font-size:12px}
+ #ds-match summary span{display:block;margin:4px 0 0 15px}
+ #ds-match td{overflow-wrap:anywhere}
+}
+#ds .stage{margin:18px 0 13px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#ds .stage span{font-size:12px;color:var(--muted);padding-top:7px;border-top:4px solid #e1e8eb}
+#ds .stage span.hit{border-color:#208d7b;color:var(--green)}
+#ds .stage span:last-child.hit{font-weight:bold}
+#ds .lane{display:grid;align-items:center;grid-template-columns:105px 1fr 106px;gap:13px;min-height:44px;font-size:13px;margin:0}
+#ds .rail{position:relative;height:32px;background:repeating-linear-gradient(90deg,#f3f6f9 0,#f3f6f9 calc(25% - 1px),#dae2e7 calc(25% - 1px),#dae2e7 25%);border-radius:6px}
+#ds button.seg{padding:0;position:absolute;border:0;height:20px;top:6px;min-width:3px;border-radius:4px;background:var(--blue)}
+#ds button.author{background:var(--violet)}
+#ds button.tool{background:#138b76}
+#ds button.seg:hover,#ds button.seg:focus-visible{outline:2px solid #1d2730;z-index:5}
+#ds button.seg.pending{background-image:repeating-linear-gradient(115deg,#ffffff30 0,#ffffff30 4px,transparent 4px,transparent 8px)}
+#ds .axis{font-size:11px;display:flex;justify-content:space-between;margin:3px 119px 2px 118px;color:var(--muted);font-variant-numeric:tabular-nums}
+#ds .keyrow{margin-top:12px;font-size:12px;display:flex;gap:16px;flex-wrap:wrap;color:var(--muted)}
+#ds .keyrow i{width:9px;height:9px;display:inline-block;margin-right:5px;border-radius:2px;background:var(--blue)}
+#ds .keyrow i.auth{background:var(--violet)}
+#ds .keyrow i.cmd{background:#138b76}
+#ds .keyrow i.cleanup,#ds button.cleanup{background:var(--amber)}
+#ds .keyrow i.setup,#ds button.setup{background:#677d8d}
+#ds .keyrow i.policy,#ds button.policy{background:#1b4457}
+#ds .keyrow i.dispatch,#ds button.dispatch{background:#9e4276}
+#ds .controls{margin-top:20px;border-top:1px solid var(--line);padding-top:16px;gap:8px}
+#ds input[type=range]{accent-color:var(--green);min-width:80px;width:auto;flex:1}
+#ds .split{display:grid;grid-template-columns:1.2fr 1fr;gap:14px;align-items:start}
+#ds .feed{margin-top:14px;max-height:375px;overflow:auto}
+#ds .feed button{display:grid;grid-template-columns:65px 84px 1fr;align-items:center;text-align:left;width:100%;border:0;border-bottom:1px solid #eef2f3;border-radius:0;font-size:13px;gap:10px;padding:11px 6px}
+#ds time{font:12px ui-monospace,monospace;color:#596e7c}
+#ds .actor{font-size:12px;color:var(--green)}
+#ds #ds-links{margin:12px 0 0;display:grid;gap:7px}
+#ds #ds-links button{text-align:left;overflow-wrap:anywhere}
+#ds .detail{padding:14px 0;line-height:1.6;font-size:14px}
+#ds .detail b{display:block;font-size:18px}
+#ds .foot{margin-top:20px}
+@media(max-width:780px){
+ #ds .stats{grid-template-columns:1fr 1fr;gap:8px}
+ #ds .stat{padding:11px 13px}
+ #ds .stat b{font-size:22px}
+ #ds .split{grid-template-columns:1fr;gap:0}
+ #ds .pane{padding:14px}
+ #ds .lane{grid-template-columns:72px 1fr 72px;gap:5px;font-size:11px}
+ #ds .axis{margin:0 77px}
+ #ds .axis span:nth-child(even){display:none}
+ #ds .lane strong{overflow-wrap:anywhere}
+ #ds .feed button{grid-template-columns:50px 67px 1fr;gap:7px;font-size:12px}
+ #ds .top .shell{gap:12px}
+ #ds .top strong{width:100%}
+ #ds .hero{margin-top:20px}
+ #ds .controls input{order:-1;flex-basis:100%}
+ #ds .keyrow{gap:7px}
+ #ds .stage span{font-size:11px}
+ #ds select{font-size:12px}
+ .ds-link+#flash-link{margin-left:6px}
+}
+#ds .view-choice{display:flex;gap:6px;align-items:center}
+#ds .view-choice button{font-size:14px}
+#ds-graph{position:relative;isolation:isolate;display:grid;gap:23px;margin-top:15px}
+#ds-graph svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+#ds .goal-level{display:flex;justify-content:center;align-items:stretch;gap:clamp(7px,3vw,42px)}
+#ds .goal-level.steps{flex-wrap:wrap;gap:10px}
+#ds .steps .goal-node{flex:0 1 clamp(92px,28%,240px)}
+#ds .goals-heading{border-top:1px solid #dfe7ed;padding-top:16px;text-align:center;font-size:13px;font-weight:600}
+#ds .goal-node.stage-reported{background:#f2effa;border:1px solid #c8bee3;color:#58468c}
+#ds .goal-node.stage-reported strong:before{background:#836bbc}
+#ds .goal-node{position:relative;width:min(27%,240px);min-width:0;padding:8px 11px;line-height:1.35;display:grid;align-content:center;gap:2px;text-align:left;background:#f7f9fa;color:#334a5a;border:1px dashed #b6c4ce;overflow-wrap:anywhere;border-radius:10px;opacity:1}
+#ds .goal-node small{font-weight:450;font-size:12px}
+#ds .goal-node strong{display:flex;align-items:center;gap:7px;line-height:1.4;font-size:14px}
+#ds .goal-node strong:before{display:block;content:'';flex-shrink:0;height:7px;width:7px;background:#a0b0bb;border-radius:50%}
+#ds .goal-node:disabled{cursor:default;opacity:1;color:#465c6a}
+#ds .goal-node.stage-ok{background:#e8f7f1;border:1px solid #97cbbd;color:#006756}
+#ds .goal-node.stage-ok strong:before{background:#078a72}
+#ds .goal-node.stage-active{background:#ecf3ff;border:1px solid #a3c4f6;color:#164e94}
+#ds .goal-node.stage-active strong:before{background:#326fc1}
+#ds .goal-node.stage-issue{background:#fff3e5;border:1px solid #edc49a;color:#8e440c}
+#ds .goal-node.stage-issue strong:before{background:#b56017}
+#ds .goal-node[aria-current=true],#ds .goal-node:enabled:hover{box-shadow:0 0 0 2px #fff,0 0 0 4px #527493}
+#ds #ds-graph-note{margin-top:16px}
+#ds-resume-panel{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+#ds-resume-panel summary{cursor:pointer;color:var(--green);font-weight:650;font-size:14px}
+#ds-resume-panel[hidden]{display:none}
+#ds #ds-resumes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:7px}
+#ds #ds-resumes button{display:grid;grid-template-columns:1fr auto;gap:4px 10px;text-align:left;
+  padding:10px 12px;font-size:13px;font-variant-numeric:tabular-nums}
+#ds #ds-resumes i{background:#318879;height:4px;border-radius:4px;grid-column:1/-1}
+#ds-graph-panel[hidden],#ds-time-panel[hidden]{display:none}
+@media(max-width:670px){
+ #ds .goal-node{flex:1;max-width:54%;padding:7px 5px}
+ #ds .steps .goal-node{flex-basis:calc(50% - 5px)}
+ #ds .steps .goal-node:only-child{flex-basis:54%}
+ #ds .goal-node strong{font-size:12px;gap:4px}
+ #ds .goal-node small{font-size:11px}
+ #ds .goal-node strong:before{width:5px;height:5px}
+ #ds .goal-level.dense .goal-node strong:before{display:none}
+ #ds .goal-level.dense .goal-node strong{font-size:11px}
+ #ds .goal-level.dense .goal-node small{font-size:10px}
+}
+</style>
+<section hidden id="ds" aria-label="DeepSWE Observatory">
+<div class="top"><div class="shell"><strong>Lain <span>Observatory</span></strong>
+<a href="#session">Flash allocation</a><a href="#slots">Slot study</a><a href="#goal">SWE replay ↗</a></div></div>
+<div class="shell">
+<div class="row hero">
+<div class="push"><div class="cap" id="ds-kicker">DeepSWE · GX10 · ARM64</div>
+<h1 id="ds-name">Loading task…</h1><p class="dim" id="ds-clock" role="status">Connecting to the private replay</p></div>
+<select aria-label="Select assignment" id="ds-run"></select><button id="ds-paired" hidden>Compare paired run</button><button id="ds-third" hidden></button><span class="badge" id="ds-state">Waiting</span></div>
+<div id="ds-stats" class="stats"></div>
+<details hidden id="ds-match" class="pane">
+<summary>DDB vs Autolith<span id="ds-match-title"></span></summary>
+<div class="row"><strong class="push" id="ds-pair-name"></strong>
+<select id="ds-horizon" aria-label="Comparison submission cutoff">
+<option value="10800">3 h budget</option><option value="7200">2 h checkpoint</option>
+</select></div>
+<table aria-label="Selected task and campaign results" id="ds-pair-table"></table>
+<p id="ds-pair-result"></p>
+<p class="dim">Provisional terminal results. Times start before setup and planning. Matched times use tasks where both submitted by the cutoff and later passed. The independent audit checks the verifier records separately.</p>
+</details>
+<div class="pane">
+<div class="row"><div class="view-choice push" role="group" aria-label="View">
+<button id="ds-show-graph" aria-pressed="true">Goal graph</button>
+<button id="ds-show-time" aria-pressed="false">Timeline</button>
+</div><span id="ds-stamp" class="dim"></span></div>
+<div id="ds-graph-panel"><div id="ds-graph" role="group" aria-label="Goal dependencies"></div>
+<p id="ds-graph-note" class="dim"></p></div>
+<div id="ds-time-panel" hidden>
+<div class="stage" id="ds-stage"></div>
+<div id="ds-lanes"></div><div class="axis" id="ds-axis"></div>
+<div class="keyrow"><span><i class="setup"></i>Before first decision</span><span><i class="policy"></i>Policy</span><span><i class="dispatch"></i>Reply to first tool</span><span><i></i>Worker inference</span><span><i class="auth"></i>Author inference</span><span><i class="cmd"></i>Tool</span><span><i class="cleanup"></i>Workspace cleanup</span><span>Stripes indicate pending work</span></div>
+<details id="ds-resume-panel">
+<summary id="ds-resume-title"></summary>
+<p class="dim">Time spent passing results back to Lain and resuming work through this event. These intervals can overlap other lanes. Select a row to jump to the first visible event after its longest return.</p>
+<div id="ds-resumes"></div>
+</details>
+</div>
+<div class="row controls">
+<button id="ds-prev" aria-label="Previous event">‹</button><button id="ds-play">Play</button><button id="ds-next" aria-label="Next event">›</button>
+<input id="ds-scrub" type="range" min="0" max="0" value="0" aria-label="Replay position">
+<button id="ds-live">Latest</button></div></div>
+<div class="split">
+<div class="pane"><div class="row"><h2 class="push">Event history</h2>
+<select id="ds-filter" aria-label="Filter history"><option value="all">All events</option><option value="policy">Policy</option><option value="tools">Tools</option><option value="feedback">Evidence</option><option value="checks">Verification</option></select></div>
+<div id="ds-feed" class="feed"></div></div>
+<div class="pane"><h2>Selected event</h2><div class="detail" id="ds-detail"></div><div class="cap" id="ds-heading">Dependencies</div><div id="ds-links"></div></div>
+</div>
+<p class="dim foot">Elapsed time includes setup and planning. The top figures show the latest meter totals. Replay the history to inspect earlier decisions. A public handoff checks a committed patch. Only an independent grade determines the benchmark result. Prompts, source code and tool output stay private.</p>
+</div></section>
+<script>
+;(()=>{
+'use strict'
+const $=name=>document.getElementById('ds-'+name)
+const root=document.getElementById('ds')
+const archive=document.getElementById('ds-offline')
+const recorded=document.getElementById('ds-recorded')
+const text=(name,s)=>{$(name).textContent=s}
+const titles=['SCC · Bounded memory and disk spilling','HTTPX · Deterministic cookie store','Anko · Default function arguments','HTTPX · Streaming JSON iteration','Wasmi · Trap core dumps','Optique · Conditional option dependencies','CSSTree · Shorthand expansion and compression','GQL · Incremental GraphQL delivery','Obsidian Linter · Scoped ignore markers','ytt · JSONPath queries']
+const labels={goal:'Goal',collector:'Collector',architect:'Architect',left:'Left',right:'Right',late:'Late',tool:'Tool',autolith:'Autolith'}
+const actor=r=>labels[r]||r.replace('review-','Review ')
+const faultName=kind=>({'invalid-action':'Invalid action','cut-action':'Incomplete reply',
+   'rejected-plan':'Plan rejected'})[kind]||'Private diagnostic'
+const num=n=>n.toLocaleString('en-US')
+const clock=t=>[Math.floor(t/3600000),Math.floor(t/60000)%60,Math.floor(t/1000)%60].map(n=>String(n).padStart(2,'0')).join(':').replace(/^00:/,'')
+const time=t=>(t/1000).toFixed(3)+' s'
+const group={policy:['order','timer','direct'],tools:['direct','intent','launched','output','withdraw','closing','discard','released','page','native'],feedback:['evidence','context'],checks:['snapshot','checked','backjump','pruned','promoted','verified','submitted','grading','terminal']}
+const base={opening:'Lain session opened',opened:'Workspace ready',request:'Model request',model_reply:'Model reply',launched:'Shell started',snapshot:'Commit captured',backjump:'Repair after refutation',pruned:'Duplicate failure skipped',promoted:'Patch promoted',released:'Workspace released',removed:'Collector removed',submitted:'Patch submitted',retired:'Late response retired',ignored:'Late response ignored',unverified:'No verified handoff',interrupted:'Solver interrupted',grading:'Independent grading',prompt:'Autolith session started',answer:'Autolith session ended'}
+const intents={inspect:'Inspect privately',share:'Share with team',invalid:'Invalid worker action',submit:'Propose patch',revise:'Propose new policy',leave:'Leave branch',
+ 'inspect+revise':'Inspect privately and propose policy','share+revise':'Share result and propose policy',
+ 'inspect+submit':'Inspect privately and submit on success','share+submit':'Share result and submit on success',
+ 'inspect+custom':'Inspect with a continuation','share+custom':'Share with a continuation',
+ yield:'Yield turn',signal:'Send unverified signal'}
+const status=a=>({running:'In progress',unknown:'Unconfirmed',graded:a.grade===1?'Passed':'Did not pass',timeout:'Timed out',interrupted:'Interrupted',unverified:'Unverified'})[a.status]
+const name=a=>archive?a.label:'Pair '+a.pair+' · '+(a.client==='ddb'?'DDB':'Autolith')
+const adopted=e=>e.k==='order'&&e.r!=='goal'&&e.status==='scheduled'
+const side=client=>client==='ddb'?'DDB':'Autolith'
+let data,selected='',a,events=[],pos=null,timer=null,loading=false,error=false
+const declarationsOnly=()=>archive&&a.mode==='declarations'
+const journalOnly=()=>archive&&a.mode==='journal'
+const key=a=>a.pair+'/'+a.client
+const description=e=>{
+ if(declarationsOnly())return e.title
+ switch(e.k){
+  case 'order':
+   if(e.together)return 'Worker and review started'
+   if(e.skipped)return 'Continue without review'
+   if(e.choice)return e.choice==='revision'?(a.fixture?'Recorded revision adopted':'Flash revision adopted'):'Original plan resumed'
+   if(e.atLimit!=null)return 'Budget reviewed'
+   if(e.failedWake!=null)return e.status==='scheduled'?'Alternate plan accepted':'Alternate plan rejected'
+   if(e.rescueFrom!=null)return 'Policy wake failed'
+   return adopted(e)?'Revision adopted':e.status==='invalid'?'Policy rejected':e.status==='consume'?'Await feedback':e.status==='exhausted'?'Budget exhausted':'Grant · '+(e.granted.map(actor).join(', ')||'Keep idle')
+  case 'request':return (e.consult?'Planner review ':'Request ')+e.call
+  case 'timer':return 'Policy timer fired'
+  case 'drain-timeout':return 'Retirement timeout'
+  case 'settled':return 'Provider settled'
+  case 'retired':return e.stop!=null?'Model slot released':base.retired
+  case 'context':return archive?'Context · '+e.shown+(e.shown===1?' record':' records'):'Context · '+num(e.tokens)+' tokens'
+  case 'withdraw':return 'Tool receipt withdrawn'
+  case 'closing':return e.busy?'Closing busy workspace':'Closing workspace'
+  case 'discard':return 'Result discarded · Exit '+e.exit
+  case 'released':return base.released+(e.releaseMs==null?'':' · '+e.releaseMs+' ms')
+  case 'model_reply':return 'Reply '+e.call+(e.tokens?' · '+num(e.tokens)+' tokens':'')
+  case 'policy-check':return {verified:'Rule verified',invalid:'Invalid proposal',wrong:'Incorrect rule',truncated:'Output limit reached'}[e.status]
+  case 'intent':return e.attached?intents[e.action]+(e.noteIndex!=null?' · Signal and note':' · Signal'):
+    e.noteIndex!=null?'Signal with a note':intents[e.action]
+  case 'direct':return (e.proposal?'Commands and plan · ':'Direct work · ')+e.workers.map(actor).join(', ')
+  case 'evidence':return 'E'+e.item+' · '+(e.refutedBy!=null?'Refutation':e.duplicateOf!=null?'Duplicate feedback':e.fault?faultName(e.fault):e.assignedBy!=null?'Result with instructions':e.citation?'Note with citations':e.peerNote?'Peer note':e.readers.length>1?'Shared':'Private')
+  case 'output':return 'Shell exit '+e.exit+' · '+num(e.size)+' B'
+  case 'native':return 'Tool · '+e.state.replaceAll('_',' ')
+  case 'page':return e.ok?(e.memory?'Journal entry opened':'Read retained output'):'Page unavailable'
+  case 'checked':return e.ok?(a.question||a.workerStudy||a.generationTest||a.rescue||a.reconsider||a.competition||a.lastGrant||a.release||a.authorReview?'Regression passed':archive?'Product checked':'Patch applies'):'Patch rejected'
+  case 'verified':return 'Handoff · '+e.support+' premises'
+  case 'terminal':return status(a)
+  default:return base[e.k]||e.k
+ }
+}
+function explain(e){
+ if(declarationsOnly())return e.note
+ if(e.withdrawSlot)return 'Lain withdrew the request. The streaming stub acknowledges the stop but the reservation stays held until the original stream reports usage and ends.'
+ if(e.releasedSlot)return 'The original stream ended with an abort receipt. The slot is free. The obsolete answer was discarded.'
+ if(e.skipped)return 'The invitation is disabled in this control. Tool can start immediately. If its patch fails, the same plan can grant Late.'
+ if(e.together)return 'The same decision granted Tool and the reviewer. Tool can submit before the reviewer returns.'
+ if(e.withdrawReview)return 'Lain sealed the proof and withdrew the review. The model still occupied one slot. A late reply cannot change the solution.'
+ if(e.afterProof!=null)return 'The slot was released '+time(e.afterProof)+' after proof. '+
+   (e.cut?'The model reached its output limit. ':'The model finished its reply. ')+
+   'Lain discarded the answer. No revision took effect.'
+ if(a.fixture&&a.authorReview){
+   if(e.reviewInput)return 'This local control supplies the recorded response after a fixed delay. No model is called.'
+   if(e.reviewReply)return e.reviewReply==='retired'?'Verification finished first. Lain discarded the answer and released the reservation.':
+     'The recorded reply proposed a replacement. The next order shows the grant it received.'
+ }
+ if(e.decisionInput)return (e.decisionInput===1?'Flash gets three remaining grants and can request another review or replace the plan. ':'Flash received a second invitation. ')+
+   (a.authorReview.mode==='history'?'The brief includes proof and wall times from the other four repairs. ':'The brief omits all prior timings. ')+
+   'The planner received the rejection, goal, clock and plan. Both optional manuals were omitted. The worker kept its private shell output.'
+ if(e.reviewInput)return 'Flash received the scoped rejection, the goal, the active Lain plan, '+
+   (a.authorReview.mode==='during'?'one remaining grant':'two remaining grants')+' and the clock. '+
+   (a.authorReview.mode==='full'?'The worker guide and planning reference were attached.':'Both optional manuals were omitted.')+
+   ' Private shell output stayed with the worker.'
+ if(e.reviewReply)return time(e.held??a.authorReview.held)+' of provider time. '+
+   num(e.reasoning??a.authorReview.reasoning)+' reasoning tokens. '+
+   (e.reviewSignal?{skip:'Flash chose to skip the second review. ',wait:'Flash asked to wait for review. ',during:'Flash requested a review alongside the worker. '}[e.reviewSignal]:'')+
+   (e.reviewReply==='truncated'?'Generation reached its limit before the planner returned an action.':
+    e.reviewReply==='revise'?'The model proposed a replacement. The next order records whether Lain accepted it.':'The next order records the active policy.')
+ if(e.choice)return e.choice==='revision'?'Lain accepted the proposed policy. Follow the grants to see which worker actually started.':
+   'No replacement was adopted. The incumbent tries Tool first and can still try Late if the verifier rejects Tool.'
+ if(e.atLimit!=null)return 'No grants remain. '+e.atLimit+' requested, 0 issued. '+
+   (e.cancel?'Lain withdrew '+e.cancel+' outstanding request'+(e.cancel===1?'':'s')+'. A slot stays occupied until the request settles.':'All outstanding workers remain eligible.')
+ if(e.refutedBy!=null)return actor(e.r)+' submitted the rejected candidate. '+
+   (e.legacy?'The original message identified the candidate by digest. Replay recovers its worker from the failed check and backjump.':
+     'The message names the worker and the candidate. A different candidate still needs its own check.')
+ if(e.duplicateOf!=null)return 'This worker submitted the same candidate. Its private feedback links to the original rejection.'
+ if(a.workerStudy){
+   if(a.interrupted&&e===events.at(-1))return 'The journal ends after the grant. No worker request followed. Both earlier Flash calls settled. The session has no result.'
+   if(e.k==='order'&&e.status==='consume')return 'Lain deferred scheduling to consume the waiting reply. This decision issued no grants.'
+   if(e.k==='request')return e.r===a.workerStudy.worker?'This request went to local Flash. The context shows which results it received.':'This role uses fixed replies. Its grants count against the session budget.'
+   if(e.k==='model_reply'&&e.held!=null)return 'Flash occupied a slot for '+time(e.held)+'.'+
+     (e.outputLimit==null?'':' Used '+num(e.completion)+' of '+num(e.outputLimit)+' tokens, including '+num(e.reasoning)+' for reasoning.')+
+     (e.gateWait==null?'':' The test then held delivery for '+time(e.gateWait)+' to control the order of arrivals.')
+ }
+ if(a.question&&e.consult)return 'The original planner can send a short answer, abstain or submit a replacement plan. Only the Lain continuation can dispatch another worker.'
+ if(a.question&&e.k==='intent'&&e.r==='architect'&&a.question.choice)
+   return 'This answer selects '+actor(a.question.choice)+'. The next grant shows what the plan actually started. A separate check judges the patch.'
+ if((a.question||a.workerStudy||a.generationTest||a.rescue||a.reconsider||a.competition||a.lastGrant||a.release||a.authorReview)&&e.k==='checked')return e.ok?'The committed patch applies and its expression passed the entire fixture suite.':'The independent check rejected this candidate. Follow its backjump to see the next allocation.'
+ if(e.k==='drain-timeout')return 'The solve timed out waiting for the reviewer to retire. The provider reservation was still active.'
+ if(a.handoff&&e.k==='settled')return 'The provider finished the cancelled call and released its reservation. The journal ended before the solver could receive a reply.'
+ if(a.handoff&&e.k==='order'&&e.status==='invalid')return 'The waiting policy could not evaluate a membership test in the isolated planner. The run stopped with one planner request outstanding.'
+ if(e.k==='settled')return 'The provider recorded final usage and released the reservation. The late proposal never reached the solver. No paired control ran.'
+ if(a.interrupted&&e.k==='verified')return 'The original worker reached the internal proof. The solver still needed a retirement receipt. Independent patch reapplication was never reached.'
+ switch(e.k){
+  case 'direct':return 'The author chose '+e.workers.length+(e.workers.length===1?' workspace':' workspaces')+
+    ' for immediate tool use. The commands stay private. Each result can open a worker turn independently.'+
+    (e.proposal?' The same reply proposed a Lain plan. Follow the policy decision to see whether it was accepted.':'')+
+    (e.assigned?' Private instructions were addressed to '+e.assigned.map(actor).join(', ')+'. Follow a result to see which requests included them.':'')
+  case 'intent':return (e.attached?'The worker included a signal in the same reply. A plan may act on it or ignore it. ':
+    e.action==='signal'?'A worker sent an unverified signal. Follow the links to see which decisions received it.':'')+
+    (e.action.endsWith('+revise')?'The shell and policy have separate tickets. The command can run even if the policy is rejected.':'')
+  case 'withdraw':return 'The solver stopped waiting for this tool. Its result cannot update the proof. Workspace release is recorded separately.'
+  case 'closing':return 'The owner requested cleanup. The workspace still holds its resources until release is confirmed.'
+  case 'discard':return 'The tool settled during cleanup. Its output was excluded from worker feedback and verification.'
+  case 'released':return e.releaseMs==null?'The owner released this workspace.':
+    'The owner confirmed release '+e.releaseMs+' ms after requesting cleanup'+
+    (e.afterWithdrawalMs==null?'':' and '+e.afterWithdrawalMs+' ms after the solver withdrew the tool receipt')+'.'
+  case 'retired':return e.stop!=null?'The withdrawn request settled. Its answer was discarded. The slot is now available and the original call stays charged.':''
+  case 'order':return 'Allocation took '+e.cost+' ms. '+(e.granted.length?'Granted to '+e.granted.map(actor).join(', ')+'. ':'No new grants. ')+e.cancel+(e.cancel===1?' withdrawal.':' withdrawals.')
+  case 'timer':return 'The plan requested a check after '+time(e.delay)+'. Pending tools and model requests keep their places while the plan decides what to do next.'
+  case 'context':return e.shown+(e.shown===1?' record':' records')+' selected for request '+e.call+'. Evidence ranking version '+e.revision+'.'
+  case 'policy-check':return e.status==='truncated'?'Generation stopped before the reply was complete. No policy ran.':
+    e.status==='invalid'?'The reply contained no usable policy.':e.passed+' of 9 scheduling cases passed.'
+  case 'model_reply':return e.completion==null?'':num(e.completion)+' of '+num(e.outputLimit??a.outputLimit??12288)+' completion tokens'+(e.reasoning==null?'':', including '+num(e.reasoning)+' reasoning tokens')+'.'+(e.completion===(e.outputLimit??a.outputLimit??12288)?' Reached the per-call limit.':'')
+  case 'evidence':return (e.generation?'The plan can see the cut reply used '+num(e.generation.completion)+' of '+num(e.generation.cap)+' tokens'+
+    (e.generation.reasoning==null?'':', including '+num(e.generation.reasoning)+' for reasoning')+'. Nothing ran. The diagnostic is private. ':
+    e.fault?'Only the failure category and sender appear on the board. The diagnostic is private. ':
+    e.assignedBy!=null?'This result carries private instructions from the author. They are unverified. ':
+    e.peerNote?'Unverified note. The text stays private. ':'')+
+    'Visible to '+e.readers.map(actor).join(', ')+'. The links below show which later requests included this record.'
+  case 'request':return e.consult?'The running plan granted its author a slot to review progress. The author can yield or propose a replacement.':e.r==='architect'?'The architect chooses the initial approach within the assignment. A Lain proposal requires validation.':'This request can overlap with work on another branch.'
+  case 'output':return 'A successful command alone does not establish that the patch solves the task.'
+  case 'verified':return archive?'The public check accepted this patch. The fixture also reapplied it in a clean checkout.':'The collector accepted the committed change. Independent grading follows submission.'
+  case 'terminal':return 'Wall through release '+time(a.wall)+(a.graded!=null?'. Submitted at '+time(a.submitted)+'. Graded at '+time(a.graded)+'.':'')
+  case 'backjump':return 'The failed candidate was recorded. '+(e.supports?'The conflict depends on '+e.supports+' assignment'+(e.supports===1?'':'s')+'. ':'')+'Independent work can continue.'
+  case 'pruned':return e.learned!=null?'This patch matched a recorded failure. The verifier skipped a second check.':'A recorded conflict prevented another check.'
+  default:return ''
+ }
+}
+const element=(tag,content,cls)=>{
+ const n=document.createElement(tag); n.textContent=content
+ if(cls)n.className=cls
+ return n
+}
+const at=()=>pos??events.length-1
+function seek(i){
+ pos=i==null?null:Math.min(Math.max(0,i),events.length-1)
+ paint()
+}
+function pause(){
+ clearInterval(timer);timer=null;text('play','Play')
+}
+function jump(i){pause();seek(i)}
+function header(){
+ if(journalOnly()){
+   if(a.interrupted){
+     text('state',a.workerStudy?'Interrupted · Flash worker':'Interrupted · Flash review')
+     text('clock','Wall '+time(a.wall)+(a.proof==null?' · No proof':' · Internal proof '+time(a.proof))+' · No grade')
+     return
+   }
+   const study=a.workerStudy
+   text('state',a.authorReview?.mode==='skip'?'Scripted control · No inference':a.competition?'Flash workers · Scripted plan and first edit':study?(study.sibling?'Flash worker · Scripted peer':'One Flash worker'):
+     a.planner?.enabled||a.question?.live||(a.authorReview&&!a.fixture)?'Flash planner · Scripted workers':a.fixture?'Scripted control':'Local Flash')
+   const check=a.proof==null?'No verified answer':(a.readers||a.reviews||a.workerStudy?'First verified at ':'Check at ')+time(a.proof)
+   text('clock','Wall '+time(a.wall)+' · '+check+' · No official grade')
+   return
+ }
+ if(declarationsOnly()){
+   text('state','Historical replay')
+   text('clock',a.caption)
+   return
+ }
+ if(archive){
+   text('state','Offline fixture')
+   text('clock','Wall '+time(a.wall)+' · Verification '+time(a.proof)+' · No provider or official grade')
+   return
+ }
+ if(recorded){
+   text('state',status(a))
+   text('clock','Recorded assignment · Wall '+time(a.wall)+(a.graded==null?' · No official grade':' · Official grade '+a.grade))
+   $('state').classList.toggle('warn',a.status!=='graded')
+   return
+ }
+ const stale=error||Date.now()/1000-data.observed>40
+ const live=a.status==='running'
+ const warning=live&&stale
+ text('state',warning?'Feed delayed':status(a))
+ $('state').classList.toggle('warn',warning||a.status==='unknown'||a.status==='interrupted'||a.status==='timeout')
+ text('clock','Last snapshot '+new Date(data.observed*1000).toLocaleTimeString()+
+      ' · '+data.arms.filter(r=>r.status==='graded').length+' of 20 arms graded'+
+      (a.wall==null?'':' · Wall '+clock(a.wall)))
+ text('live',pos==null?(live?'Following':'Latest'):(live?'Follow live':'Latest'))
+ $('live').setAttribute('aria-pressed',String(pos==null))
+}
+function summary(){
+ text('kicker',archive?'DDB · Local replay':'DeepSWE · GX10 ARM64 · '+name(a))
+ text('name',archive?a.label:titles[a.pair-1])
+ if(journalOnly()&&a.authorReview){
+   const r=a.authorReview,d=r.difference
+   if(r.decision!=null){
+     metrics([['Planner decision',time(r.decision),a.calls+' Flash '+(a.calls===1?'call':'calls')+' in session'],
+       ['Backjump to grant',r.gap==null?'No grant':time(r.gap),r.grants+' of 6 grants spent'],
+       ['First proof',a.proof==null?'Unverified':time(a.proof),'From session start'],
+       ['Full wall time',time(a.wall),time(r.held)+' provider time']])
+     header();return
+   }
+   if(r.comparison){
+     metrics([['Backjump to grant',r.gap==null?'No grant':time(r.gap),r.grants+' of 5 grants spent'],
+       ['First proof',a.proof==null?'Unverified':time(a.proof),'From session start'],
+       ['After proof',r.after==null?'No proof':time(r.after),'Through session close'],
+       ['Full wall time',time(a.wall),a.calls?time(r.held)+' provider time':'No Flash calls']])
+     header();return
+   }
+   if(a.fixture){
+     metrics([['Reply delay',time(r.delay),'Recorded answer · No inference'],
+       ['Proof gap',time(Math.abs(r.proofGap)),r.proofGap>0?'Earlier proof':r.proofGap<0?'Later proof':'Equal'],
+       ['After proof',time(r.after),'Through release'],
+       ['Wall time gap',time(Math.abs(d)),d>0?'Faster than paired run':d<0?'Slower than paired run':'Equal']])
+     header();return
+   }
+   metrics([['Review input',num(r.prompt)+' tokens',r.mode==='compact'?'Optional manuals omitted':'Both manuals included'],
+     ['Provider time',time(r.held),num(r.reasoning)+' reasoning tokens'],
+     ['Backjump to grant',r.gap==null?'No grant':time(r.gap),r.grants+' of 5 grants spent'],
+     ['Wall time gap',d==null?'Unmatched':time(Math.abs(d)),d==null?'Two proofs required':d>0?'Faster than paired run':d<0?'Slower than paired run':'Equal']])
+   header();return
+ }
+ if(journalOnly()&&a.release){
+   const r=a.release
+   metrics([['Model slots',r.capacity,'Local streaming stub'],
+     ['Ack to settlement',time(r.afterAck),r.charged+' simulated tokens total'],
+     ['Withdrawal to retirement',time(r.gap),'On the session clock'],
+     ['Next reservation',r.reuse==null?'None':time(r.reuse),r.reuse==null?'Proof already sealed':'After settlement']])
+   header();return
+ }
+ if(journalOnly()&&a.lastGrant){
+   metrics([['Scripted requests',a.calls,'Including planner'],['New grants',0,'After the last grant'],
+     ['Policy time',time(a.cost),'Includes initial planning'],['First proof',time(a.proof),'Same verified patch']])
+   header();return
+ }
+ if(journalOnly()&&a.competition){
+   const c=a.competition,d=c.difference
+   metrics([['Flash calls',a.calls,num(a.used)+' tokens · '+c.grants+' grants'],
+     ['Concurrent inference',time(c.overlap),time(c.slotTime)+' total slot time'],
+     ['Policy time',time(a.cost),'Includes initial planning'],
+     ['Wall time gap',d==null?'Unmatched':time(Math.abs(d)),d==null?'Two proofs required':d>0?'Faster than paired run':d<0?'Slower than paired run':'Equal']])
+   header();return
+ }
+ if(journalOnly()&&a.reconsider){
+   const jump=events.find(e=>e.k==='backjump'),repair=events.find(e=>e.k==='request'&&e.r==='late')
+   metrics([['Scripted requests',a.calls,'Including planner'],['Policy time',time(a.cost),'Included in wall time'],
+     ['Backjump to grant',time(repair.t-jump.t),'Replacement worker'],
+     ['First proof',time(a.proof),'Same verified patch']])
+   header();return
+ }
+ if(journalOnly()&&a.workerStudy){
+   const w=a.workerStudy,d=w.difference
+   metrics([['Flash calls',a.calls,w.grants+' total grants'],
+     ['Model time',time(w.held),num(a.used)+' tokens'],
+     w.caps?['Raised grants',w.raised,w.eligible+' eligible after cutoff']:
+     w.sibling?['Reply to check',w.check==null?'No sample':time(w.check),w.queued?'Queued reply':'No queued reply']:
+       ['Same-turn check',w.attempts?'Requested':w.offered?'Skipped':'Unavailable',w.uses+' combined actions'],
+     ['Wall time gap',d==null?'Unmatched':time(Math.abs(d)),d==null?'Two proofs required':d>0?'Faster than paired run':d<0?'Slower than paired run':'Equal']])
+   header();return
+ }
+ if(journalOnly()&&a.question){
+   const q=a.question,d=q.difference
+   if(a.handoff){
+     metrics([['Flash calls',a.calls,num(a.used)+' tokens'],
+       ['Policy time',time(a.handoff.allocation),a.handoff.orders+' orders'],
+       ['Backjumps',q.backjumps,a.passed?'Patch verified':'No candidate tested'],
+       ['Planner reply',a.interrupted?'Interrupted':'Unused',a.interrupted?'Provider settled':'Work started on report']])
+     header();return
+   }
+   metrics([['Flash calls',a.calls,q.grants+' grants overall'],
+     ['First choice',q.choice?actor(q.choice):'None',q.choice?q.firstCorrect?'Passed':'Rejected':q.action],
+     ['Backjumps',q.backjumps,a.passed?'Patch verified':'No verified solution'],
+     q.live?['Paired wall time',d==null?'Unmatched':time(Math.abs(d)),d==null?'Two proofs required':d>0?'Early saved this time':d<0?'Full saved this time':'Equal']:
+       ['Policy time',time(a.cost),'Scripted control']])
+   header();return
+ }
+ if(journalOnly()&&a.budgets){
+   const passed=events.filter(e=>e.k==='policy-check'&&e.status==='verified').length
+   metrics([['Model calls',a.calls,num(a.used)+' tokens'],
+     ['Policy time',time(a.cost),'Initial allocation'],
+     ['Overlap',time(a.overlap),'Concurrent reservations'],
+     ['Verified',passed+' of 2',a.matched?'Both rules passed':'No matched timing']])
+   header();return
+ }
+ if(journalOnly()&&a.planner){
+   const p=a.planner,d=p.diff
+   const result=p.adopted?'Revised':({yield:'Kept plan',revise:'Rejected',retired:'Retired',fixed:'No invitation',invalid:'Invalid'})[p.action]
+   metrics([['Flash calls',a.calls,p.grants+' grants overall'],
+     ['Tool delay',p.delay+' s','Peer delay 12 s'],
+     ['Review',a.interrupted?'Timed out':result,p.enabled?num(a.used)+' tokens':'Fixed policy'],
+     ['Paired timing',d==null?'Unmatched':time(Math.abs(d)),a.interrupted?'No control ran':d==null?'Two proofs required':d>0?'Review faster':d<0?'Fixed faster':'Equal']])
+   return
+ }
+ if(journalOnly()&&a.reviews){
+   const delta=a.reviews[1].time-a.reviews[0].time
+   metrics([['Model calls',a.calls,num(a.used)+' tokens'],
+     ['First example',a.unique?'Decisive':'Ambiguous',a.unique?'One candidate fits':'Two candidates fit'],
+     ['Full result',time(a.available),'Includes a 30 s delay'],
+     ['Time saved',a.matched?(delta<0?'−':'')+time(Math.abs(delta)):'No match',a.matched?'Both choices verified':'Two successes required']])
+   header();return
+ }
+ if(journalOnly()&&a.readers){
+   metrics([['Model calls',a.calls,num(a.used)+' tokens'],
+     ['Policy time',time(a.cost),'Included in wall time'],
+     ['Reader overlap',time(a.overlap),'Concurrent reservations'],
+     ['Verified',Object.values(a.readers).filter(r=>r.outcome==='correct').length+' of 2',a.matched?'Cited the target':'No target citation']])
+   header();return
+ }
+ if(journalOnly()){
+   metrics([[a.fixture?'Scripted requests':'Model calls',a.calls,a.fixture?'Including planner':num(a.used)+' tokens'],
+     ['Policy time',time(a.cost),'Included in wall time'],
+     ['Journal reads',events.filter(e=>e.memory&&e.ok).length,events.some(e=>e.memory&&!e.ok)?'Access denied':'Authorized pages'],
+     [a.fixture?'Repository check':'Handoff',a.passed?'Verified':'Unresolved',a.fixture?'Local fixture':a.matched?'Right record':'Target missed']])
+   header();return
+ }
+ if(declarationsOnly())return
+ const n=events.filter(adopted).length
+ const bad=events.filter(e=>e.k==='order'&&e.status==='invalid').length
+ const tools=events.filter(e=>e.k==='output'||e.k==='native'&&['completed','failed'].includes(e.state))
+ const discarded=events.filter(e=>e.k==='discard').length
+ const failures=tools.filter(e=>e.exit!==undefined&&e.exit!==0||e.state==='failed').length
+ const rows=archive?
+   [['Scripted requests',a.calls+' / 24','Including planning'],['Policy time',time(a.cost),'Included in wall time']]:
+   [['Model calls',num(a.calls)+' / 512',num(a.used)+' tokens settled'],['Active requests',a.active+' / 4','Peak '+a.peak+' · '+num(a.held)+' held']]
+ rows.push(['Tool results',tools.length,failures+' failed'+(discarded?' · '+discarded+' discarded':'')],
+           ['Policy revisions',a.client==='ddb'?n:'—',a.client==='ddb'?bad+' rejected':'Native session'])
+ metrics(rows)
+ header()
+}
+function metrics(rows){
+ $('stats').replaceChildren(...rows.map(([t,v,d])=>{
+   const box=element('div',t,'stat')
+   box.append(element('b',v),element('small',d))
+   return box
+ }))
+}
+const receiptNames={base:'Base check',split:'Workspace split',order:'Allocation',grants:'Grants',
+ arrival:'Model reply',opening:'Team selection',shell:'Shell result',execute:'Execution',
+ intent:'Worker action',timer:'Timer',snapshot:'Snapshot',check:'Verification',refuted:'Refutation',
+ pruned:'Pruning',retain:'Retention',publish:'Publication',other:'Other'}
+function resumeCosts(shown){
+ const totals=new Map()
+ let micros=0,n=0
+ for(const [index,e] of shown.entries()){
+   for(const [k,[count,sum,peak]] of Object.entries(e.resumes||{})){
+     const row=totals.get(k)||{count:0,sum:0,peak:-1}
+     if(peak>row.peak){row.peak=peak;row.index=index}
+     row.count+=count;row.sum+=sum;micros+=sum;n+=count
+     totals.set(k,row)
+   }
+ }
+ $('resume-panel').hidden=n===0
+ $('resumes').replaceChildren()
+ if(!n)return
+ text('resume-title','Resuming Lain · '+num(n)+(n===1?' return':' returns')+' · '+time(micros/1000))
+ for(const [k,row] of [...totals].sort((a,b)=>b[1].sum-a[1].sum)){
+   const button=element('button',''),bar=element('i','')
+   bar.style.width=100*row.sum/Math.max(1,micros)+'%'
+   button.append(element('strong',receiptNames[k]+' × '+num(row.count)),element('span',time(row.sum/1000)),bar)
+   button.title='Longest return · '+time(row.peak/1000)+' · Event '+(row.index+1)
+   button.onclick=()=>jump(row.index)
+   $('resumes').append(button)
+ }
+}
+function lanes(i){
+ const shown=events.slice(0,i+1),t=Math.max(1,shown.at(-1)?.t||0)
+ resumeCosts(shown)
+ const open=new Map(),roles=new Map(),state=new Map()
+ for(const [index,e] of shown.entries()){
+   if(e.dispatch){
+     if(!roles.has('policy'))roles.set('policy',[])
+     roles.get('policy').push({index,t:events[e.dispatch.author].t,end:e.t,type:'dispatch'})
+   }
+   if(e.k==='order'){
+     if(!roles.has('policy')){
+       const start=Math.max(0,e.t-e.cost)
+       roles.set('policy',start&&e.turnSetup?[{index,t:0,end:start,type:'setup'}]:[])
+     }
+     roles.get('policy').push({index,t:Math.max(0,e.t-e.cost),end:e.t,type:'policy'})
+     continue
+   }
+   if(e.k==='withdraw')state.set(e.r,'Withdrawn')
+   if(e.k==='released')state.set(e.r,'Released')
+   if(e.k==='interrupted'||e.k==='terminal'){
+     // Trace stopped before a reply. This bounds visible work only.
+     // A meter reservation can outlive the task's cancellation request.
+     for(const bar of open.values()){
+       bar.end=e.t;bar.cut=true
+       state.set(events[bar.index].r,bar.type==='tool'?'No result':bar.type==='cleanup'?'Unconfirmed':'No reply')
+     }
+     open.clear()
+     continue
+   }
+   if(e.k==='closing'){
+     if(!roles.has(e.r))roles.set(e.r,[])
+     const bar={index,t:e.t,type:'cleanup'}
+     roles.get(e.r).push(bar)
+     open.set(index,bar)
+     continue
+   }
+   if(e.k==='released'&&open.has(e.closeStart)){
+     open.get(e.closeStart).end=e.t
+     open.delete(e.closeStart)
+     continue
+   }
+   if(e.k==='discard'&&open.has(e.r+'/tool')){
+     open.get(e.r+'/tool').end=e.t
+     open.delete(e.r+'/tool')
+     continue
+   }
+   const r=e.r,key=['native','launched','output','withdraw'].includes(e.k)?'tool':e.k==='prompt'||e.k==='answer'?'native':e.call
+   const start=e.k==='request'||e.k==='launched'||e.k==='prompt'||e.k==='native'&&e.state==='in_progress'
+   const finish=['ignored','retired','model_reply','output','withdraw','answer','settled'].includes(e.k)||e.k==='native'&&['completed','failed'].includes(e.state)
+   if(!start&&!finish)continue
+   const id=r+'/'+key
+   if(start){
+     if(!roles.has(r))roles.set(r,[])
+     const bar={index,t:e.t,type:key==='tool'?'tool':r==='architect'||r.startsWith('review-')?'author':'worker'}
+     roles.get(r).push(bar);open.set(id,bar)
+   }else if(open.has(id)){open.get(id).end=e.t;open.delete(id)}
+ }
+ const rows=[]
+ for(const [r,bars] of roles){
+   const lane=element('div','','lane'),rail=element('div','','rail')
+   let current=''
+   for(const b of bars){
+     const bar=element('button','','seg '+b.type+(b.end==null?' pending':''))
+     const w=Math.min(100,Math.max(0,100*((b.end??t)-b.t)/t))
+     bar.style.left='min(calc(100% - 3px),'+100*b.t/t+'%)'
+     bar.style.width=w+'%'
+     const title=b.type==='setup'?'Before first decision':b.type==='dispatch'?'Reply to first tool':description(events[b.index])
+     bar.title=(r==='policy'?'Policy':actor(r))+' · '+title+' · '+time(b.t)+(b.end==null?'':' · '+(b.end-b.t)+' ms')+
+       (b.cut?' · Trace ended before receipt':'')
+     bar.setAttribute('aria-label',bar.title)
+     bar.onclick=()=>jump(b.index)
+     if(b.end==null)current=b.type==='cleanup'?'Releasing':b.type==='tool'?'Tool active':b.type==='author'?'Authoring':b.type==='worker'&&r==='autolith'?'Session':'Thinking'
+     rail.append(bar)
+   }
+   lane.append(element('strong',r==='policy'?'Policy':actor(r)),rail,element('span',current||state.get(r)||'Idle'))
+   rows.push(lane)
+ }
+ $('lanes').replaceChildren(...(rows.length?rows:[element('div','Opening workspaces…','dim')]))
+ $('axis').replaceChildren(...[0,.25,.5,.75,1].map(f=>element('span',clock(t*f))))
+ const stages=archive?['Session','Tool use','Transfer','Verification']:['Session','Tool use','Submission','Grading']
+ const milestones=[['opening','prompt'],['launched','native'],[archive?'promoted':'submitted'],[archive?'verified':'grading']]
+ if(journalOnly()&&(a.reconsider||a.competition||a.lastGrant||a.release||a.authorReview)){
+   stages.splice(1,3,'First check','Backjump','Verification')
+   milestones.splice(1,3,['checked'],['backjump'],['verified'])
+ }else if(journalOnly()&&a.rescue){
+   stages.splice(1,3,'Worker','Alternate','Verification')
+   milestones.splice(1,3,['intent'],[shown.some(e=>e.failedWake!=null)?'order':'waiting'],['verified'])
+ }else if(journalOnly()&&a.question){
+   stages.splice(1,3,'Report','Answer','Verification')
+   milestones.splice(1,3,['report'],['reply'],['verified'])
+   if(shown.some(e=>e.peerNote))milestones[1]=['evidence']
+   if(shown.some(e=>e.r==='architect'&&e.k==='intent'))milestones[2]=['intent']
+ }else if(journalOnly()&&a.workerStudy){
+   stages.splice(1,3,'Edit',a.workerStudy.sibling?'Backjump':'Check','Verification')
+   milestones.splice(1,3,['output'],[a.workerStudy.sibling?'backjump':'checked'],['verified'])
+ }else if(journalOnly()&&a.budgets){
+   stages.splice(1,3,'Allocation','First reply','Both checked')
+   milestones.splice(1,3,['order'],['model_reply'],['done'])
+   if(shown.filter(e=>e.k==='policy-check').length===2)milestones[3]=['policy-check']
+ }else if(journalOnly()&&a.reviews){
+   stages.splice(1,3,'First example','Full result','Both replies')
+   milestones.splice(1,3,['evidence'],['more'],['done'])
+   if(shown.filter(e=>e.k==='evidence').length===2)milestones[2]=['evidence']
+   if(shown.filter(e=>e.k==='model_reply').length===2)milestones[3]=['model_reply']
+ }else if(journalOnly()&&a.readers){
+   stages.splice(1,3,'Writer','Readers','Both replies')
+   milestones.splice(1,3,['model_reply'],['dispatch-readers'],['both-replies'])
+   if(shown.some(e=>e.k==='order'&&e.granted?.length===2))milestones[2]=['order']
+   if(shown.filter(e=>e.k==='model_reply').length===3)milestones[3]=['model_reply']
+ }else if(journalOnly()&&!a.fixture){
+   stages.splice(1,3,'Selection','Read','Report')
+   milestones.splice(1,3,['model_reply'],['page'],['report'])
+   if(shown.filter(e=>e.k==='model_reply').length===2)milestones[3]=['model_reply']
+ }
+ $('stage').replaceChildren(...stages.map((s,k)=>element('span',s,shown.some(e=>milestones[k].includes(e.k))?'hit':'')))
+}
+function inspect(i){
+ const e=events[i], links=new Map()
+ $('detail').replaceChildren()
+ $('links').replaceChildren()
+ if(!e)return
+ $('detail').append(element('span',actor(e.r)+' · '+time(e.t),'dim'),element('b',description(e)),element('p',explain(e)))
+ if(e.pendingTools)$('detail').append(element('p','Still awaiting tool results from '+
+   e.pendingTools.map(j=>actor(events[j].r)).join(', ')+'.'))
+ if(e.pendingModels)$('detail').append(element('p','Result received while waiting for '+
+   e.pendingModels.map(j=>actor(events[j].r)).join(', ')+' to reply.'))
+ if(e.k==='terminal'&&a.reservations){
+   const m=a.reservations
+   $('detail').append(element('p','Model slots were reserved for '+time(m.busy)+
+     ', including '+time(m.overlap)+' with multiple requests. Peak '+m.peak+' of '+m.slots+
+     '. Reservation time includes waiting and settlement.'))
+ }
+ for(const [k,[n,sum]] of Object.entries(e.resumes||{})){
+   $('detail').append(element('p',receiptNames[k]+' · '+time(sum/1000)+' to resume Lain'+
+     (n>1?' across '+n+' returns':'')+' since the previous visible event.','dim'))
+ }
+ if(e.dispatch){
+   const d=e.dispatch
+   $('detail').append(element('p','Reply to first tool · '+time(d.delay)+'. Processing '+
+     d.receipts+(d.receipts===1?' selection receipt took ':' selection receipts took ')+time(d.processing)+' within that interval.'))
+ }
+ if(e.turnSetup){
+   const s=e.turnSetup
+   if(i===events.findIndex(row=>row.k==='order'))
+     $('detail').append(element('p','Before first decision · '+time(Math.max(0,e.t-e.cost))+' from the start of the recording.'))
+   const phases=[['runtime','Interpreter'],['program','Open Lain program'],['port','Solve port']]
+   $('detail').append(element('p',phases.filter(([key])=>s[key]!=null)
+     .map(([key,label])=>label+' '+time(s[key])).join(' · ')))
+   $('detail').append(element('p',s.wait==null?
+     'Context setup took '+time(s.duration)+' before the first decision.':
+     'Context setup took '+time(s.duration)+' in parallel. This decision waited '+
+       (s.wait===0?'less than 1 ms':time(s.wait))+' for it.'))
+ }
+ if(e.guarded)$('detail').append(element('p','This plan supplied an alternate for a later failed decision.'))
+ if(e.rescueFrom!=null)$('detail').append(element('p', e.failedWake!=null?
+   'Lain evaluated the alternate on the current board with the retained Situation.':
+   'The active plan failed to make a valid decision. No calls were spent or withdrawn.'))
+ if(e.outputLimits)for(const [role,n] of Object.entries(e.outputLimits))
+   $('detail').append(element('p',actor(role)+' · Up to '+num(n)+' output tokens including reasoning.'))
+ if(e.outputLimit&&e.k!=='model_reply')
+   $('detail').append(element('p','This grant allows '+num(e.outputLimit)+' tokens including reasoning.'))
+ if(e.k==='model_reply'&&a.budgets)
+   $('detail').append(element('p','Slot held for '+time(e.held)+' · '+num(e.characters)+' visible characters.'))
+ if(e.startup){
+   const s=e.startup
+   $('detail').append(element('p',(s.reserved?'Reserved evaluator':'On-demand evaluator')+
+     ' · Startup wait '+time(s.wait)+'. '+(s.library?'Library preparation took '+time(s.library)+
+     ' and can overlap other work.':'No library preloading.')))
+   if(s.restore!=null)$('detail').append(element('p','Rebuilt earlier decisions in '+time(s.restore)+
+     '. This order waited '+time(s.restoreWait)+' for reconstruction after startup.'))
+ }
+ if(e.restoring)$('detail').append(element('p',
+   'Started rebuilding the accepted continuation while work proceeds. No model slot used.'))
+ else if(e.renewed!=null)$('detail').append(element('p',e.renewed?
+   'Started a replacement evaluator with the trusted library. No model slot used.':
+   'Could not reserve a replacement evaluator. The next request can start one.'))
+ if(e.wakeMs!=null){
+   const setup=e.connected?'Reused the callback with fresh inputs.':
+     e.connectMs!=null?'Includes '+time(e.connectMs)+' to connect the callback.':''
+   $('detail').append(element('p','Wake evaluation · '+time(e.wakeMs)+'. '+setup))
+ }
+ if(e.strategySize!=null)$('detail').append(element('p',e.strategySize?
+   'Retained strategy changed · '+e.strategySize+' source action'+(e.strategySize===1?'':'s')+'.':
+   'Retained strategy cleared.'))
+ if(e.trialCount)$('detail').append(element('p','Team proposals reported · '+e.trialCount+'.'))
+ if(e.bill){
+   const b=e.bill
+   $('detail').append(element('p','Flash reserved a slot for '+time(b.held)+' and used '+num(b.used)+' tokens including '+
+     num(b.reasoning)+' reasoning tokens.'+(b.cut?' The output limit was reached.':'')+
+     (e.k==='model_reply'?' The solver accepted the reply.':' This work was billed and its reply was unused.')))
+ }
+ if(e.briefed){
+   $('detail').append(element('p',e.granted.length?'Plan brief for '+e.granted.map(actor).join(', ')+' · Advisory only.':
+     'Plan brief · No new recipients.'))
+   if(archive&&e.brief)$('detail').append(element('pre',JSON.stringify(e.brief,null,2),'source'))
+ }
+ if(archive&&e.source)$('detail').append(element('pre',e.source,'source'))
+ if(archive&&e.attempt){
+   const args=e.attempt.workers.map(r=>JSON.stringify(r)).join(' ')
+   $('detail').append(element('pre','(define plan (plan:attempt '+e.attempt.width+' (data:vector '+args+')))','source'))
+ }
+ if(e.capacity!=null)$('detail').append(element('p',(e.capacity===1?
+   'The model slot is '+(e.idle?'free.':'occupied.'):e.idle+' of '+e.capacity+' model slots free after this decision.')+
+   (e.stops?.length?' Withdrawn requests still occupy their slots until release.':'')))
+ if(e.clock){
+   const c=e.clock
+   $('detail').append(element('p','At decision start · '+time(c.elapsed)+' elapsed · '+time(c.remaining)+' left in solve budget.'))
+   for(const w of c.workers){
+     const durations=[['model-ms','model pending'],['tool-ms','tool pending'],
+       ['last-model-ms','last model request'],['last-tool-ms','last tool']]
+       .filter(([key])=>w[key]!=null).map(([key,label])=>label+' '+time(w[key]))
+     $('detail').append(element('p',actor(w.r)+' · '+durations.join(' · ')))
+   }
+ }
+ if(e.alarm)$('detail').append(element('p','One-time check requested '+time(e.alarm)+
+   (e.fromSample?' after sampling the board. Decision time counts.':' after acceptance.')+
+   (e.awaitIdle?' The plan waits even if all workers leave.':'')+' A new order can replace it.'))
+ if(e.lagMs!=null)$('detail').append(element('p','Timer observed '+num(Math.abs(e.lagMs))+' ms '+
+   (e.lagMs<0?'before':'after')+' the requested deadline.'))
+ const add=(j,label)=>{if(j!=null&&j!==i&&!links.has(j))links.set(j,label)}
+ add(e.turnSetup?.from,'Session opening')
+ add(e.noteIndex,'Peer note')
+ if(e.wrapped)$('detail').append(element('p','One complete tool envelope passed the action checks.'))
+ if(e.diagnostics){
+   $('detail').append(element('p','Response feedback on this board. The plan chooses how to respond.'))
+   for(const j of e.diagnostics)add(j,actor(events[j].r)+' · '+faultName(events[j].fault))
+ }
+ if(e.signalActions){
+   const senders=e.signalActions.map(j=>actor(events[j].r))
+   $('detail').append(element('p','Worker signals on this board · '+senders.join(', ')+'. The plan can use or ignore them.'))
+   for(const j of e.signalActions)add(j,e.intent===j?'Worker action · Signal on board':'Signal on board')
+ }
+ if(e.graphEdit){
+   const edit=e.graphEdit, before=events[e.priorAgenda].goals
+   const describe=(title,ids,tasks=e.goals)=>{
+     const names=ids.map(j=>archive&&tasks[j].name?tasks[j].name:'Task '+(j+1))
+     if(names.length)$('detail').append(element('p',title+' · '+names.join(', ')+'.'))
+   }
+   $('detail').append(element('b','Goal graph changed'))
+   if(!edit.added.length&&!edit.removed.length&&!edit.changed.length)
+     $('detail').append(element('p','Task order changed.'))
+   describe('Added',edit.added)
+   describe('Removed from previous graph',edit.removed,before)
+   describe('Revised',edit.changed)
+   describe('Still reported',edit.kept)
+   describe('Reports withdrawn',edit.lost)
+   add(e.priorAgenda,'Previous goal graph')
+   add(e.recentJump,'Recent backjump')
+ }
+ if(e.withdrawnReports){
+   const label=j=>archive&&e.goals[j].name?e.goals[j].name:'Task '+(j+1)
+   const lost=e.withdrawnReports.map(j=>label(j)+' ('+e.goals[j].state+')')
+   const before=events[e.priorAgenda].goals
+   const kept=e.goals.flatMap((g,j)=>g.state==='reported'&&before[j].state==='reported'?[j]:[])
+   $('detail').append(element('p','Reports withdrawn · '+lost.join(', ')+'.'))
+   if(kept.length)$('detail').append(element('p','Still reported · '+kept.map(label).join(', ')+'.'))
+   add(e.priorAgenda,'Before withdrawal')
+   add(e.recentJump,'Recent backjump')
+ }
+ if(e.k==='timer'){
+   add(e.origin,'Timer request')
+   for(const j of e.outstanding||[])add(j,'Still running')
+   for(const j of e.tools||[])add(j,'Pending tool')
+   const j=events.findIndex((other,k)=>k>i&&other.k==='order')
+   if(j>=0)add(j,'Next decision')
+ }
+ add(e.priorStrategy,'Previous strategy change')
+ add(e.rescueFrom,'Plan with alternate')
+ add(e.failedWake,'Failed decision')
+ add(e.connectedAt,'Callback connected')
+ add(e.grant,events[e.grant]?.briefed?'Grant and brief':'Grant');add(e.request,'Request');add(e.link,'Evidence')
+ if(journalOnly()){
+   add(e.pageRef,'Private page')
+   for(const branch of a.journals){
+     if(branch.dispatch===i&&branch.parent!=null)add(a.journals[branch.parent].dispatch,'Parent dispatch')
+     if(branch.items.includes(i))add(branch.dispatch,'Recording worker')
+   }
+ }
+ add(e.stop,'Withdrawal decision')
+ for(const j of e.stops||[])add(j,'Withdrawn request')
+ if(e.restoredFrom!=null){
+   const j=e.restoredFrom
+   links.set(j,links.has(j)?links.get(j)+' · Reconstruction started':'Reconstruction started')
+ }
+ if(e.stop!=null){
+   const j=events.findIndex((other,k)=>k>i&&other.k==='order')
+   if(j>=0)add(j,'Next decision')
+ }
+ add(e.learned,'Learned conflict');add(e.rejected,'Failed check')
+ add(e.refutedBy,'DDB backjump');add(e.duplicateOf,'Skipped check')
+ add(e.intent,events[e.intent]?.k==='direct'?'Direct assignment':'Worker action');add(e.launch,'Tool start')
+ add(e.dispatch?.author,'Author reply')
+ add(e.assignedBy,'Author instructions')
+ for(const j of e.pendingTools||[])add(j,'Tool still pending')
+ for(const j of e.pendingModels||[])add(j,'Reply still pending')
+ add(e.withdrawal,'Tool withdrawal');add(e.closeStart,'Cleanup request');add(e.discard,'Discarded result')
+ if(e.renewed!=null){
+   const j=events.findIndex((other,k)=>k>i&&other.startup)
+   if(j>=0)add(j,'Next startup')
+ }
+ for(const j of e.evidence||[])add(j,events[j].refutedBy!=null?'Refutation · '+actor(events[j].r):events[j].assignedBy!=null?'Included instructions':events[j].peerNote?'Included peer note':'Included')
+ if(Array.isArray(e.supports))for(const j of e.supports)add(j,e.duplicateOf!=null?'Original refutation':'Cited evidence')
+ for(let j=i+1;j<events.length;j++){
+  const next=events[j]
+  if(Array.isArray(next.supports)&&next.supports.includes(i))add(j,(next.duplicateOf!=null?'Duplicate for ':'Cited by ')+actor(next.r))
+  if(next.priorAgenda===i||next.recentJump===i){
+   // Renewal and a change of support can lead to the same decision.
+   const label=next.graphEdit?'Goal graph changed':'Reports withdrawn'
+   links.set(j,links.has(j)?links.get(j)+' · '+label:label)
+  }
+  if(next.k==='timer'&&next.origin===i)add(j,'Timer fired')
+  if(next.turnSetup?.from===i)add(j,'First decision')
+  if(next.diagnostics?.includes(i))add(j,'Category on board')
+  if(next.signalActions?.includes(i))add(j,next.intent===i?'Policy decision · Visible to decision':'Visible to decision')
+  if(next.noteIndex===i)add(j,next.attached?'Action with signal':'Public signal')
+  if(next.k==='timer'&&next.tools?.includes(i))add(j,'Timer during tool')
+  if(next.pendingTools?.includes(i))add(j,'Request during tool')
+  if(next.pendingModels?.includes(i))add(j,'Result during request')
+  if(next.stops?.includes(i))add(j,'Withdrawal decision')
+  if(next.stop===i)add(j,'Slot released')
+  if(next.learned===i)add(j,'Duplicate skipped')
+  if(next.rejected===i)add(j,'Backjump')
+  if(next.refutedBy===i)add(j,'Archived refutation')
+  if(next.duplicateOf===i)add(j,'Duplicate feedback')
+  if(next.grant===i&&e.briefed)add(j,'Brief for '+actor(next.r))
+  if(next.request===i||next.grant===i)add(j,'Result')
+  if(next.assignedBy===i)add(j,'Private instructions · '+actor(next.r))
+  if(next.evidence?.includes(i))add(j,e.peerNote||e.assignedBy!=null||e.refutedBy!=null?'Included for '+actor(next.r)+' · request '+next.call:'Used in request '+next.call)
+  if(next.link===i)add(j,'Tool result')
+  if(next.intent===i)add(j,next.k==='order'?'Policy decision':e.k==='direct'?'Tool start · '+actor(next.r):'Tool start')
+  if(next.launch===i)add(j,next.k==='withdraw'?'Withdrawal':'Tool result')
+  if(next.dispatch?.author===i)add(j,'First tool')
+  if(next.withdrawal===i||next.closeStart===i||next.discard===i)
+    add(j,next.k==='released'?'Release confirmed':next.k==='discard'?'Discarded result':'Cleanup request')
+ }
+ add(e.previous,'Previous event')
+ text('heading',links.size?'Follow the links':'Start of this lane')
+ for(const [j,label] of links){
+   const next=events[j],btn=element('button',label+' · '+actor(next.r)+' · '+description(next)+' · '+clock(next.t))
+   btn.onclick=()=>jump(j);$('links').append(btn)
+ }
+}
+function history(i){
+ const filter=$('filter').value
+ const matches=events.map((e,j)=>j).filter(j=>filter==='all'||group[filter].includes(events[j].k))
+ const idx=matches.findIndex(j=>j>=i)
+ const start=Math.max(0,Math.min(matches.length-100,(idx<0?matches.length:idx)-50))
+ const items=matches.slice(start,start+100).map(j=>{
+   const e=events[j],btn=element('button','')
+   btn.append(element('time',clock(e.t)),element('span',actor(e.r),'actor'),element('span',description(e)))
+   btn.setAttribute('aria-pressed',String(i===j));btn.onclick=()=>jump(j)
+   return btn
+ })
+ const feed=$('feed')
+ feed.replaceChildren(...(items.length?items:[element('p','No matching events recorded.','dim')]))
+ const sel=feed.querySelector('[aria-pressed=true]')
+ feed.scrollTop=sel?sel.offsetTop-feed.offsetTop-feed.clientHeight/2:feed.scrollHeight
+}
+let graphMode=true
+function setMode(mode){
+ graphMode=mode
+ $('time-panel').hidden=mode
+ $('graph-panel').hidden=!mode
+ $('show-graph').setAttribute('aria-pressed',String(mode))
+ $('show-time').setAttribute('aria-pressed',String(!mode))
+ if(events.length)paint()
+}
+$('show-graph').onclick=()=>setMode(true)
+$('show-time').onclick=()=>setMode(false)
+function connect(){
+ const graph=$('graph'),svg=graph.querySelector('svg')
+ if(!svg||!graph.offsetWidth||!graphMode)return
+ const origin=graph.getBoundingClientRect()
+ const center=(node,top)=>{
+   const b=node.getBoundingClientRect()
+   return [b.left-origin.left+b.width/2,(top?b.top:b.bottom)-origin.top]
+ }
+ svg.replaceChildren()
+ for(const n of graph.querySelectorAll('[data-parents]')){
+   for(const id of n.dataset.parents.split(' ')){
+     const p=graph.querySelector('[data-node="'+id+'"]')
+     if(!p)continue
+     const [x,y]=center(n,true),[u,v]=center(p,false),mid=(y+v)/2
+     const path=document.createElementNS(svg.namespaceURI,'path')
+     const state=n.dataset.state
+     path.setAttribute('d','M'+x+' '+y+' C'+x+' '+mid+' '+u+' '+mid+' '+u+' '+v)
+     path.setAttribute('fill','none')
+     path.setAttribute('stroke',({ok:'#469b88',active:'#739cd1',issue:'#d28c48'})[state]||'#b7c4cb')
+     path.setAttribute('stroke-width','1.75')
+     if(state==='waiting'||n.dataset.proposed||id==='idle')path.setAttribute('stroke-dasharray','4 3')
+     svg.append(path)
+   }
+ }
+}
+new ResizeObserver(connect).observe($('graph'))
+function drawGraph(i){
+ const seen=events.slice(0,i+1),graph=$('graph')
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+ svg.setAttribute('aria-hidden','true')
+ graph.replaceChildren(svg)
+ const latest=(kind,role)=>seen.findLastIndex(e=>e.k===kind&&(!role||role===e.r))
+ const last=fn=>seen.findLastIndex(fn)
+ const node=(id,title,sub,state,index,parents='',proposed=false)=>{
+   const btn=element('button','','goal-node stage-'+state)
+   btn.dataset.node=id;btn.dataset.state=state
+   if(parents)btn.dataset.parents=parents
+   if(proposed)btn.dataset.proposed='true'
+   btn.append(element('strong',title),element('small',sub))
+   if(index>=0){
+    btn.setAttribute('aria-current',String(index===i))
+    btn.title='Go to '+time(events[index].t)+' · '+description(events[index])
+    btn.onclick=()=>jump(index)
+   }else btn.disabled=true
+   return btn
+ }
+ const level=(...nodes)=>{
+   const row=element('div','','goal-level'+(nodes.length>3?' dense':''))
+   row.append(...nodes);graph.append(row)
+   return row
+ }
+ if(journalOnly()&&(a.competition||a.lastGrant||a.release||a.authorReview)){
+   // Track separate histories for actual workers and keep evidence edges to the
+   // rejecting branch. A view of an earlier event cannot show a later winner.
+   const owner=new Map(),causes=new Map()
+   let plan='',review='',accepted=''
+   for(let j=0;j<seen.length;j++){
+     const e=events[j],id='step-'+j,role=actor(e.r),prior=owner.get(e.r)||plan
+     const when=time(e.t)
+     if(e.k==='order'&&e.source){
+       plan='agent-'+a.journals.findIndex(entry=>entry.role===e.r&&entry.dispatch<=j)
+       level(node(plan,'Scripted planner','View Lain plan','active',j))
+     }
+     if(e.reviewInput){
+       const parents=[...new Set([prior,...e.evidence.map(k=>causes.get(events[k].refutedBy))].filter(Boolean))]
+       level(node(id,'Rejection delivered',a.fixture?'Recorded reply pending':num(e.tokens)+' prompt tokens','reported',j,parents.join(' ')))
+       review=id
+       owner.set(e.r,id)
+     }
+     if(e.reviewReply){
+       const cut=e.reviewReply==='truncated',retired=e.reviewReply==='retired'
+       const label=e.afterProof!=null?time(e.afterProof)+' after proof':a.fixture?when:time(e.held??a.authorReview.held)+' provider time'
+       const signal={skip:'Skip second review',wait:'Wait for review',during:'Review alongside work'}[e.reviewSignal]
+       level(node(id,signal||(cut?'Reasoning cutoff':retired?'Unused reply':e.reviewReply==='revise'?'Revision proposed':'Review ended'),
+         label,cut?'issue':'reported',j,retired&&latest('verified')>=0?prior+' proof':prior))
+       review=id
+       owner.set(e.r,id)
+     }
+     if(e.choice){
+       const changed=e.choice==='revision'
+       level(node(id,description(e),
+         e.attempt?'View authored Lain':when,changed?'ok':'reported',j,review||plan))
+       review=id
+     }
+     if(e.atLimit!=null){
+       level(node(id,'Budget reviewed',e.atLimit+' requested · 0 issued','reported',j,review||plan))
+       review=id
+     }
+     if(e.k==='order'&&e.stops?.length){
+       const stops=e.stops.map((call,n)=>{
+         const r=events[call].r,step=id+'-stop-'+n
+         const parents=[...new Set([owner.get(r),review].filter(Boolean))]
+         owner.set(r,step)
+         return node(step,actor(r)+' · Withdrawn',when,'issue',j,parents.join(' '))
+       })
+       level(...stops)
+     }
+     if(e.k==='order'&&e.granted?.length&&plan){
+       const members=e.granted.map((r,n)=>{
+         const index=a.journals.findIndex(entry=>entry.role===r&&entry.dispatch===j)
+         const item=index<0?id+'-'+n:'agent-'+index,prev=owner.get(r)
+         const label=a.competition&&!a.competition.fixtures.includes(r)?'Flash':'Scripted'
+         const edges=[...new Set([prev||plan,review].filter(Boolean))]
+         owner.set(r,item)
+         if((a.authorReview||a.release)&&r==='architect')return node(item,'Planner invited',when,'active',j,edges.join(' '))
+         return node(item,actor(r)+' · '+label,(prev?'Another turn':'Assigned')+' at '+when,'active',j,edges.join(' '))
+       })
+       level(...members)
+     }else if(e.k==='timer'){
+       level(node(id,'Deadline review',when,'reported',j,review||plan))
+       review=id
+     }else if(e.k==='backjump'){
+       level(node(id,role+' · Backjump',when,'issue',j,prior))
+       causes.set(j,id)
+       owner.set(e.r,id)
+       review=id
+     }else if(e.k==='context'&&e.measured){
+       const refs=e.evidence.map(k=>causes.get(events[k].refutedBy)).filter(Boolean)
+       if(!refs.length)continue
+       const edges=[...new Set([prior,...refs])]
+       level(node(id,role+' · Rejection in prompt',when,'reported',j,edges.join(' ')))
+       owner.set(e.r,id)
+     }else if(e.k==='checked'){
+       const parents=a.lastGrant&&review?[prior,review].join(' '):prior
+       level(node(id,role+(e.ok?' · Patch passed':' · Patch rejected'),when,e.ok?'ok':'issue',j,parents))
+       owner.set(e.r,id)
+       if(e.ok)accepted=id
+     }else if(e.k==='verified'){
+       level(node('proof','Verified repair',e.withdrawReview||e.withdrawSlot?when+' · Review withdrawn':when,'ok',j,accepted))
+     }else if(e.k==='unverified'){
+       level(node('unverified','No verified repair',when,'issue',j,review||plan))
+     }else if(e.releasedSlot){
+       const parent=latest('verified')>=0?prior+' proof':prior
+       level(node(id,'Slot released',role+' · '+when,'reported',j,parent))
+       owner.set(e.r,id)
+       review=id
+     }else if(e.k==='retired'&&a.lastGrant){
+       level(node(id,role+' · Unused reply',when,'reported',j,latest('verified')>=0?prior+' proof':prior))
+       owner.set(e.r,id)
+     }else if(e.bill){
+       const unused=e.k!=='model_reply',cut=e.bill.cut
+       const title=unused?'Unused reply':cut?'Output limit reached':'Reply accepted'
+       level(node(id,role+' · '+title,time(e.bill.held)+' slot time',unused?'reported':cut?'issue':'active',j,prior))
+       owner.set(e.r,id)
+     }
+   }
+   text('graph-note',a.release?'Scripted model streams. Select the withdrawal and slot release to follow the reservation. Times include a fixed delay after acknowledgement.':
+     a.authorReview?.mode==='skip'?'Tool can start after the first rejection. No model slot is reserved. Select the scripted planner to inspect the invitation rule.':
+     a.authorReview?.mode==='during'?'Tool and the planner start together. Follow the proof and the planner’s response to see when the model slot becomes free.':
+     a.authorReview&&a.fixture?'Same recorded reply and delay. Compare the concurrent grant with waiting for the revision.':
+     a.authorReview?'Follow the failed check back to the planner. Select the review and the next order to see which policy chose the workers.':
+     a.lastGrant?'Fixed replies. The first rejection reaches Lain after all four grants. Select a budget review to see which requests remained eligible.':
+     'The planner and first rejected patch are scripted. Flash workers can finish in either order. Select a prompt to see which check reached that worker.')
+   connect();return
+ }
+ if(journalOnly()&&a.reconsider){
+   const open=seen.findIndex(e=>e.source)
+   const agent=role=>'agent-'+a.journals.findIndex(j=>j.role===role)
+   level(node(agent('architect'),'Scripted planner',open<0?'Opening':'View Lain plan','active',Math.max(0,open)))
+   const right=latest('request','right'),held=latest('request','tool')
+   const first=seen.findIndex(e=>e.k==='request'&&e.r==='right')
+   if(first>=0){
+     const team=[node(agent('right'),'Right · First candidate','Due at '+time(a.firstDue),'active',first,agent('architect'))]
+     if(held>=0)team.push(node(agent('tool'),'Tool · Independent','One held request','active',held,agent('architect')))
+     level(...team)
+   }
+   const jump=latest('backjump','right'),timer=latest('timer')
+   const grant=seen.findIndex(e=>e.k==='order'&&e.granted.includes('late'))
+   let parent=agent('right')
+   if(jump>=0){
+     level(node('jump','Backjump','Right · '+time(events[jump].t),'issue',jump,parent))
+     parent='jump'
+   }
+   if(right>first){
+     level(node('retry','Right · Another grant',time(events[right].t),'active',right,parent))
+     parent='retry'
+   }
+   if(timer>=0){
+     level(node('timer','Deadline review',num(a.timerLag)+' ms after due time','reported',timer,parent))
+     parent='timer'
+   }
+   if(grant>=0){
+     level(node(agent('late'),'Reassign to Late',time(events[grant].t-events[jump].t)+' after backjump','reported',grant,parent),
+           node('kept','Tool · Still running','Original deadline','active',grant,agent('tool')))
+     parent=agent('late')
+   }
+   const ctx=latest('context','late'),check=latest('checked','late'),proof=latest('verified')
+   if(ctx>=0&&events[ctx].evidence.some(j=>events[j].refutedBy===jump)){
+     level(node('delivery','Rejection delivered','Late · '+time(events[ctx].t),'reported',ctx,parent+' jump'))
+     parent='delivery'
+   }
+   if(check>=0)level(node('checked','New patch passed',time(events[check].t),'ok',check,parent))
+   if(proof>=0)level(node('proof','Verified repair',time(events[proof].t),'ok',proof,'checked'))
+   const end=last(e=>e.r==='tool'&&['ignored','model_reply'].includes(e.k))
+   if(end>=0)level(node('settled','Tool · Settled',events[end].k==='ignored'?'Unused reply':'Reply received','reported',end,'kept'))
+   text('graph-note','Fixed replies. Tool waits for Late to start. Select the planner for the policy or the delivery for the failed check.')
+   connect();return
+ }
+ if(journalOnly()&&a.rescue){
+   const chosen=seen.findIndex(e=>adopted(e)&&e.source)
+   const recovered=seen.findIndex(e=>e.failedWake!=null)
+   level(node('agent-0','Scripted planner',chosen<0?'Opening':'View Lain plan','active',Math.max(0,chosen)))
+   const branches=new Map()
+   let path='agent-0',jumped,failed
+   for(const [j,e] of seen.entries()){
+     if(e.k==='order'&&e.rescueFrom!=null){
+       if(e.failedWake==null){
+         const id='failure-'+j
+         level(node(id,'Policy wake failed','No grants spent','issue',j,path))
+         failed=id
+       }else{
+         path='alternate-'+j
+         level(node(path,description(e),time(e.cost)+' to decide',e.status==='scheduled'?'ok':'issue',j,failed))
+       }
+     }
+     const workers=a.journals.flatMap(({role,dispatch},n)=>{
+       if(!n||dispatch!==j)return []
+       const id='agent-'+n
+       branches.set(role,id)
+       const reply=seen.findIndex((r,k)=>k>recovered&&r.k==='model_reply'&&r.r===role&&
+         r.request<recovered&&events[r.request].grant===dispatch)
+       if(reply>=0)return [node(id,actor(role)+' · Continued','Replied '+time(events[reply].t),'ok',reply,path)]
+       return [node(id,actor(role)+' · Scripted',time(e.t)+' · Grant','active',j,path)]
+     })
+     if(workers.length)level(...workers)
+     if(e.k==='backjump'||e.generation){
+       const id='feedback-'+j
+       const action=e.generation?'Reply cut off':'Patch refuted'
+       level(node(id,action,actor(e.r)+' · '+time(e.t),'issue',j,branches.get(e.r)))
+       if(e.k==='backjump')jumped=id
+       branches.set(e.r,id)
+       path=id
+     }
+     if(e.k==='context'&&e.evidence?.some(n=>events[n].refutedBy!=null)){
+       const receipt=e.evidence.find(n=>events[n].refutedBy!=null)
+       const duplicate=e.evidence.some(n=>events[n].duplicateOf!=null)
+       const parents=[...new Set([path,branches.get(e.r),'feedback-'+events[receipt].refutedBy])].join(' ')
+       const label=duplicate?'Duplicate feedback':events[receipt].legacy?'Rejected digest':'Scoped refutation'
+       path='context-'+j
+       level(node(path,label,'Delivered to '+actor(e.r),'reported',j,parents))
+       branches.set(e.r,path)
+     }
+     if(e.k==='pruned'){
+       level(node('duplicate','Duplicate pruned','No repeat check','ok',j,path+' '+jumped))
+       path='duplicate'
+     }
+     if(e.k==='checked'&&e.ok){
+       const parents=[...new Set([path,branches.get(e.r)])].join(' ')
+       level(node('checked','Patch passed',actor(e.r)+' · '+time(e.t),'ok',j,parents))
+     }
+     if(e.k==='verified')level(node('proof','Verified repair',time(e.t),'ok',j,'checked'))
+   }
+   text('graph-note','Scripted control. Select the failed decision to trace its alternate back to the original Lain plan.')
+   connect();return
+ }
+ if(journalOnly()&&a.generationTest){
+   const plan=seen.findIndex(e=>e.source)
+   const cut=seen.findIndex(e=>e.generation)
+   const changes=seen.flatMap((e,n)=>e.k==='order'&&e.granted.includes('tool')?[n]:[])
+   level(node('agent-0','Scripted planner',plan<0?'Opening':'View Lain plan','active',Math.max(0,plan)))
+   if(changes.length)level(node('agent-1','Worker · First grant',num(a.generationTest[0])+' tokens',
+                                'active',changes[0],'agent-0'))
+   if(cut>=0)level(node('cut','Reply cut off',num(events[cut].generation.reasoning)+' reasoning tokens',
+                        'issue',cut,'agent-1'))
+   if(changes.length>1){
+     const delivery=seen.findIndex(e=>e.k==='context'&&e.evidence?.includes(cut))
+     level(node('allowance','Next grant',num(a.generationTest[1])+' tokens','active',changes[1],'cut'))
+     if(delivery>=0)level(node('delivered','Private feedback','Delivered to worker','ok',delivery,'allowance'))
+   }
+   if(changes.length>2)level(node('ordinary','Following grant',num(a.generationTest[2])+' tokens',
+                               'active',changes[2],'delivered'))
+   const proof=latest('verified')
+   if(proof>=0)level(node('proof','Verified repair',time(events[proof].t),'ok',proof,'ordinary'))
+   text('graph-note','Scripted replies and usage. The policy sees token counts. Only the worker gets the diagnostic. Select a grant to inspect the decision.')
+   connect();return
+ }
+ if(journalOnly()&&a.workerStudy){
+   const {worker,sibling}=a.workerStudy
+   const plan=seen.findIndex(e=>adopted(e)&&e.source)
+   level(node('agent-0','Scripted planner',plan<0?'Opening':'View Lain plan','active',Math.max(0,plan)))
+   const branches=a.journals.flatMap(({role,dispatch},n)=>n&&dispatch<=i?[node('agent-'+n,
+     actor(role)+(role===worker?' · Flash':' · Scripted'),time(events[dispatch].t)+' · Grant','active',dispatch,'agent-0')]:[])
+   if(branches.length)level(...branches)
+   const branch=role=>'agent-'+a.journals.findIndex(j=>j.role===role)
+   let parent=branch(worker)
+   if(!sibling){
+     // Keep the worker's actual sequence, including retries, missing
+     // submissions and failed commands. The summary describes the run.
+     for(const [j,e] of seen.entries()){
+       if(e.r!==worker&&e.k!=='verified'&&e.k!=='unverified')continue
+       const show=(id,title,sub,state)=>{
+         level(node(id,title,sub,state,j,parent))
+         parent=id
+       }
+       if(e.k==='context'&&e.evidence.length)
+         show('context-'+j,'Feedback delivered',e.evidence.map(k=>'E'+events[k].item).join(', '),'reported')
+       if(e.k==='request'&&e.outputLimit)
+         show('grant-'+j,'Worker grant',num(e.outputLimit)+' tokens','active')
+       if(e.generation)
+         show('cost-'+j,'Cutoff recorded',num(e.generation.completion)+' of '+num(e.generation.cap)+' tokens','issue')
+       if(e.k==='model_reply')
+         show('reply-'+j,e.cut?'Output limit reached':'Flash reply',time(e.held)+' model time',e.cut?'issue':'active')
+       if(e.k==='intent')
+         show('action-'+j,description(e),time(e.t),e.action==='invalid'?'issue':'active')
+       if(e.k==='output')
+         show('output-'+j,'Command finished','Exit '+e.exit+' · '+time(e.t),e.exit?'issue':'ok')
+       if(e.k==='checked')
+         show('check-'+j,e.ok?'Patch passed':'Patch rejected',time(e.t),e.ok?'ok':'issue')
+       if(e.k==='backjump')
+         show('jump-'+j,'Backjump',time(e.t),'issue')
+       if(e.k==='verified')show('proof','Patch verified',time(e.t)+' · '+e.support+' premises','ok')
+       if(e.k==='unverified')show('stopped','No verified patch',time(e.t),'issue')
+     }
+     if(a.interrupted&&i===events.length-1)
+       level(node('stopped','Interrupted','Grant without a request','issue',i,parent))
+     text('graph-note','The planner is fixed. Flash chooses each action. Only a separate verifier can accept the committed patch.')
+     connect();return
+   }
+   const context=seen.findIndex(e=>e.k==='context'&&e.r===worker&&e.evidence?.length)
+   const fail=latest('checked',sibling),jump=latest('backjump',sibling)
+   const consume=last(e=>e.k==='order'&&e.status==='consume')
+   const edit=seen.findIndex(e=>e.k==='launched'&&e.r===worker)
+   const output=seen.findIndex(e=>e.k==='output'&&e.r===worker)
+   const commands=[],results=[],inputs=[]
+   if(edit>=0){
+     commands.push(node('edit','Worker command',time(events[edit].t),'active',edit,parent))
+     parent='edit'
+   }
+   if(fail>=0)commands.push(node('rejected','Peer patch rejected',time(events[fail].t),'issue',fail,branch(sibling)))
+   if(commands.length)level(...commands)
+   if(output>=0&&edit>=0){
+     const ok=events[output].exit===0
+     results.push(node('edited',ok?'Edit committed':'Command failed',time(events[output].t),ok?'ok':'issue',output,parent))
+     parent='edited'
+   }
+   if(jump>=0)results.push(node('jump','Backjump','Peer patch excluded','issue',jump,'rejected'))
+   if(results.length)level(...results)
+   if(context>=0){
+     const ids=events[context].evidence.map(j=>'E'+events[j].item)
+     inputs.push(node('delivered','Feedback delivered',ids.join(', ')+' · Context','reported',context,parent))
+     parent='delivered'
+   }
+   if(consume>jump&&jump>=0)inputs.push(node('consume','Read queued reply','No grants spent','reported',consume,'jump'))
+   if(inputs.length)level(...inputs)
+   const reply=seen.findIndex((e,j)=>j>context&&e.k==='model_reply'&&e.r===worker)
+   if(reply>Math.max(edit,output,context)){
+     const queued=jump>=0&&consume>jump&&reply>consume
+     level(node('reply','Flash reply',time(events[reply].t),'active',reply,
+       parent+(queued?' consume':'')))
+     parent='reply'
+     const check=latest('checked',worker),action=seen.findIndex((e,j)=>j>reply&&e.k==='intent'&&e.r===worker)
+     const intervening=seen.findIndex((e,j)=>j>reply&&e.k==='order'&&(action<0||j<action))
+     if(queued&&intervening>=0){
+       const e=events[intervening]
+       level(node('poll','Schedule first',time(e.cost)+' · '+e.granted.length+' grants','reported',intervening,parent))
+       parent='poll'
+     }
+     if(action>reply&&events[reply].repeat){
+       level(node('repeat','Repeated edit',time(events[action].t),'issue',action,parent))
+       parent='repeat'
+     }
+     const notice=jump<0?-1:seen.findIndex(e=>e.refutedBy===jump)
+     const informed=seen.findIndex((e,j)=>j>action&&e.r===worker&&e.k==='context'&&e.evidence?.includes(notice))
+     if(action>reply&&notice>=0&&informed>action){
+       level(node('refutation','Peer refutation delivered',events[notice].legacy?'Digest only · Context':'With worker · Context',
+                  'reported',informed,parent+' jump'))
+       parent='refutation'
+     }
+     const later=latest('model_reply',worker)
+     if(later>reply){
+       const cut=events[later].cut
+       level(node('later',cut?'Output limit reached':'Next Flash reply',time(events[later].held)+' model time',
+         cut?'issue':'active',later,parent))
+       parent='later'
+     }
+     if(check>reply){
+       const ok=events[check].ok
+       level(node('check',ok?'Patch passed':'Patch rejected',time(events[check].t-events[reply].t)+' after reply',
+         ok?'ok':'issue',check,parent))
+       parent='check'
+     }
+   }
+   const proof=latest('verified'),stopped=latest('unverified')
+   if(proof>=0)level(node('proof','Patch verified',time(events[proof].t)+' · '+events[proof].support+' premises','ok',proof,parent))
+   else if(stopped>=0)level(node('stopped','No verified patch',time(events[stopped].t),'issue',stopped,parent))
+   text('graph-note','Tool uses Flash. The peer submits a fixed patch. The test controls reply order. Select feedback to inspect delivery or the planner to read its Lain source.')
+   connect();return
+ }
+ if(journalOnly()&&a.question){
+   const q=a.question,plan=seen.findIndex(e=>adopted(e)&&e.source)
+   const call=last(e=>e.consult),ctx=last(e=>e.k==='context'&&e.request===call)
+   const decision=latest('intent','architect'),verified=latest('verified'),failed=latest('unverified')
+   const notes=seen.flatMap((e,j)=>e.peerNote?[j]:[])
+   const [author,reporter]=a.journals
+   level(node('agent-0','Original planner',plan<0?'Opening':'View Lain plan','active',Math.max(0,plan)))
+   if(reporter.dispatch<=i){
+     const sample=notes[0]??reporter.dispatch
+     level(node('agent-1','Left · Reporter',notes.length?'First example · E'+events[sample].item:'Checking the first case',
+       notes.length?'reported':'active',sample,'agent-0'))
+   }
+   const status=latest('withdraw','left')
+   if(notes.length>1&&q.mode==='full')level(node('complete','Full set delivered','Second report · E'+events[notes[1]].item,
+      'reported',notes[1],'agent-1'))
+   if(call>=0){
+     const sent=ctx>=0?events[ctx].evidence:[]
+     const contents=sent.map(k=>'E'+events[k].item).join(', ')
+     const prompt=node('ask',q.live?'Flash review':'Scripted review',
+       ctx<0?'Preparing':contents+' delivered','active',ctx<0?call:ctx,
+       q.mode==='full'&&notes.length>1?'complete':'agent-1')
+     if(q.mode==='early'&&status>=0)level(prompt,node('cancel','Remaining tests','Receipt withdrawn','waiting',status,'agent-1'))
+     else if((q.mode==='early'||a.handoff)&&notes.length>1)level(prompt,node('later','Later report','After the grant','reported',notes[1],'agent-1'))
+     else level(prompt)
+   }
+   if(decision>=0){
+     const text=q.choice?'Try '+actor(q.choice):({yield:'Abstained',revise:'Submitted plan',invalid:'Invalid',truncated:'Cut off',unknown:'Unknown label'})[q.action]
+     level(node('answer',text,time(events[decision].t)+' · Planner','active',decision,'ask'))
+   }
+   const branches=new Map()
+   a.journals.forEach(({role,dispatch},n)=>{
+     if(n<2||dispatch>i)return
+     if(!branches.has(dispatch))branches.set(dispatch,[])
+     branches.get(dispatch).push({role,n})
+   })
+   let parent=a.handoff?'later':'answer'
+   for(const [dispatch,group] of branches){
+     level(...group.map(({role,n})=>node('agent-'+n,actor(role)+' · Candidate',
+       time(events[dispatch].t)+' · Grant','active',dispatch,parent)))
+     const checks=[],outcomes=[]
+     for(const {role,n} of group){
+       const check=latest('checked',role),jump=latest('backjump',role)
+       if(check>=0){
+         const ok=events[check].ok,id='check-'+n
+         checks.push(node(id,actor(role)+(ok?' · Passed':' · Rejected'),time(events[check].t)+' · Tests',
+           ok?'ok':'issue',check,'agent-'+n))
+         if(ok&&verified>=0)outcomes.push(node('proof','Patch verified',time(events[verified].t)+' · 3 premises','ok',verified,id))
+         if(jump>=0){
+           parent='jump-'+n
+           outcomes.push(node(parent,actor(role)+' · Backjump','Excluded this patch','issue',jump,id))
+         }
+       }
+     }
+     if(checks.length)level(...checks)
+     if(outcomes.length)level(...outcomes)
+   }
+   if(a.handoff){
+     const error=last(e=>e.k==='order'&&e.status==='invalid')
+     const settled=latest('settled'),unused=latest('ignored','architect')
+     if(error>=0)level(node('halt','Allocation failed',time(events[error].t)+' · Review pending','issue',error,'later'))
+     if(settled>=0)level(node('settled','Provider settled',time(events[settled].t)+' · Released','waiting',settled,'halt ask'))
+     if(unused>=0)level(node('unused','Review discarded',time(events[unused].t)+' · No revision','waiting',unused,'ask'))
+     text('graph-note',a.interrupted?'The solver stopped on an invalid decision. The final event comes from the provider. No pair completed.':'The late report starts independent work while the planner is busy. The workers are scripted. No paired timing is available.')
+     connect();return
+   }
+   if(failed>=0)level(node('failure','Unverified','No accepted patch','issue',failed,decision>=0?'answer':'ask'))
+   text('graph-note','The reporter shares examples. A short answer returns control to Lain. Select a grant to see which observations reached the plan. Worker replies are scripted.')
+   connect();return
+ }
+ if(journalOnly()&&a.budgets){
+   const plan=latest('order'),workers=[],answers=[],tests=[]
+   const words={verified:'Verified',wrong:'Wrong rule',invalid:'Invalid',truncated:'Cut off'}
+   level(node('objective','Write a scheduling rule',plan<0?'Opening':'View the Lain allocation','active',Math.max(0,plan)))
+   a.journals.forEach(({role,dispatch},n)=>{
+     if(dispatch>i)return
+     const ctx=latest('context',role),reply=latest('model_reply',role),test=latest('policy-check',role)
+     workers.push(node('agent-'+n,actor(role)+' · '+num(events[dispatch].outputLimits[role])+' tokens',
+       ctx<0?'Preparing':num(events[ctx].tokens)+' prompt tokens','active',ctx<0?dispatch:ctx,'objective'))
+     if(reply>=0){
+       const r=events[reply]
+       answers.push(node('answer-'+n,actor(role)+' · '+time(r.held)+' held',
+         num(r.reasoning)+' reasoning · '+num(r.characters)+' chars','active',reply,'agent-'+n))
+     }
+     if(test>=0){
+       const t=events[test]
+       tests.push(node('tests-'+n,actor(role)+' · '+words[t.status],
+         ['truncated','invalid'].includes(t.status)?'No usable rule':t.passed+' of 9 passed',
+         t.status==='verified'?'ok':'issue',test,'answer-'+n))
+     }
+   })
+   for(const row of [workers,answers,tests])if(row.length)level(...row)
+   text('graph-note','Flash receives the same problem on both branches. The Lain plan sets a separate allowance for each, including reasoning. Only complete replies can run in an isolated world.')
+   connect();return
+ }
+ if(journalOnly()&&a.planner){
+   const p=a.planner,plan=seen.findIndex(e=>adopted(e)&&e.source),left=latest('launched','left')
+   const note=last(e=>e.peerNote),call=last(e=>e.consult),context=last(e=>e.k==='context'&&e.request===call)
+   const reply=last(e=>e.k==='model_reply'&&e.request===call),decision=latest('intent','architect')
+   const change=last(e=>e.k==='order'&&decision>=0&&e.intent===decision)
+   const done=latest('verified'),promoted=latest('promoted'),winner=events[promoted]?.r
+   const first=a.journals[0].dispatch
+   level(node('objective','Verify product',done>=0?(a.interrupted?'Internal proof':'Verified'):'Disposable checkout',
+     done>=0?'ok':'active',latest('opening')))
+   if(first<=i)level(node('agent-0','Original planner',plan<0?'Opening':p.enabled?'Review on signal':'Fixed plan',
+     'active',plan<0?first:plan,'objective'))
+   if(plan>=0)level(node('agent-1','Left · Commit',left<0?'Starting':latest('withdraw','left')>=0?
+     'Withdrawn':latest('output','left')>=0?'Result delivered':p.delay+' s delay',
+     winner==='left'?'ok':'active',left<0?plan:left,'agent-0'))
+   const output=latest('output','left')
+   if(note>=0){
+     const handoff=node('note','Progress note','To original planner','active',note,'agent-1')
+     if(a.interrupted&&output>=0)level(handoff,node('result','Left · Tool result',time(events[output].t),'ok',output,'agent-1'))
+     else level(handoff)
+   }
+   if(call>=0){
+     const delivered=context>=0&&events[context].evidence.includes(note)
+     const review=node('review','Flash review',context<0?'Preparing':delivered?'Note delivered':'Note absent',
+       a.interrupted&&done>=0?'issue':delivered?'ok':'active',context<0?call:context,delivered?'note':'agent-0')
+     if(a.interrupted&&promoted>=0)level(review,node('proof',done<0?'Left · Promoted':'Left · Internal proof',
+       time(events[done<0?promoted:done].t)+' · Repository check','ok',done<0?promoted:done,'result'))
+     else level(review)
+   }
+   if(reply>=0){
+     const word=decision<0?'Reply':({revise:'Proposal',yield:'Keep plan',invalid:'Invalid response'})[events[decision].action]
+     level(node('choice',word,time(events[reply].t)+' · Flash','active',reply,'review'))
+   }
+   if(change>=0)level(node('policy',adopted(events[change])?'Revision adopted':'Revision rejected',
+     events[change].granted.map(actor).join(', ')||'No grant',adopted(events[change])?'ok':'issue',change,'choice'))
+   const more=a.journals.flatMap(({role,dispatch},n)=>n<=1||dispatch>i?[]:[
+     node('agent-'+n,actor(role)+' · Commit',latest('output',role)>=0?'Result delivered':'Peer workspace',
+       winner===role?'ok':'active',dispatch,change>=0?'policy':'agent-0')])
+   if(more.length)level(...more)
+   if(promoted>=0&&!a.interrupted)level(node('proof',actor(winner)+' · '+(done<0?'Promoted':'Verified'),
+     time(events[done<0?promoted:done].t)+' · Repository check','ok',done<0?promoted:done,
+     'agent-'+a.journals.findIndex(j=>j.role===winner)))
+   const timeout=latest('drain-timeout'),settled=latest('settled')
+   if(timeout>=0)level(node('timeout','Retirement timeout',time(events[timeout].t)+' · Solve failed','issue',timeout,'proof review'))
+   if(settled>=0)level(node('settled','Provider settled',time(events[settled].t)+' · No change applied','waiting',settled,'timeout'))
+   text('graph-note',a.interrupted?'The worker reached internal proof while the review was running. The two final events use the independent provider clock. No grade or paired timing.':'Select the original planner to inspect the fixture code. The receipt delays are simulated. Only an invited review calls Flash.')
+   connect();return
+ }
+ if(journalOnly()&&a.reviews){
+   const phases=['First example','All examples']
+   const words={verified:'Verified',wrong:'Wrong choice',invalid:'Invalid reply',wait:'Deferred'}
+   const end=seen.filter(e=>e.k==='model_reply').length===2?latest('model_reply'):-1
+   const data=[],workers=[],answers=[]
+   level(node('objective','Choose a repair',end<0?'Streaming test':'Both reviews complete',
+              end<0?'active':a.passed?'ok':'issue',latest('launched')))
+   a.reviews.forEach(({role,result,time:at},n)=>{
+     const ev=seen.findIndex(e=>e.k==='evidence'&&e.item===n+1)
+     if(ev<0)return
+     data.push(node('stage-'+n,phases[n],time(events[ev].t)+' · E'+(n+1),'active',ev,'objective'))
+     const dispatch=a.journals.find(j=>j.role===role).dispatch
+     if(dispatch>i)return
+     const ctx=latest('context',role),reply=latest('model_reply',role)
+     workers.push(node('agent-'+n,actor(role)+' · '+(n?'Full review':'Early review'),
+       ctx<0?'Preparing':events[ctx].evidence.map(j=>'E'+events[j].item).join(', '),'active',
+       ctx<0?dispatch:ctx,'stage-'+n))
+     if(reply>=0)answers.push(node('answer-'+n,actor(role)+' · '+words[result],
+         time(at)+' · Checked',result==='verified'?'ok':result==='wait'?'waiting':'issue',reply,'agent-'+n))
+   })
+   if(data.length)level(...data)
+   if(workers.length)level(...workers)
+   if(answers.length)level(...answers)
+   text('graph-note','The first review sees one example. The second gets all examples after a controlled 30 s wait. Select a reviewer to see the records delivered.')
+   connect();return
+ }
+ if(journalOnly()&&a.readers){
+   const end=seen.filter(e=>e.k==='model_reply').length===3?latest('model_reply'):-1
+   const writer=a.journals[0],handoff=last(e=>e.peerNote)
+   level(node('objective','Verify a missing dependency',end<0?'Two independent readers':'Target E'+a.target,
+     end<0?'active':a.passed?'ok':'issue',end))
+   if(writer.dispatch<=i){
+     const context=latest('context',writer.role)
+     level(node('agent-0','Writer · '+actor(writer.role),context<0?'Preparing':events[context].shown+' checks',
+       latest('model_reply',writer.role)<0?'active':'ok',writer.dispatch,'objective'))
+   }
+   const support=events[handoff]?.supports||[]
+   const paths=a.journals.map((entry,n)=>({...entry,n})).slice(1)
+     .sort((x,y)=>Number(a.readers[y.role].preferred)-Number(a.readers[x.role].preferred))
+   const other=[...new Set(paths.flatMap(({role})=>events[latest('context',role)]?.evidence||[]))]
+     .filter(j=>j!==handoff&&!support.includes(j))
+   if(support.length)level(...support.map(j=>node('source-'+j,'Evidence E'+events[j].item,
+     time(events[j].t)+' · Recorded','ok',j,'agent-0')))
+   const inputs=[]
+   if(handoff>=0)inputs.push(node('citation','Handoff · E'+events[handoff].item,
+     support.length?'Cites '+support.map(j=>'E'+events[j].item).join(', '):'No citations',
+     'active',handoff,support.length?support.map(j=>'source-'+j).join(' '):'agent-0'))
+   for(const j of other)inputs.push(node('extra-'+j,'Evidence E'+events[j].item,
+     time(events[j].t)+' · Recorded','active',j,'agent-0'))
+   if(inputs.length)level(...inputs)
+   const branches=[],answers=[]
+   paths.forEach(({role,dispatch,n})=>{
+     if(dispatch>i)return
+     const reader=a.readers[role],ctx=latest('context',role),reply=latest('model_reply',role)
+     const refs=ctx<0?[]:events[ctx].evidence
+     const via=refs.includes(handoff)
+     const parents=refs.filter(j=>!via||!support.includes(j)).map(j=>
+       j===handoff?'citation':(support.includes(j)?'source-':'extra-')+j)
+     branches.push(node('agent-'+n,actor(role)+' · '+(reader.preferred?'Citations':'Recent'),
+       ctx<0?'Preparing':refs.map(j=>'E'+events[j].item).join(', ')||'No evidence',
+       via?'ok':'active',ctx<0?dispatch:ctx,parents.join(' ')||'agent-0'))
+     if(reply>=0){
+       const word={correct:'Verified',unknown:'Abstained',invalid:'Invalid reply'}[reader.outcome]||'Unverified'
+       answers.push(node('answer-'+n,actor(role)+' · '+word,time(reader.verdict)+' · Checked',
+         reader.outcome==='correct'?'ok':'issue',reply,'agent-'+n))
+     }
+   })
+   if(branches.length)level(...branches)
+   if(answers.length)level(...answers)
+   text('graph-note','Select a source or note to follow its citations. Select a reader to inspect the evidence delivered in its prompt.')
+   connect();return
+ }
+ if(journalOnly()){
+   const page=last(e=>e.memory),read=events[page],source=read?.link
+   const delivered=page<0?-1:seen.findIndex((e,j)=>j>page&&e.k==='context'&&e.evidence?.includes(read.pageRef))
+   const outcome=a.fixture?latest('verified'):seen.filter(e=>e.k==='model_reply').length===2?latest('model_reply'):-1
+   const what=a.fixture?'Verify product':'Find the missing module'
+   level(node('objective',what,outcome<0?'In progress':a.passed?'Verified':'Unresolved',
+              outcome<0?'active':a.passed?'ok':'issue',outcome))
+   if(seen.some(e=>e.k==='direct')){
+     // Direct work starts at selection, possibly before any worker model turn.
+     // Follow only observed edges in the visible prefix of the journal.
+     const owner=new Map(),notes=new Map()
+     let policy='objective'
+     for(const [j,e] of seen.entries()){
+       const id='step-'+j,when=time(e.t),prior=owner.get(e.r)||policy
+       if(e.k==='order'&&e.status==='invalid'){
+         level(node(id,'Proposal rejected',when,'issue',j,prior))
+         policy=id
+       }
+       if(e.k==='direct'||e.k==='order'){
+         if(adopted(e)){
+           level(node(id,'Policy revised',when,'ok',j,prior))
+           policy=id
+         }
+         const children=a.journals.flatMap((branch,n)=>{
+           if(branch.dispatch!==j)return []
+           const key='agent-'+n
+           owner.set(branch.role,key)
+           const parent=e.k==='direct'&&policy==='objective'?prior:policy
+           return [node(key,actor(branch.role),e.k==='direct'?'Direct work · '+when:when,'active',j,parent)]
+         })
+         if(children.length)level(...children)
+       }
+       if(e.peerNote){
+         level(node(id,actor(e.r)+' · Note',when,'reported',j,prior))
+         notes.set(j,id)
+       }
+       if(e.k==='context'&&events[e.request]?.consult){
+         const evidence=e.evidence.map(k=>notes.get(k)).filter(Boolean)
+         const grant=events[e.request].grant,order=seen[grant]
+         const peers=(order?.granted||[]).filter(r=>r!==e.r&&owner.has(r)).map(r=>{
+           const key='grant-'+grant+'-'+owner.get(r)
+           const peer=node(key,actor(r)+' · Granted',time(order.t),'active',grant,owner.get(r))
+           owner.set(r,key)
+           return peer
+         })
+         level(...peers,node(id,'Planner review',evidence.length?'Note delivered':when,'reported',j,
+           [...new Set([prior,...evidence])].join(' ')))
+         owner.set(e.r,id)
+         policy=id
+       }
+       if(e.k==='intent'&&e.r==='architect'&&e.action==='yield'){
+         level(node(id,'Plan retained',when,'reported',j,policy))
+         policy=id
+       }
+       if(e.k==='checked'){
+         level(node(id,actor(e.r)+(e.ok?' · Check passed':' · Check failed'),when,
+           e.ok?'ok':'issue',j,[...new Set([prior,policy])].join(' ')))
+         owner.set(e.r,id)
+       }
+       if(e.k==='promoted')policy=prior
+       if(e.k==='verified')level(node('proof','Verified repair',when,'ok',j,policy))
+     }
+     text('graph-note','Select a worker to inspect its dispatch. Follow a shared note to the planner and the next decision.')
+     connect();return
+   }
+   const layers=[],depth=[]
+   a.journals.forEach((j,n)=>{
+     if(j.dispatch>i)return
+     const d=depth[n]=j.parent==null?0:depth[j.parent]+1
+     const items=j.items.filter(k=>k<=i)
+     const next=a.journals.slice(n+1).find(x=>x.role===j.role)?.dispatch??seen.length
+     const calls=seen.slice(j.dispatch,next).filter(e=>e.r===j.role&&e.k==='request').length
+     const counts=calls+' '+(calls===1?'call':'calls')+' · '+items.length+' '+(items.length===1?'observation':'observations')
+     const btn=node('agent-'+n,actor(j.role),counts,
+       items.length?'ok':'active',j.dispatch,j.parent==null?'objective':'agent-'+j.parent)
+     if(!layers[d])layers[d]=[]
+     layers[d].push(btn)
+   })
+   for(const layer of layers)level(...layer)
+   const journal=a.journals.findLastIndex(j=>j.dispatch<=i&&j.role===read?.r)
+   if(page>=0){
+     const sub=source!=null?'Read E'+events[source].item:read.ok?'Read index':'Unavailable'
+     level(node('read',actor(read.r)+' · Journal',sub,read.ok?'ok':'issue',page,
+                journal<0?'objective':'agent-'+journal))
+     if(source!=null)level(node('origin','E'+events[source].item+' · '+actor(events[source].r),
+        time(events[source].t)+' · Recorded','ok',source,'read'),
+        node('delivery','Next context',delivered<0?'Pending':time(events[delivered].t)+' · Delivered',
+             delivered<0?'waiting':'ok',delivered,'read'))
+   }else if(a.fixture){
+     const tick=latest('timer'),evidence=latest('evidence')
+     if(tick>=0)level(node('alarm','Deadline review',time(events[tick].t),'active',tick,'objective'))
+     const cross=seen.findIndex(e=>e.k==='context'&&e.evidence?.some(k=>events[k].r!==e.r))
+     if(cross>=0){
+       const packet=events[cross],k=packet.evidence.find(k=>events[k].r!==packet.r)
+       level(node('origin','E'+events[k].item+' · '+actor(events[k].r),time(events[k].t)+' · Shared','ok',k),
+             node('delivery',actor(packet.r)+' · Context',time(packet.t)+' · Delivered','ok',cross))
+     }else if(evidence>=0)level(node('latest','Last observation',description(events[evidence]),'ok',evidence))
+   }
+   text('graph-note',a.fixture?'Follow the dispatch tree. Select a worker for the decision and Lain source that dispatched it.':
+     'Select a worker to see its plan. Follow a read to its original evidence and the next context. The target was '+
+     (outcome>=0?'E'+a.target+'.':'withheld from the worker.'))
+   connect();return
+ }
+ if(declarationsOnly()){
+   const snapshot=events[i],goals=snapshot.goals
+   const count=state=>goals.filter(g=>g.state===state).length
+   metrics([['Tasks',goals.length,'Declared so far'],['Open',count('open'),'Prerequisites met'],
+            ['Blocked',count('blocked'),'Waiting for reports'],['Reported',count('reported'),'Advisory only']])
+   declared(goals,i)
+   text('graph-note','Read dependencies from the bottom up. Select a task to see the Lain source that introduced it. Reports describe progress and do not verify a patch.')
+   connect();return
+ }
+ const graded=latest('terminal')
+ const grading=latest('grading')
+ const submit=latest('submitted')
+ const proof=latest('verified')
+ const finished=graded>=0
+ const state=finished?(a.grade===1?'ok':'issue'):grading>=0?'active':'waiting'
+ if(archive)level(node('grade','Product fixture',proof>=0?'Verified':'Pending',proof>=0?'ok':'waiting',proof))
+ else level(node('grade','Independent grade',finished?status(a):grading>=0?'Grading patch':'Awaiting submission',state,Math.max(graded,grading)))
+ if(a.client==='autolith'){
+   const prompt=latest('prompt'),tool=latest('native')
+   level(node('commit','Committed patch',submit>=0?'Submitted':'Awaiting handoff',submit>=0?'ok':'waiting',submit,'grade'))
+   level(node('native','Autolith session',latest('answer')>=0?'Reply returned':prompt>=0?'Session opened':'Waiting',
+     latest('answer')>=0?'ok':prompt>=0?'active':'waiting',Math.max(prompt,latest('answer')),'commit'))
+   if(tool>=0)level(node('tools','Tool activity',description(events[tool]),events[tool].state==='failed'?'issue':'active',tool,'native'))
+   text('graph-note','Native session events. Choose a recorded node to replay its event.')
+   connect();return
+ }
+ const clean=seen.findIndex(e=>e.k==='opened')
+ const candidate=latest('checked'),applies=candidate>=0&&events[candidate].ok
+ const transfer=latest('promoted'),repair=latest('backjump')
+ const handoff=proof>=0?'Verified · '+events[proof].support+' premises':finished?'Unverified':'Needs all three checks'
+ level(node('handoff','DDB handoff',handoff,proof>=0?'ok':finished?'issue':'waiting',Math.max(submit,proof,latest('unverified')),'grade'))
+ level(node('clean','Clean base',clean>=0?'Split admitted':'Waiting',clean>=0?'ok':'waiting',clean,'handoff'),
+       node('check',archive?'Product check':'Patch applies',applies?actor(events[candidate].r)+' passed':repair>candidate?'Repair requested':candidate>=0?'Rejected':'No check yet',
+            applies?'ok':candidate>=0?'issue':'waiting',Math.max(candidate,repair),'handoff'),
+       node('publish','Transfer',transfer>=0?'Promoted':'Waiting',transfer>=0?'ok':'waiting',transfer,'handoff'))
+ const roles=[...new Set(seen.filter(e=>e.k==='opened').map(e=>e.r))]
+ const grant=r=>last(e=>e.k==='order'&&e.status==='scheduled'&&e.granted.includes(r))
+ const direct=r=>last(e=>e.k==='direct'&&e.workers.includes(r))
+ const workers=roles.filter(r=>latest('request',r)>=0||grant(r)>=0||direct(r)>=0)
+ const unused=roles.filter(r=>!workers.includes(r))
+ const order=last(e=>e.k==='order'&&e.status==='scheduled'),revision=last(adopted)
+ const candidates=workers.map(r=>{
+    const invited=grant(r),slot=Math.max(invited,direct(r),last(e=>e.r===r))
+    const now=events[slot],count=seen.filter(e=>e.k==='request'&&e.r===r).length
+    const winner=transfer>=0&&events[transfer].r===r
+    const rejected=now.k==='backjump'||(now.k==='checked'&&!now.ok)
+    const offline=finished||latest('released',r)>=0||proof>=0
+    const request=latest('request',r),stop=last(e=>e.stops?.includes(request))
+    if(!finished&&(proof>=0||stop>=0)&&request>last(e=>e.r===r&&['model_reply','retired','ignored'].includes(e.k)))
+      return node(r,actor(r)+' worker','Awaiting release','active',stop>=0?stop:request,'check',true)
+    if(!offline&&now.k==='retired'&&now.stop!=null)
+      return node(r,actor(r)+' worker','Slot released','waiting',slot,'check',true)
+    const tool=latest('launched',r)
+    if(now.k==='closing'||now.k==='discard')
+      return node(r,actor(r)+' worker','Releasing','active',slot,'check',true)
+    if(now.k==='released'&&now.withdrawal!=null)
+      return node(r,actor(r)+' worker','Released','waiting',slot,'check',true)
+    if(direct(r)>=0&&count===0&&tool<0)
+      return node(r,actor(r)+' worker','Command selected','active',direct(r),'check',true)
+    if(!offline&&tool>=0&&!seen.some(e=>e.launch===tool))
+      return node(r,actor(r)+' worker','Tool pending','active',tool,'check',true)
+    if(direct(r)>=0&&count===0&&invited<0){
+      const dropped=latest('withdraw',r)
+      return node(r,actor(r)+' worker',dropped>=0?'Tool withdrawn':'Tool returned',
+                  offline||dropped>=0?'waiting':'active',dropped>=0?dropped:slot,'check',true)
+    }
+    const granted=invited>latest('request',r)&&!offline
+    return node(r,actor(r)+' worker',winner?'Promoted':rejected?'Repair':granted?'Granted · awaiting request':count+' call'+(count===1?'':'s')+(offline?' · closed':''),
+      winner?'ok':rejected?'issue':offline?'waiting':'active',slot,winner?'check publish':'check',candidate<0||events[candidate].r!==r)
+ })
+ if(unused.length)candidates.push(node('idle','No grants',unused.map(actor).join(', '),'waiting',latest('opened',unused[0]),'check',true))
+ if(!candidates.length)candidates.push(node('pending','Workers','Waiting for split','waiting',-1,'check'))
+ level(...candidates)
+ const policyParents=candidates.map(n=>n.dataset.node).join(' ')
+ const rejected=last(e=>e.k==='order'&&e.r!=='goal'&&e.status==='invalid')
+ const proposal=last(e=>e.k==='order'&&e.r!=='goal'&&['invalid','scheduled'].includes(e.status))
+ const author=Math.max(proposal,last(e=>e.r==='architect'))
+ const ev=latest('evidence'),count=seen.filter(e=>e.k==='evidence').length
+ const ctx=last(e=>e.k==='context'&&e.evidence.length)
+ const consumers=ctx>=0?workers.filter(r=>seen.some(e=>e.r===r&&e.k==='context'&&e.evidence.length)):[]
+ const information=node('records','Evidence',count+' recorded'+(ctx>=0?' · '+events[ctx].shown+' in last linked context':''),
+         ctx>=0?'ok':count?'active':'waiting',Math.max(ev,ctx),consumers.join(' '))
+ const rule=node('policy','Allocation',revision>=0?'Revised '+seen.filter(adopted).length+'×':order>=0?'Initial rule':'Waiting',
+         order>=0?'active':'waiting',revision>=0?revision:order,policyParents)
+ level(rule,information)
+ const details=[]
+ const recovery=last(e=>e.rescueFrom!=null)
+ if(recovery>=0){
+   const event=events[recovery]
+   details.push(node('recovery',description(event),time(event.cost)+' to decide',
+     event.status==='scheduled'?'ok':'issue',recovery,'policy'))
+ }
+ if(order>=0&&events[order].clock){
+   const c=events[order].clock
+   details.push(node('budget','Decision budget',time(c.remaining)+' left at '+time(c.elapsed),'ok',order,'policy'))
+ }
+ const note=last(e=>e.peerNote)
+ if(note>=0){
+   const entry=events[note], peers=entry.readers.slice(1)
+   const delivered=peers.filter(r=>seen.some(e=>e.r===r&&e.evidence?.includes(note)))
+   const sub=delivered.length?'Included for '+delivered.map(actor).join(', '):'Addressed to '+peers.map(actor).join(', ')
+   details.push(node('peer-note','Note from '+actor(entry.r),sub,delivered.length?'ok':'active',note,'records',!delivered.length))
+ }
+ const fault=last(e=>e.fault)
+ if(fault>=0){
+   const entry=events[fault]
+   const reported=seen.some(e=>e.diagnostics?.includes(fault))
+   const delivered=seen.some(e=>e.evidence?.includes(fault))
+   const sub=entry.generation?num(entry.generation.completion)+' / '+num(entry.generation.cap)+' tokens'+
+     (reported?' · Policy informed':' · Pending'):
+     delivered?'Diagnostic in '+actor(entry.r)+' context':
+     reported?'Category reached policy':'Awaiting feedback'
+   details.push(node('response-fault',actor(entry.r)+' · '+faultName(entry.fault),sub,
+     'issue',fault,reported?'records policy':'records',!reported))
+ }
+ if(details.length)level(...details)
+ const wake=latest('timer')
+ const armed=order>wake&&events[order].alarm&&proof<0&&!finished
+ const fired=wake>=0&&wake>revision
+ if(armed||fired){
+   const caption=armed?'Requested after '+time(events[order].alarm):'Fired at '+time(events[wake].t)
+   level(node('alarm','Policy timer',caption,armed||wake>order?'active':'ok',armed?order:wake,'policy'))
+ }
+ const failure=rejected>=0&&rejected===author
+ const advice=node('advice',author>=0&&events[author].r!=='architect'?actor(events[author].r)+' proposal':'Architect',failure?'Proposal rejected':author<0?'No request':description(events[author]),
+       failure?'issue':author<0?'waiting':adopted(events[author])?'ok':'active',author,armed||fired?'alarm':'policy',author<0||!adopted(events[author]))
+ // Show the latest joint action in the visible prefix. Match by intent
+ // and launch links so a later command cannot close this tool's bar.
+ const intent=last(e=>e.k==='intent'&&e.action.endsWith('+revise'))
+ if(intent<0)level(advice)
+ else{
+   const who=events[intent].r
+   const start=last(e=>e.k==='launched'&&e.intent===intent)
+   const end=start<0?-1:last(e=>e.launch===start)
+   const result=end<0?null:events[end]
+   const caption=result?result.k==='withdraw'?'Receipt withdrawn':'Exit '+result.exit:start<0?'Requested':'Awaiting result'
+   const tool=node('paired-tool',actor(who)+' tool',caption,result?result.exit===0?'ok':result.k==='withdraw'?'waiting':'issue':'active',
+                   Math.max(intent,start,end),who,!result||result.k==='withdraw')
+   level(advice,tool)
+   const parents=author>=0&&events[author].intent===intent?'advice paired-tool':'paired-tool'
+   level(node('paired',actor(who)+' action','Command and proposal','active',intent,parents))
+ }
+ // Only use review steps already present at the playback cursor. Keep
+ // the context linked to its own evidence even if later notes arrive.
+ const review=a.feedback?.consultations.findLast(c=>c.request<=i)
+ if(review){
+   const context=review.context<=i,received=review.receipt<=i
+   const incoming=context?[...review.notes,...review.refutations]:[]
+   if(incoming.length){
+     const delays=[...review.deliveryMs,...review.backjumpMs]
+     level(...incoming.map((k,n)=>node('delivered-'+k,(events[k].peerNote?'Note ':'Refutation ')+'E'+events[k].item,
+       time(delays[n])+(events[k].peerNote?' from note to context':' from backjump to context'),
+       'reported',k,'records'))).classList.add('steps')
+   }
+   const subtitle=context?(incoming.length?'Evidence delivered':'Context ready'):'Preparing context'
+   const parent=['policy',...incoming.map(k=>'delivered-'+k)].join(' ')
+   level(node('consultation','Planner review',subtitle,
+     context?'reported':'active',context?review.context:review.request,parent))
+   if(received){
+     const caption=review.result==='model_reply'?'Reply received':review.result==='retired'?'Retired':'Ignored'
+     const lag=context?time(review.receiptMs-review.contextMs)+' after context':time(review.receiptMs-review.startMs)+' after request'
+     level(node('overlap',caption,lag+' · '+time(review.overlapMs)+' with workers in flight',
+       review.result==='model_reply'?'reported':'waiting',review.receipt,'consultation'))
+   }
+   if(review.intent<=i){
+     const chosen=review.order<=i
+     const result=chosen?(review.status==='scheduled'?'Policy accepted':'Proposal rejected'):
+       ({yield:'Plan retained',revise:'Revision proposed',signal:'Planner answered',
+         invalid:review.fault==='cut-action'?'Review cut short':'No valid decision'})[review.action]
+     const when=chosen?review.decisionMs:review.actionMs
+     level(node('review-choice',result||'Planner action',time(when-review.startMs)+' from request',
+        chosen&&review.status!=='scheduled'||review.action==='invalid'?'issue':'reported',
+        chosen?review.order:review.intent,'overlap'))
+     const starts=review.dispatched.filter(j=>j<=i)
+     if(starts.length)level(...starts.map(j=>node('dispatch-'+j,actor(events[j].r)+
+       (review.newWorkers.includes(events[j].r)?' · First dispatch':' · Dispatched'),
+       time(events[j].t-review.decisionMs)+' after acceptance','active',j,'review-choice')))
+   }
+ }
+ const goals=events[order]?.goals
+ if(goals)declared(goals,order)
+ function declared(goals,order){
+   graph.append(element('div',declarationsOnly()?events[order].title:'Declared subgoals · last scheduled order','goals-heading'))
+   const depth=[],parents=goals.map(()=>[]),rows=[]
+   const taskName=j=>archive&&goals[j].name?goals[j].name:'Task '+(j+1)
+   goals.forEach((g,j)=>{
+     depth[j]=Math.max(0,...g.needs.map(k=>depth[k]+1))
+     g.needs.forEach(k=>parents[k].push('task-'+j))
+   })
+   goals.forEach((g,j)=>{
+     const state=g.state==='open'?'active':g.state==='reported'?'reported':'waiting'
+     const sub=declarationsOnly()?g.state:actor(g.worker)+' · '+g.state
+     const btn=node('task-'+j,taskName(j),sub,state,declarationsOnly()?g.origin:order,parents[j].join(' '))
+     if(events[order].withdrawnReports?.includes(j))btn.append(element('small','Report withdrawn'))
+     if(g.parent!=null){
+       btn.dataset.parentTask='task-'+g.parent
+       btn.append(element('small','Part of '+taskName(g.parent)))
+     }
+     if(!rows[depth[j]])rows[depth[j]]=element('div','','goal-level steps')
+     rows[depth[j]].append(btn)
+   })
+   graph.append(...rows.reverse())
+ }
+ text('graph-note',goals?
+   'Read dependencies from the bottom up. Workers report progress. The checks above verify the submitted work. Select a task to see its order.':
+   'Lain workflow and recorded evidence. Dashed links are pending or unaccepted. Select a node to jump to its event. No separate agent-authored subgoals are recorded in this trace.')
+ connect()
+}
+
+function paint(){
+ const i=at()
+ header()
+ text('stamp',events.length?'Event '+(i+1)+' / '+events.length+' · '+time(events[i].t):'Waiting for first event')
+ $('scrub').max=Math.max(0,events.length-1);$('scrub').value=i
+ $('prev').disabled=i<=0;$('next').disabled=i>=events.length-1;$('play').disabled=events.length<2
+ if(graphMode)drawGraph(i);else lanes(i)
+ history(i);inspect(i)
+}
+function comparison(){
+ const match=!archive&&data.comparisons?.find(c=>c.horizon===Number($('horizon').value))
+ $('match').hidden=!match
+ if(!match)return
+ const peers=['ddb','autolith'].map(client=>data.arms.find(x=>x.pair===a.pair&&x.client===client))
+ const table=$('pair-table')
+ table.replaceChildren()
+ function row(label,cells,head=false){
+   const tr=element('tr','')
+   const title=element('th',label)
+   title.scope='row';tr.append(title)
+   for(const value of cells){
+     const cell=element(head?'th':'td',value)
+     if(head)cell.scope='col'
+     tr.append(cell)
+   }
+   table.append(tr)
+ }
+ const stamp=t=>t==null?'—':time(t)
+ const counts=values=>['ddb','autolith'].map(c=>values[c]+' / '+match.planned)
+ const current=match.matched.find(x=>x.pair===a.pair)
+ const report=match.autolith_over_ddb?.through_grade
+ const ratio=v=>v.toFixed(3)+'×'
+ text('pair-name','Pair '+a.pair+' · '+titles[a.pair-1])
+ text('match-title',match.both_graded+' / '+match.planned+' pairs graded · '+match.matched.length+
+      ' shared '+(match.matched.length===1?'pass':'passes')+
+      (report?' · Autolith / DDB through grade '+ratio(report.ratio_of_sums):' · No matched time'))
+ row('This task',['DDB','Autolith'],true)
+ row('Outcome',peers.map(p=>p?status(p):'Pending'))
+ row('Submitted',peers.map(p=>stamp(p?.submitted)))
+ row('Through grade',peers.map(p=>stamp(p?.graded)))
+ row('Full wall',peers.map(p=>stamp(p?.wall)))
+ row('Model calls',peers.map(p=>p?num(p.calls):'—'))
+ row('Peak slots',peers.map(p=>p?p.peak:'—'))
+ row('All tasks · '+match.horizon/3600+' h',['DDB','Autolith'],true)
+ row('Submitted by cutoff, passed',counts(match.passed))
+ row('Pass confirmed by cutoff',counts(match.through_grade_within))
+ if(report)row('Matched time through grade',['ddb','autolith'].map(k=>time(1000*report.seconds[k])))
+ text('pair-result',current?'This pair · Autolith / DDB through grade '+ratio(current.through_grade):
+   'This task has no matched time at the selected cutoff.')
+}
+$('horizon').onchange=comparison
+function change(){
+ if(a&&pos!=null&&!selected)selected=key(a)
+ a=data.arms.find(x=>key(x)===selected)||data.arms.at(-1)
+ events=a.events
+ $('run').replaceChildren(...data.arms.map(x=>new Option(name(x),key(x))))
+ $('run').value=key(a)
+ const peers=!archive?data.arms.filter(x=>x.pair===a.pair&&x.client!==a.client):
+   journalOnly()&&a.authorReview?data.arms.filter(x=>x!==a&&x.authorReview?.case===a.authorReview.case):[]
+ for(const [i,id] of ['paired','third'].entries()){
+   const other=peers[i]
+   $(id).hidden=!other
+   if(!other)continue
+   text(id,!archive?'View '+side(other.client):other.authorReview.comparison||(
+     a.fixture?(other.authorReview.mode==='serial'?'Compare waiting':'Compare concurrent'):
+     other.authorReview.mode==='full'?'Compare full review':'Compare compact review'))
+   $(id).onclick=()=>{pause();selected=key(other);pos=null;change()}
+ }
+ comparison();summary();paint()
+}
+$('run').onchange=()=>{pause();selected=$('run').value;pos=null;change()}
+$('live').onclick=()=>jump(null)
+$('scrub').oninput=e=>jump(Number(e.target.value))
+$('prev').onclick=()=>jump(at()-1)
+$('next').onclick=()=>jump(at()+1)
+$('filter').onchange=()=>history(at())
+$('play').onclick=()=>{
+ if(timer){pause();return}
+ if(at()>=events.length-1)seek(0)
+ text('play','Pause')
+ timer=setInterval(()=>{if(at()>=events.length-1)pause();else seek(at()+1)},450)
+}
+async function refresh(){
+ if(root.hidden||loading)return
+ loading=true
+ try{
+  const response=await fetch('index.json',{cache:'no-store',signal:AbortSignal.timeout(8000)})
+  if(!response.ok)throw Error()
+  const incoming=(await response.json()).deepswe
+  if(root.hidden)return
+  if(!incoming?.arms?.length)throw Error()
+  const changed=JSON.stringify(incoming.arms)!==JSON.stringify(data?.arms)||
+                JSON.stringify(incoming.comparisons)!==JSON.stringify(data?.comparisons)
+  data=incoming;error=false
+  if(changed||!a)change();else header()
+ }catch{
+  error=true
+  if(a)header()
+  else text('clock','Feed unavailable. Reconnecting…')
+ }finally{loading=false}
+}
+function route(){
+ pause()
+ root.hidden=location.hash!=='#deepswe'
+ document.body.classList.toggle('ds-on',!root.hidden)
+ if(!root.hidden){document.title='DeepSWE · Lain Observatory';scrollTo(0,0);refresh()}
+}
+if(archive||recorded){
+ root.hidden=false
+ root.querySelectorAll('.top a').forEach(el=>el.remove())
+ root.querySelector('.foot').textContent=recorded?
+   'Recorded pilot. Timings include setup and release. Prompts, commands, source and output stay private. Interrupted work has no grade.':
+   'Scripted local repositories. Timings include planning and cleanup. Select a policy decision to inspect its Lain source.'
+ data=JSON.parse((archive||recorded).textContent)
+ if(data.arms.every(x=>x.mode==='journal')){
+   root.querySelector('.foot').textContent='Private journal replay. The graph follows the selected event. Totals describe the full run. Only fixed Lain scripts are shown. Prompts, labels, diagnostics and answers stay private.'
+ }
+ if(data.arms.every(x=>x.authorReview)){
+   root.querySelector('.foot').textContent='Private journal replay. The first plan and worker replies are scripted. Only the returning planner calls Flash. A recognized revision is reconstructed from a matching program digest. Totals cover the whole session.'
+   if(data.arms.every(x=>x.fixture))root.querySelector('.foot').textContent='Private control with fixed workers. Both sessions use a recorded Flash answer after the same delay. These are local replay timings.'
+   if(data.arms.every(x=>x.authorReview.comparison))root.querySelector('.foot').textContent='Private replay with scripted workers. Flash reviewed two of the three plans for each repair. The buttons switch plans for the same repair. Totals include time after verification. Only recognized Lain programs are shown.'
+   if(data.arms.some(x=>x.authorReview.decision!=null))root.querySelector('.foot').textContent='Private replay with scripted workers. Flash saw the same repair with and without timing evidence from four other repairs. The earlier fixed plan skipped the decision call. A cutoff leaves the current plan in place.'
+   const example=data.arms.find(x=>x.fixture||x.events.some(e=>e.choice==='revision'))
+   if(example)selected=key(example)
+ }
+ if(data.arms.every(x=>x.mode==='declarations')){
+   $('show-time').hidden=true
+   $('filter').hidden=true
+   root.querySelector('.foot').textContent='Recorded task declarations and reports only. Times follow the source journal. This view makes no worker grant, model usage or grade claims.'
+ }
+ change()
+ const followBookmark=()=>{
+   if(location.hash==='#timing'){
+     jump(null);setMode(false)
+     $('resume-panel').open=true
+     return
+   }
+   const bookmark=/^#event-([1-9][0-9]*)$/.exec(location.hash)
+   if(bookmark&&Number(bookmark[1])<=events.length)jump(Number(bookmark[1])-1)
+ }
+ addEventListener('hashchange',followBookmark)
+ followBookmark()
+}else{
+ addEventListener('hashchange',route)
+ setInterval(refresh,6000)
+ route()
+}
+})()
+</script>

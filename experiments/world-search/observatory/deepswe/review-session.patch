@@ -1,0 +1,75 @@
+--- a/experiments/world-search/observatory/deepswe/review_portfolio.py
++++ b/experiments/world-search/observatory/deepswe/review_portfolio.py
+@@ -16,6 +16,7 @@
+     LIMIT: ReasoningLimits
+     goal = staticmethod(fixture.goal)
+     participants = staticmethod(fixture.participants)
++    session = staticmethod(fixture.session)
+
+     def settings(self,agent):
+         return dict(fixture.settings(agent),limits=asdict(self.LIMIT))
+@@ -29,7 +30,7 @@
+         def run(path,meter,deadline):
+             fixture.require(meter.limits==self.LIMIT, "Changed provider capabilities")
+             with patch.object(fixture,"PROFILE",self.PROFILE):
+-                return fixture.session(path,meter,deadline,answer=answer,agent=agent)
++                return self.session(path,meter,deadline,answer=answer,agent=agent)
+         root.mkdir(mode=0o700)
+         fixture.worker.own_log(root)
+         save(root/"settings.json",self.settings(agent))
+--- a/experiments/world-search/observatory/deepswe/audit_dispatch.py
++++ b/experiments/world-search/observatory/deepswe/audit_dispatch.py
+@@ -82,13 +82,15 @@
+
+ def audit(prior, target, control=dispatch_flash):
+     PROFILE, limits = control.PROFILE, control.LIMIT
++    delay = getattr(control,"delay",DELAY)
++    opening_role, operation = getattr(control,"opening",("late","coral"))
+     answer,agent = control.prepare(prior)
+     root = target/"live"
+     path = root/PROFILE
+     scripts = control.participants(CASE,PROFILE,answer)
+     result = load(root/"terminal.json")
+     require(result == load(path/"result.json") and result["case"] == CASE+1 and
+-            result["arm"] == PROFILE and result["delay"] == DELAY and
++            result["arm"] == PROFILE and result["delay"] == delay and
+             load(path/"replies.json") == scripts and load(root/"settings.json") == control.settings(agent),
+             "Changed terminal, settings or scripts")
+     history = History(path)
+@@ -97,9 +99,9 @@
+     def get(kind,role=None):
+         return [r for r in events if r["kind"]==kind and (role is None or r["role"]==role)]
+
+-    first = first_review(path,history,agent,control)
++    first = getattr(control,"first_review",first_review)(path,history,agent,control)
+     grants_and_leases(path,history,get,result,limits)
+-    checks,jumps,winner,proof = verify_repair(path,CASE,get,result,fixed_first=False)
++    checks,jumps,winner,proof = verify_repair(path,CASE,get,result,fixed_first=getattr(control,"fixed_first",False))
+     orders = get("order")
+     orders_used = [(o["seconds"]-o["elapsed"],o["seconds"]) for o in orders]
+     sent,received = clients(path,"request"),clients(path,"response")
+@@ -108,10 +110,10 @@
+     turns = []
+     grants = get("model_request")
+     dispatch = history.memory.recall("architect",first["ref"])
+-    outputs = get("output","late")
+-    delivery = get("arrived","late")
++    outputs = get("output",opening_role)
++    delivery = get("arrived",opening_role)
+     if delivery:
+-        require(delivery[0]["seconds"] >= first["launched"]+DELAY,"Premature receipt")
++        require(delivery[0]["seconds"] >= first["launched"]+delay,"Premature receipt")
+     for n,req in enumerate(grants):
+         role,key = req["role"],req["id"]
+         fixture = scripts[role][counts[role]]
+@@ -206,8 +208,8 @@
+     before, after = load(root/"before.json"),load(root/"after.json")
+     require(before["busy"]==after["busy"]==0 and before["model"]==after["model"],"Provider busy")
+     if outputs:
+-        initial = json.loads(history.memory.recall("late",outputs[0]["ref"]))
+-        require(initial["command"]=="coral" and initial["exit"]==outputs[0]["exit"] and
++        initial = json.loads(history.memory.recall(opening_role,outputs[0]["ref"]))
++        require(initial["command"]==operation and initial["exit"]==outputs[0]["exit"] and
+                 all(sha256(initial[channel].encode()).hexdigest()==outputs[0][channel+"_hash"]
+                     for channel in ("stdout","stderr")), "Direct command output differs")
+     allocations = []

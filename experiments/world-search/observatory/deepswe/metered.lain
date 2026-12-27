@@ -1,0 +1,11 @@
+;; Scripted author reply. The board supplies priorities and resource observations.
+(define select-fresh
+  (network [size]
+    (network [b] (portfolio:grant b (data:take (portfolio:ready b) size) 30000))))
+(define keep-active
+  (network [b] (allocation:workers b (data:vector) 30000)))
+(define choose
+  (allowance:hedge 27648 (select-fresh 2) (select-fresh 1) keep-active))
+(define accepted (choose strategy:observations))
+(define wake-on (data:vector))
+(define on-wake (portfolio:repeat choose))

@@ -1,0 +1,79 @@
+--- a/experiments/world-search/observatory/dialogue.py
++++ b/experiments/world-search/observatory/dialogue.py
+@@ -22,14 +22,18 @@
+ turn. Other workers can continue or finish while you review."""
+
+-QUESTION = """You are the original planner. Answer the question in experiment.brief.question
++QUESTION_CORE = """You are the original planner. Answer the question in experiment.brief.question
+ using the current observations and progress notes. Reply with one JSON object.
+ Send {"action":"signal","name":"word"} for a short answer in lowercase letters
+ and hyphens. Your Lain plan decides what to do with it. You can instead keep
+ the plan with {"action":"yield"} or replace it with {"action":"revise","source":"..."}
+-using a complete Lain plan. No commands, messages or direct starts."""
++using a complete Lain plan."""
++QUESTION = QUESTION_CORE+" No commands, messages or direct starts."
++QUESTION_WITH_NOTES = QUESTION_CORE+(
++    " No commands or direct starts. A signal can include to (a list of note_recipients) "
++    "and message (up to 1024 UTF-8 bytes). Notes are unverified.")
+
+
+ def worker_turn(solve, role, uid, deadline, *, goal, board, purpose, limit, pins=(), logs=None,
+-                feedback=None, contract=None):
++                feedback=None, contract=None, review_peers=()):
+     """Deliver the goal, current rule and bounds with the reader's scoped evidence."""
+     header = dict(worker=role, purpose=purpose, team=board["roster"]["authors"],
+@@ -61,4 +65,7 @@
+         if review_question(board):
+             protocol = QUESTION
++            if review_peers:
++                header["note_recipients"] = list(review_peers)
++                protocol = QUESTION_WITH_NOTES
+             # Keep the actual plan, its question, evidence, budget and clock.
+             # The worker guide describes commands this reader cannot run.
+@@ -338,4 +345,5 @@
+         self.dispatch_history = False
+         self.direct_origins = {}
++        self.review_peers = []
+         self.assignments = {}
+         self.rejected_opening = set()
+@@ -400,4 +408,9 @@
+         if self.dispatch_history:
+             require(self.consultants, "Dispatch history requires a planner reader")
++        readers = plan.get("review-peers", [])
++        require(isinstance(readers,list) and all(role in self.roles for role in readers)
++                and len(set(readers))==len(readers) and (not readers or self.consultants),
++                "Unknown planner message recipient")
++        self.review_peers = list(readers)
+         self.allow_assignments = plan.get("assignments") is True
+         self.envelopes = plan.get("envelopes") is True
+@@ -459,5 +472,5 @@
+                     "Invalid consultation permissions")
+         reply = self.replies.pop(role)
+-        peers = request.get("peers", [])
++        peers = self.review_peers if role in self.consultants else request.get("peers", [])
+         require(isinstance(peers,list) and all(p in self.roles+self.consultants and p!=role for p in peers),
+                 "Unknown peer")
+--- a/experiments/world-search/observatory/deepswe/task_adapter.py
++++ b/experiments/world-search/observatory/deepswe/task_adapter.py
+@@ -257,5 +257,6 @@
+                 return worker_turn(solve,role,uid,ms,goal=task.goal,board=board,purpose=purpose,
+                                    limit=meter.limits.context,logs=work.logs,feedback="observed",
+-                                   contract=self.author if purpose=="consult" else None)
++                                   contract=self.author if purpose=="consult" else None,
++                                   review_peers=adapter.review_peers)
+
+             def base(role,request):
+--- a/experiments/world-search/observatory/deepswe/observe_pilot.py
++++ b/experiments/world-search/observatory/deepswe/observe_pilot.py
+@@ -730,5 +730,10 @@
+                 readers = row["readers"]
+                 require(len(readers)>1 and readers[0]==role and len(set(readers))==len(readers)
+-                        and role!="architect" and set(readers)<={"left","right","tool","late","architect"})
++                        and set(readers)<={"left","right","tool","late","architect"})
++                if role=="architect":
++                    require(role in prior and view[prior[role]]["k"]=="model_reply")
++                    reply = view[prior[role]]
++                    require(view[reply["request"]].get("consult"))
++                    row["reviewNote"] = prior[role]
+                 row["peerNote"] = True
+                 if e.get("category")=="citation":

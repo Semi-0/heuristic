@@ -1,0 +1,43 @@
+(define strategy:search true)
+;; Each rule covers one constraint. Roles and availability can change
+;; independently. Changing the problem itself requires a new key.
+(define constraint-keys (data:vector "hour-v1" "room-v1"))
+(define support
+  (network [board] (data:get constraint-keys (data:get board :focus))))
+(define by-hour "(strategy:instrument (network [n] (range 0 (- n 1))))")
+(define by-room "(strategy:instrument (network [n] (data:vector 1 0)))")
+(define learn
+  (network [branch key]
+    (let-cell [meeting sample x y left right wins selected rule prior-actions]
+      (define meeting (strategy:fork strategy:root
+        "(define schedule (strategy:instrument
+          (network [focus]
+            (let-cell [hour room valid]
+              (define valid (if (= focus 0) (= hour 2) (= room 2)))
+              (data:record
+                :choices (data:vector (domain (cell:reference hour) (data:vector 1 2))
+                                      (domain (cell:reference room) (data:vector 1 2)))
+                :test (require valid)
+                :outputs (data:vector (cell:reference hour) (cell:reference room)))))))"))
+      (define sample (strategy:trial meeting "schedule" (data:pick (= key "hour-v1") 0 1)))
+      (define x (extend strategy:root (define-action "priority" by-hour)))
+      (define y (strategy:revise x "priority" by-room))
+      (define left (study:run ddb sample (data:get (strategy:trial x "priority" 2) :value)))
+      (define right (study:run ddb sample (data:get (strategy:trial y "priority" 2) :value)))
+      (define wins (study:prefer (network [a b] (< (data:get a :tells) (data:get b :tells))) left right))
+      (define selected (data:pick wins by-room by-hour))
+      (define rule (define-action key selected))
+      (define prior-actions (world:diff (world-of strategy:root) (world-of branch)))
+      ;; Rechecking the same answer leaves the source history unchanged.
+      (data:pick (study:equivalent? left right)
+        ((data:pick (data:includes? prior-actions rule) study:reuse extend) branch rule)
+        :invalid))))
+(define assign
+  (network [branch key board]
+    (let-cell [indices names]
+      (define indices (data:get (strategy:trial branch key 2) :value))
+      (define names (data:values (portfolio:authors board) (data:take indices 1)))
+      ((plan:dispatch names) board))))
+(define follow (study:follow support (study:remember learn) assign))
+(define plan (follow strategy:observations strategy:prior 47 (network [rows b] true)))
+(define retain-strategy (data:get plan :branch))

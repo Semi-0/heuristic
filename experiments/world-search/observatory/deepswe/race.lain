@@ -1,0 +1,5 @@
+;; Eight equal units. The coordinator stays available to collect the commit.
+(define participants (data:get (data:get strategy:observations :roster) :authors))
+(define accepted (workspace:split participants 2 2))
+(define wake-on (data:vector))
+(define on-wake (workspace:first participants (workspace:retain 6 workspace:publish)))

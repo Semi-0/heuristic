@@ -38,16 +38,4 @@
       (data:merge base (data:record :agents size :actors size :tools 4))))
     (data:get (schedule:configure requested team team) :limits)))
 
-;; A new refutation or length stop accelerates the next hedge. Timers
-;; cover long replies with no feedback. A public pass suspends expansion
-;; while its producer seeks an explicit handoff. No check is waived.
-(define project:width
-  (network [board]
-    (define n (+ (data:get board :refutations) (data:get board :truncated)))
-    (define t (data:get board :seconds))
-    (if (< 0 (data:get board :green)) (data:record :count 0 :wake 0)
-      (if (or (< 2 n) (< 134 t)) (data:record :count 8 :wake 0)
-        (if (or (< 1 n) (< 89 t)) (data:record :count 6 :wake 135)
-          (if (or (< 0 n) (< 44 t)) (data:record :count 4 :wake 90)
-            (data:record :count 2 :wake 45)))))))
 (define project:expand (portfolio:expand project:roles project:width))

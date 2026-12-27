@@ -1,0 +1,4 @@
+(define choose (network [b] (portfolio:width b 3 30000)))
+(define accepted (choose strategy:observations))
+(define wake-on (data:vector))
+(define on-wake (portfolio:repeat choose))

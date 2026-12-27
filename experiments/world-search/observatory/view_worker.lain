@@ -1,0 +1,15 @@
+;; Data-only worker projection. Only the two programs and the anonymous
+;; sample reach this program. No grader, target IDs or bodies enter a fork.
+(define view:parent (strategy:fork strategy:root view:library))
+(define view:read
+  (network [source]
+    (let-cell [rule experiment sample]
+      (define rule (strategy:fork view:parent source))
+      (define experiment (strategy:fork rule view:sample))
+      (define sample (observe experiment "view:result"))
+      (if (= :ready (data:get sample :status))
+        (data:chunks (data:column (data:get sample :value) :id) 128)
+        :unresolved))))
+(define accepted
+  (data:record :incumbent (view:read view:source)
+               :candidate (if (= "" view:proposal) :none (view:read view:proposal))))

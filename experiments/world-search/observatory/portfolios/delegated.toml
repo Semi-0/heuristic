@@ -1,0 +1,4 @@
+program = ["deepswe/open.lain"]
+library = ["flash/portfolio.lain", "allowance.lain", "front.lain", "agenda.lain", "experiment.lain", "incremental.lain", "reserve.lain", "restart.lain", "route.lain", "delegation.lain"]
+initial = "deepswe/open_initial.lain"
+author = "deepswe/delegated_prompt.txt"

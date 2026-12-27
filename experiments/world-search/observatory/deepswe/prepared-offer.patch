@@ -1,0 +1,113 @@
+--- a/prepared_query.lain
++++ b/prepared_query.lain
+@@ -112,7 +112,7 @@
+
+ ;; Re-evaluate the agenda on every receipt. A clock alarm asks for the
+ ;; next small decision even when a worker has not sent a voluntary note.
+-(define step:tick
++(define step:decide
+   (network [prior jobs rows board check end interval limit question earlier]
+     (let-cell [roster running now remaining span names open past due-times current active live expired room funds cut states targets
+                pending retain due wants invite extra eligible credits team next review wake
+@@ -168,6 +168,20 @@
+         :offer (data:get (data:record true (data:put (data:put result :alarm :sample) :await-idle true)
+                          false result) wait)))))
+
++;; Reuse the same decision network for both direct and authored work.
++(define step:decision
++  (query:pair
++    (network [board x]
++      (step:decide (data:get x :prior) (data:get x :jobs) (data:get x :rows)
++        board (data:get x :check) (data:get x :end)
++        (data:get x :interval) (data:get x :limit) (data:get x :question)
++        (data:get x :earlier)))))
++(define step:tick
++  (network [prior jobs rows board check end interval limit question earlier]
++    (query:run step:decision board
++      (data:record :prior prior :jobs jobs :rows rows :check check
++                   :end end :interval interval :limit limit :question question :earlier earlier))))
++
+ ;; A long-running listener can re-read the most recent *accepted* public
+ ;; registers. It never saves a network, command, secret or grant. A fresh
+ ;; decision is still required for every board, even with no new events.
+@@ -365,11 +379,18 @@
+ ;; roster reader and signal menu as lexical bindings, once per declaration.
+ (define guard:goal "Test one hypothesis and share evidence")
+
++(define guard:selection
++  (query:pair
++    (network [request b]
++      (guard:follow supervise:read (data:get request :prior) b (data:get request :team) guard:goal))))
++(define guard:select
++  (network [prior b team]
++    (query:run guard:selection (data:record :prior prior :team team) b)))
+ (define guard:first
+   (network [team rows b]
+     (let-cell [tasks empty result]
+       (define empty (supervise:read (network [role i] (step:idle role))))
+-      (define tasks (guard:follow supervise:read empty b team guard:goal))
++      (define tasks (guard:select empty b team))
+       (define result (step:tick tasks tasks (data:vector) b (step:due b 60000)
+                      0 60000 120000 supervise:question 0))
+       (step:save result (scan:through rows) supervise:goals supervise:notes))))
+@@ -377,7 +398,7 @@
+   (network [team rows b]
+     (define edit
+       (network [tasks fresh board]
+-        (guard:follow supervise:read (supervise:menu tasks fresh board) board team guard:goal)))
++        (guard:select (supervise:menu tasks fresh board) board team)))
+     (step:poll review:poll supervise:read edit supervise:goals supervise:notes 60000 120000
+        supervise:question rows b)))
+ (define guard:attach
+@@ -407,12 +428,14 @@
+         (define tasks (create b))
+         (step:save (step:tick tasks tasks (data:vector) b (step:due b interval)
+                     0 interval limit question 0) (scan:through rows) goals notes)))
+-    (define poll
+-      (network [rows b]
+-        (step:poll review:direct read control goals notes interval limit question rows b)))
+-    (network [rows b]
+-      ((data:pick (data:has? b :measurements) poll begin) rows b))))
+-
++    (define resume
++      (query:pair
++        (network [rows b]
++          (step:poll review:direct read control goals notes interval limit question rows b))))
++    (define poll (network [rows b] (query:run resume rows b)))
++    (define watch (network [rows b]
++      ((data:pick (data:has? b :measurements) poll begin) rows b)))
++    (data:record :resume resume :watch watch)))
+ ;; The first board is sampled while the opening tickets are outstanding.
+ ;; Charge each workspace from its own launch. Further polls restore the
+ ;; saved deadline, including across pauses and delivery of the tool result.
+@@ -422,10 +445,12 @@
+     (define age (data:get (data:merge (data:record :tool-ms 0) here) :tool-ms))
+     (step:direct b role milestone (- duration age))))
+
++(define supervise:launch
++  (query:collect (network [b role]
++    (step:launched b role "Test one hypothesis and share evidence" step:limit))))
+ (define supervise:create
+   (network [b]
+-    (supervise:read (network [role i]
+-      (step:launched b role "Test one hypothesis and share evidence" step:limit)))))
++    (query:map supervise:launch b (supervise:read (network [role i] role)))))
+ ;; Compose a per-owner edit with a milestone controller. Only the fresh
+ ;; evidence slice belongs here. A replayed observation must not undo a
+ ;; later resume or reorientation. The task table and clocks stay in Lain.
+@@ -472,7 +497,7 @@
+             (define decision (watch (data:get b :timeline) b))
+             (data:record :done (data:get decision :plan))))
+         ((data:pick (and opening request) apply fallback) input)))))
+-(define observe:sample (observe:with-opening supervise:watch guard:query))
++(define observe:sample (observe:with-opening (data:get supervise:watch :watch) guard:query))
+
+ ;; Offer transformer for a single grant. A forecast returns :tokens
+ ;; (total completion) and :thinking (inside that total). Invoking the
+@@ -543,4 +568,5 @@
+         (data:put limits :json-object true) limits))))
+ (define generation:structured
+   (generation:consult observe:sample "architect" (generation:object generation:short)))
+-(flow:machine (data:record :next generation:structured))
++(flow:machine (data:record :next generation:structured
++  :reducers (data:vector step:decision supervise:launch guard:selection (data:get supervise:watch :resume))))

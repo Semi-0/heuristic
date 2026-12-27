@@ -1,0 +1,30 @@
+;; Policies return proposals. Resource and proof authority remains at the port.
+;; Every continuation closes over its own policy and selected role.
+(define workspace:next
+  (network [plan k]
+    (data:record :plan plan :wake (data:vector) :then k)))
+(define workspace:publish
+  (network [role]
+    (network [events b]
+      (data:record :plan (data:record :effect "promote" :id role)))))
+(define workspace:retain
+  (network [units after]
+    (network [role rows]
+      (workspace:next
+        (data:record :effect "retain" :id role :units units
+                     :release (data:exclude rows (data:vector role)))
+        (after role)))))
+(define workspace:first
+  (network [rows retain]
+    (network [events b]
+      (let-cell [roster done]
+        (define roster (data:get b :roster))
+        (define done (data:get roster :done))
+        (if (data:empty? done)
+          (if (data:empty? (data:get roster :running))
+            (data:record :plan (data:record :effect "exhausted"))
+            (workspace:next (data:record :effect "await") (workspace:first rows retain)))
+          (retain (data:first done) rows))))))
+(define workspace:split
+  (network [rows primary units]
+    (data:record :effect "split" :roles rows :primary primary :units units)))

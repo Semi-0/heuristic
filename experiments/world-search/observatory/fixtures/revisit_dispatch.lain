@@ -1,0 +1,18 @@
+;; The successful strategy must still be valid after reopening. Do not
+;; dispatch on a missing or different witness set.
+(define axis (- 1 (data:get strategy:observations :focus)))
+(define removed ((data:get chosen :replace) axis (data:vector) winner))
+(define restored ((data:get removed :replace) axis (data:vector 4 2 3 1) winner))
+(define matched (study:equivalent? chosen restored))
+(define select-worker
+  (network [rows board]
+    (data:values (portfolio:authors board)
+      (data:pick matched (data:take winner 1) (data:vector)))))
+(define explain-order
+  (network [rows board]
+    (data:record :order winner :changed promote :same-answers matched
+      :chosen-tells (data:get chosen :tells) :other-tells (data:get other :tells)
+      :pruned (data:get chosen :pruned) :removed (data:get removed :retained)
+      :restored (data:get restored :retained) :new-tells (data:get restored :tells)
+      :new-slices (data:get restored :slices))))
+(define plan (plan:brief explain-order (plan:select select-worker)))

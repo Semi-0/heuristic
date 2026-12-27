@@ -1,0 +1,13 @@
+;; The same policy runs at full, reduced and exhausted allowance.
+;; A zero-credit offer must not withdraw a peer that is still working.
+(define offer-up-to
+  (network [n]
+    (network [b]
+      (define available
+        (allocation:among (data:vector "tool" "late") (portfolio:ready b)))
+      (allocation:workers b (data:take available n) 30000))))
+(define choose
+  (allowance:hedge 15000 (offer-up-to 2) (offer-up-to 1) (offer-up-to 0)))
+(define accepted (choose strategy:observations))
+(define wake-on (data:vector))
+(define on-wake (portfolio:repeat choose))

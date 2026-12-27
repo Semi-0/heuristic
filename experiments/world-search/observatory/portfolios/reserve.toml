@@ -1,0 +1,5 @@
+# Layer a bounded recovery policy over the single-declaration endpoint.
+program = ["deepswe/experiment.lain"]
+library = ["flash/portfolio.lain", "allowance.lain", "front.lain", "agenda.lain", "experiment.lain", "incremental.lain", "reserve.lain"]
+initial = "deepswe/incremental_initial.lain"
+author = "deepswe/reserve_prompt.txt"

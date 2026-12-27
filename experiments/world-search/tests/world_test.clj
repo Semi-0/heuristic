@@ -45,6 +45,30 @@
     (let [[masked shadow] (program/install lib frame "(define world:root 1)")]
       (is (thrown? Exception (w/start-in masked shadow))))))
 
+(deftest one-declaration-with-independent-source-limits
+  (let [base @prepared
+        prefix "(define report (convert a))"
+        body "(define convert (network [x] (* 3 x)))"
+        pad (fn [s] (str s (apply str (repeat (- 32768 (count s)) " "))))
+        decl (program/declaration [(pad prefix) (pad body)])
+        [s frame file] (program/install base (session/environment base) "forms" decl)
+        root (w/start-in s frame)
+        child (w/extend root (w/tell "a" 14))]
+    (is (= ["report" "convert"] (program/names decl)))
+    (is (= (pad body) (get (session/source-files s) file)))
+    (is (= 42 (:value (w/observe child "report"))))
+    (is (= #{(inputs 'a)} (set (map :source (:evidence (w/observe child "report"))))))
+    (is (= :pending (:status (w/observe root "report"))))
+    (is (thrown? Exception (program/forms [prefix body])))
+    (is (thrown? Exception (w/extend root {:op :load :source [prefix body]})))
+    (doseq [xs [[prefix ""] [(str (pad prefix) " ") body] [prefix (str (pad body) " ")]
+                [prefix] [prefix body body body] [prefix nil] ["(define x" "12)"]
+                ["(load-lain \"outside.lain\")" body] [prefix "(load-primitive-environment foo)"]]]
+      (is (thrown? Exception (program/declaration xs))))
+    (is (thrown? Exception
+          (program/install base (session/environment base)
+            (program/declaration [prefix "(define report 16)"]))))))
+
 (deftest persistent-branches
   (let [root (w/current (w/source @prepared "arithmetic" "(define sum (+ a b))"))
         a (inputs 'a)

@@ -122,6 +122,54 @@ Start `./observatory/run.sh repl` and load the [number problem](../examples/sess
 
 [live/open!](../search/live.clj) returns the existing compiler host boundary. The owner samples the World once and commits inputs in order. `session:feedback` checks the version. Each receipt carries a ticket, checkpoint, cell and scalar observation. Receipts for other searches, earlier runs or consumed tickets fail. Independently issued tickets can arrive in either order. The [bridge](../observatory/swe/bridge.clj) keeps the owner per active solve and closes it on cancellation or completion. It still uses immutable templates for scheduling queries.
 
+### Constructing a runner in Lain
+
+Let `K` denote any ordinary [continuation](../search/continuations.lain), including a compound such as `(both left right)`. The [runner constructor](../search/runner.lain) returns another `K`. A caller can use it in `then`, `recover`, `race`, a budget or another runner. Like the parameterized split in SICP §2.2.4, the constructor keeps the recursive connection fixed while the caller supplies the rule for composing one step.
+
+| Constructor | Inputs | When control returns |
+| --- | --- | --- |
+| `runner:make` | `choose(State, K) → K` | The chosen continuation finishes without scheduling the supplied return edge. |
+| `runner:while` | `more?(State) → Boolean`, turn `K` | The guard is false. The caller receives the latest value, including the original value on zero iterations. |
+| `runner:listen` | `select(State) → [Arm]`, handler `K`, finish `K` | The selector returns no arms and the finish continuation completes. The caller supplies the verifier. |
+
+For example, the old recursive input sampler named its own next step explicitly. These two forms express the same guarded loop. The short form also accepts a compound turn.
+
+```clojure
+(define explicit
+  (runner:make
+    (network [s again]
+      (if (more? s) (then turn again) flow:id))))
+(define repeated (runner:while more? turn))
+```
+
+In the first form, `again` is a continuation value. `then` schedules it after the turn succeeds. The selector can also return a different strategy or a verifier. An unconditional return of `again` without doing work spins until a step budget stops it. Wrap the entire runner in `with-budget` so successive turns share the allowance.
+
+For several agents, the handler sees the named result under `:arrival`. The construction `(receive arms (then handle again))` leaves the peer inbox available when the selector runs again. Placing the return edge outside `receive` would discard those peers. Reusing the same named arm preserves its outstanding request. Removing an arm withdraws its continuation. A replacement gets a fresh ticket. The handler decides which evidence to import. The [example](../examples/session-runner.lain) extends the current Situation with one answering port and rechecks it, preserving facts from earlier replies.
+
+Use the aliases from the OpenSession example above. The compiler snapshots imported files before use, so include the two opt-in modules in dependency order. This example uses local numeric receipts and no model.
+
+```clojure
+(def team (-> (controller/compiler)
+              live/install
+              (world/library "search/receive.lain")
+              (world/library "search/runner.lain")
+              (world/library "examples/session-runner.lain")
+              live/open!))
+(try
+  (let [pending #(flow/requests (:machine (live/state team 'stream)))
+        send! #(live/submit! team 'stream (assoc %1 :value %2))
+        [left right] (pending)]
+    (send! left 0)
+    (let [[sibling repair] (pending)]
+      (assert (= right sibling))
+      (send! right 7)
+      (assert (= [repair] (pending)))
+      (assert (= :completed (get-in (send! repair 5) [:machine :status])))))
+  (finally (host/close! team)))
+```
+
+The [OpenSession tests](../tests/live_test.clj) check both arrival orders, peer and repair ticket identity, rejected stale replies, budget exhaustion and cancellation after verification. They also compare two and forty iterations for bounded continuation depth. This API is independent of the Flash driver's model transport and chat loop.
+
 ### Attaching to a running team
 
 The [standalone engine](../observatory/engine.clj) already opens a compiler session for the validated graph. A trusted application in the same JVM can supply `:attach-session!` to `observatory.engine/execute`. The callback receives the live host after its first step and before any implementation is dispatched. The current immutable session satisfies `propagators.compiler-2.session/OpenSession`. Its `source-files` and `rerun` operations are separate from the host's ordered input and observation operations.

@@ -1,0 +1,15 @@
+;; Keep the independent order from review_decision.lain. The question and
+;; response mapping are specific to this repair exercise, not the library.
+(define failed (plan:seen (data:record :kind "refutation" :source "right")))
+(define pending (plan:attempt 1 (data:vector "tool" "late")))
+(define question (plan:always
+  "Which worker's expression fits all examples? Signal late to launch Late now, or tool to keep Tool first. Yield keeps the order."))
+(define expand (plan:seen (data:record :kind "signal-late")))
+(define redirect
+  (network [rows b]
+    (let-cell [remaining]
+      (define remaining (attempts:remove (data:vector "late" "tool") (attempts:failed rows) b))
+      (plan:brief (plan:always (data:record :next "Planner selected Late. Test its candidate against the examples."))
+        (plan:attempt 1 remaining)))))
+(define plan (plan:ask-during failed 90000 question (plan:always pending)
+  expand redirect (plan:team (data:vector "right"))))

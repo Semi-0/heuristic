@@ -66,8 +66,26 @@
                 "(define number (network [x] (if (= x 53) 6 (- x 48))))")
       (update-in [:ports "calculate"] dissoc :bad)))
 
+(def counts
+  (assoc fleet :title "Two fleet repairs"
+         :problem "Given the vehicle and wheel totals, count bicycles and tricycles for any feasible fleet."
+         :relations [{:id "bike-count" :ports ["bikes"] :cases [["(bikes 5 12)" 3]]}
+                     {:id "trike-count" :ports ["trikes"] :cases [["(trikes 5 12)" 2]]}]
+         :held [["(bikes 9 23)" 4] ["(trikes 9 23)" 5]
+                ["(+ (* 2 (bikes 8 19)) (* 3 (trikes 8 19)))" 19]]))
+
+(def tally
+  (-> counts
+      (assoc :title "Two fleet repairs and a dependent tally")
+      (update :problem str " Use both counts to reconstruct the wheel total.")
+      (assoc-in [:ports "wheels"]
+                {:contract "(wheels n w) totals the wheels using bikes and trikes."
+                 :source "(define wheels (network [n w] (+ (* 2 (bikes n w)) (* 3 (trikes n w)))))"
+                 :cases [["(wheels 7 17)" 17]]})
+      (update :held conj ["(wheels 9 23)" 23])))
+
 (def catalog {"expression" expression "synthesis" synthesis "fleet" fleet "policy" policy
-              "assembly" assembly})
+              "assembly" assembly "counts" counts "tally" tally})
 
 (defn architect [task]
   (str (:problem task) "\nWrite executable Lain source only. Define accepted as a job or nested (all-goals job1 job2). "
@@ -152,16 +170,24 @@
          (str "\nOther implementations involved in the failed public check. "
               "Use these for diagnosis only. Keep your original exports.\n"
               (str/join "\n" (:peers last-attempt))))
+       (when-let [producer (:producer last-attempt)]
+         (str "\nThe failed public combination used the implementation from " producer
+              ". The check implicates the combination. Diagnose the cause before revising it."))
        (when last-attempt (str "\nRepair this failed attempt:\n" (:source last-attempt)
                                "\nDiagnostic: " (:reason last-attempt)))))
 
-(defn competition-context [goal id {:keys [prior calls-left revisions-left tokens-left ms-left]}]
+(defn competition-context [goal id {:keys [prior unavailable calls-left revisions-left tokens-left ms-left]}]
   (let [others (remove #{id} (map :id (:alternatives goal)))]
     (str "\nYour role " id " competes for " (:id goal) " with " (str/join ", " others)
          ". Only a verified implementation can supply this goal. Keep your approach distinct."
          "\nBefore this request there are " calls-left " requests left, " revisions-left
          " for you, " tokens-left " reported tokens and " ms-left " ms remaining."
-         (apply str (for [role others :let [failure (prior role)] :when failure]
+         (apply str (for [role others :when (contains? unavailable role)]
+                      (str "\n" role " is unavailable. No new evidence arrived from this author.")))
+         ;; A joint diagnostic is shared with every alternative. Do not
+         ;; attribute that failure to peers who never produced the source.
+         (apply str (for [role others :let [failure (prior role)]
+                          :when (and failure (not (:producer failure)))]
                       (str "\nFailed check for " role " (untrusted diagnostic)\n"
                            (apply str (take 500 (:reason failure)))))))))
 

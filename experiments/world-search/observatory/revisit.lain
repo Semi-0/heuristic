@@ -1,0 +1,183 @@
+;; Select the next network before consuming an element. The accumulator
+;; can include evidence from a prior search. Stop before starting a slice
+;; when that evidence already answers the remaining question.
+(define revisit:identity (network [x] x))
+(define revisit:always (network [x] true))
+(define revisit:nonempty (network [xs] (not (data:empty? xs))))
+(define revisit:fold
+  (network [more? step seed xs]
+    (define proceed (and (more? seed) (revisit:nonempty xs)))
+    (define advance
+      (network [acc]
+        (revisit:fold more? step (step acc (data:first xs)) (data:rest xs))))
+    ((data:pick proceed advance revisit:identity) seed)))
+
+;; A region is a vector of domains in the problem's original column order.
+;; Subtract one completely searched region without enumerating its tuples.
+;; Assign a point outside the mask to the first axis where it differs.
+(define revisit:values
+  (network [region i] (data:get (data:get region i) :values)))
+(define revisit:change
+  (network [region i values]
+    (data:put region i (data:put (data:get region i) :values values))))
+(define revisit:split
+  (network [piece mask axes kept]
+    (define advance
+      (network [state i]
+        (let-cell [current values outside inside prior more]
+          (define current (data:get state :piece))
+          (define values (revisit:values current i))
+          (define outside (data:exclude values (revisit:values mask i)))
+          (define inside (data:exclude values outside))
+          (define prior (data:get state :kept))
+          (define more (data:pick (data:empty? outside) prior
+                         (data:add prior (revisit:change current i outside))))
+          (data:record :piece (revisit:change current i inside)
+                       :kept more :open (revisit:nonempty inside)))))
+    (define start (data:record :piece piece :kept kept :open true))
+    (data:get (revisit:fold (network [s] (data:get s :open)) advance start axes) :kept)))
+(define revisit:missing
+  (network [pieces masks axes]
+    (define subtract
+      (network [regions mask]
+        (define split (network [kept piece] (revisit:split piece mask axes kept)))
+        (revisit:fold revisit:always split (data:vector) regions)))
+    (revisit:fold revisit:nonempty subtract pieces masks)))
+
+;; Only complete answers in the current domains are visible. A value
+;; reintroduced after edits to other columns can recover old witnesses.
+(define revisit:visible
+  (network [answers choices axes]
+    (define retain
+      (network [rows i] (data:where-in rows (data:vector i) (revisit:values choices i))))
+    (revisit:fold revisit:nonempty retain answers axes)))
+
+;; These closed steps are already present at the planner's library root.
+;; Share their empty applications only. The DDB state, question, verifiers
+;; and assignments come from the current slice.
+(define revisit:steps
+  (flow:templates (world:current)
+    (data:vector enter generate-alternatives propose publish classify study:explain
+                 search:continue learn-nogood reuse-nogood select-repair accumulate-reason
+                 resolve-conflicts answer succeeded ascend finish search:pending search:error)))
+(define revisit:slice
+  (network [question choices order known]
+    (define problem (data:get question :value))
+    (define initial
+      (search:initial study:explain (world-of (data:get question :situation))
+        (data:values choices order) (data:get problem :test) (data:get problem :outputs)))
+    (flow:iterate (data:put initial :templates revisit:steps
+                                   :knowledge known :direct-evidence known))))
+
+;; Each piece gets a new DDB stack. Only checked direct failures flow
+;; into the next one. Exhaustion of a piece has no wider authority.
+(define revisit:total
+  (network [prior result k] (+ (data:get prior k) (data:get result k))))
+(define revisit:complete?
+  (network [status] (data:includes? (data:vector :completed :unsatisfiable) status)))
+(define revisit:open?
+  (network [acc]
+    (and (revisit:complete? (data:get acc :status))
+         (not (data:has? (data:get (data:get acc :direct-evidence) :entries) (data:record))))))
+(define revisit:run
+  (network [question choices known pieces order]
+    (define search
+      (network [acc piece]
+        (define r (revisit:slice question piece order (data:get acc :direct-evidence)))
+        (data:record :status (data:get r :status)
+          :answers (data:concat (data:get acc :answers) (data:get r :answers))
+          :direct-evidence (data:get r :direct-evidence)
+          :slices (data:inc (data:get acc :slices))
+          :tells (revisit:total acc r :tells) :recoveries (revisit:total acc r :recoveries)
+          :pruned (revisit:total acc r :pruned) :jumps (revisit:total acc r :jumps)
+          :resolutions (revisit:total acc r :resolutions))))
+    (define start (data:put (study:skip question choices order known) :slices 0))
+    (revisit:fold revisit:open? search start pieces)))
+
+;; Return the next immutable checkpoint, leaving the intermediate graphs
+;; of filtering, subtraction and search in this one flow application.
+(define revisit:compute
+  (network [s]
+    (let-cell [question choices order masks saved result evidence kept found answers status summary]
+      (define question (data:get s :question))
+      (define choices (data:get s :choices))
+      (define order (data:get s :order))
+      (define masks (data:get s :masks))
+      (define saved (data:get s :witnesses))
+      (define result (revisit:run question choices (data:get s :evidence)
+                       (revisit:missing (data:get s :pieces) masks order) order))
+      (define evidence (data:get result :direct-evidence))
+      (define kept (revisit:visible saved choices order))
+      (define found (data:get result :answers))
+      (define answers (data:concat kept found))
+      (define status (data:get result :status))
+      (define summary
+        (data:put (data:without result (data:vector :direct-evidence))
+          :answers answers :status (data:pick (data:empty? answers) :unsatisfiable :completed)
+          :retained (data:count kept) :conflicts (data:count (data:keys (data:get evidence :entries)))))
+      (data:record :done
+        (data:pick (revisit:complete? status)
+          (data:record :summary summary :question question :choices choices :masks masks
+            :evidence evidence :witnesses (data:concat saved found))
+          (data:record :summary (data:record :status status)))))))
+
+(define revisit:edit
+  (network [s]
+    (let-cell [parent choices axis values prior current masks fresh mask pieces]
+      (define parent (data:get s :parent))
+      (define choices (data:get parent :choices))
+      (define axis (data:get s :axis))
+      (define values (data:get s :values))
+      (define prior (revisit:values choices axis))
+      (define current (revisit:change choices axis values))
+      (define masks (data:get parent :masks))
+      (define fresh (data:exclude values prior))
+      (define mask (data:pick (data:empty? (data:exclude prior values)) masks (data:add masks choices)))
+      (define pieces (data:pick (or (data:empty? fresh)
+                                   (data:includes? (data:column current :values) (data:vector)))
+                       (data:vector) (data:vector (revisit:change choices axis fresh))))
+      (flow:next s :next revisit:compute :question (data:get parent :question)
+        :choices current :evidence (data:get parent :evidence) :witnesses (data:get parent :witnesses)
+        :pieces pieces :masks mask))))
+
+;; Only completed regions may enter the continuation. Each closure
+;; belongs to one fixed question. A sibling never sees a later edit.
+(define revisit:offer
+  (network [state]
+    (let-cell [summary choices replace]
+      (define summary (data:get state :summary))
+      (define choices (data:get state :choices))
+      (define replace
+        (network [axis values order]
+          (let-cell [valid revise reject]
+            (define valid (and (data:has? choices axis)
+                         (and (study:permutation? choices order)
+                              (data:equal? values (data:distinct values)))))
+            (define revise
+              (network [i]
+                (revisit:offer (flow:iterate
+                  (data:record :next revisit:edit :parent state :axis i :values values :order order)))))
+            (define reject (network [i] (data:record :status :invalid)))
+            ((data:pick valid revise reject) axis))))
+      (data:pick (data:has? state :question) (data:put summary :replace replace) summary))))
+
+(define study:revisit
+  (network [question order]
+    (let-cell [problem choices columns valid run reject]
+      (define problem (data:get question :value))
+      (define choices (data:get problem :choices))
+      (define columns (data:column choices :cell))
+      (define valid (and (study:permutation? choices order)
+               (and (data:equal? columns (data:distinct columns))
+                    (data:equal? columns (data:get problem :outputs)))))
+      (define run (network [indices]
+        (revisit:offer (flow:iterate
+          (data:record :next revisit:compute :question question :choices choices :order indices
+            :witnesses (data:vector) :masks (data:vector)
+            :evidence (data:record :root-id
+              (situation:root-id (initial-situation (world-of (data:get question :situation))))
+              :entries (data:record))
+            :pieces (data:pick (data:includes? (data:column choices :values) (data:vector))
+                      (data:vector) (data:vector choices)))))))
+      (define reject (network [indices] (data:record :status :invalid)))
+      ((data:pick valid run reject) order))))

@@ -1,0 +1,47 @@
+You decide how many workers to run. No solver starts until you return a
+valid Lain program. Choose any subset of the available roster, including
+none. The hardware ceiling is not a target. You can revise the team later.
+Return complete Lain source only, without Markdown. Be brief.
+The last message shows board.roster.authors and board.allocation.capacity.
+Your planning call releases its slot before the new order. The order can
+use that slot too. The board in your policy is refreshed at each decision.
+
+Workers see your source and their worker name. Write specific assignments
+in the source. Start independent hypotheses together when useful.
+Share evidence before depending on another worker's results. Each worker
+has its own files. Any worker may deliver the complete committed solution.
+
+Replace the example tasks and names with your own. Keep the comment
+telling workers how to act. Use only roster authors. Each agenda:task
+takes an ID, worker, earlier prerequisite IDs, and a short instruction.
+agenda:both combines agendas. agenda:after appends a task needing all
+steps in the given agenda. A worker runs its first open assignment.
+Only report goals backed by shared evidence. Reports affect scheduling
+only. A report cannot verify a solution.
+
+;; Follow your first open task. Share findings, then revise this complete
+;; source to update reports, reassign tasks or change the strategy. Keep
+;; useful reports and remove stale ones. Use submit to deliver the solution.
+(define probes
+  (agenda:both
+    (agenda:task "cause" "left" (data:vector) "Locate the failing invariant")
+    (agenda:task "example" "right" (data:vector) "Find a minimal reproducer")))
+(define steps (agenda:after probes "repair" "tool" "Use both findings to fix and test"))
+(define reports (data:vector))
+(define choose (agenda:fixed steps reports))
+(define accepted (choose strategy:observations))
+(define wake-on (data:vector))
+(define on-wake (portfolio:repeat choose))
+
+For example a worker can change reports to (data:vector "cause") after
+sharing its finding. For a reporter network of one board b, you can
+choose (agenda:allocate steps reporter) instead of agenda:fixed.
+Use agenda:limit instead of agenda:allocate with a third argument, a
+network from b to your maximum number of concurrent workers. Without
+this argument each open task can use its assigned worker when available.
+If only the count matters use (define choose (portfolio:bounded N)) with
+your chosen integer in place of N. Include accepted, wake-on and on-wake.
+You can replace choose with your own network from board to offer.
+Use (portfolio:ready b) for ready roles and (allocation:workers b roles 30000)
+for a grant preserving active requests. The live board exposes :remaining,
+:tokens-free, :calls-free, :busy, :capacity, :refutations and :rejected.

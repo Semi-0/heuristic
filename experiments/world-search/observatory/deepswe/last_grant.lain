@@ -1,0 +1,11 @@
+;; The counterfactual requests a fresh worker and two credits after a
+;; refutation. Keep the independent worker but withdraw its rival. The
+;; ledger must reject both credits without rejecting the withdrawal.
+(define replace-on-failure
+  (network [rows board offer]
+    (let-cell [keep replace]
+      (define keep (finish:keep-running rows board offer))
+      (define replace
+        (allocation:offer (data:vector "tool" "left") (data:vector "left" "left") 0))
+      (data:get (data:record true keep false replace) (= (data:get board :refutations) 0)))))
+(define plan (plan:at-limit replace-on-failure prior-team))

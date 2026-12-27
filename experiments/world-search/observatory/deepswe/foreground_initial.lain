@@ -1,0 +1,7 @@
+(define foreground
+  (network [b]
+    (allocation:workers b (data:take (portfolio:ready b) 1) 30000)))
+(define choose (portfolio:advise "architect" 30000 foreground))
+(define accepted (choose strategy:observations))
+(define wake-on (data:vector))
+(define on-wake (portfolio:repeat choose))

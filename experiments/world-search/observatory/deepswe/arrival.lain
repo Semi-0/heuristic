@@ -1,0 +1,11 @@
+;; Share the same wait policy across the two review triggers. Only the
+;; initial job can lead to this replacement. Once it is gone, idle ends.
+(define await-job
+  (network [id]
+    (network [rows board offer]
+      (let-cell [raw ids pending]
+        (define raw (data:get (data:get offer :brief) :jobs))
+        (define ids (data:get (data:record true (data:vector) false raw) (= raw :none)))
+        (define pending (data:empty? (data:exclude (data:vector id) ids)))
+        (data:get (data:record true (data:put offer :await-idle true) false offer) pending)))))
+(define plan (plan:map-offers (await-job "test") race))

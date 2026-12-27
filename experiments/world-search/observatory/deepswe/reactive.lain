@@ -1,0 +1,29 @@
+;; One consultation. The policy may move on while the answer is pending.
+(define early (plan:seen (data:record :source "left" :kind "signal-early")))
+(define reported (plan:seen (data:record :source "left" :kind "signal-full")))
+(define author (network [kind] (plan:seen (data:record :source "architect" :kind kind))))
+(define amber (author "signal-amber"))
+(define blue (author "signal-blue"))
+(define coral (author "signal-coral"))
+(define every (author "signal-all"))
+(define cut (author "cut-action"))
+(define invalid (author "invalid-action"))
+(define can-start
+  (network [rows board]
+    (let-cell [running waiting fallback choice]
+      (define running (data:get (data:get board :roster) :running))
+      (define waiting (data:empty? (data:exclude (data:vector "architect") running)))
+      (define fallback (and (reported rows board) (or ON-REPORT (not waiting))))
+      (define choice (or (or (amber rows board) (blue rows board))
+                         (or (coral rows board) (every rows board))))
+      (or fallback (or choice (or (cut rows board) (invalid rows board)))))))
+(define pool (data:vector "right" "tool" "late"))
+(define prefer
+  (network [name]
+    (plan:always (plan:attempt 1 (data:distinct (data:concat (data:vector name) pool))))))
+(define choose
+  (plan:when amber (prefer "right")
+    (plan:when blue (prefer "tool")
+      (plan:when coral (prefer "late") (plan:always (plan:attempt (data:count pool) pool))))))
+(define watch (plan:handoff can-start choose (plan:team (data:vector "left"))))
+(define plan (plan:ask-once early 90000 (plan:always "QUESTION") watch))

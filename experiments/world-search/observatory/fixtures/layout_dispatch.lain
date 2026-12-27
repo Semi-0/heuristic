@@ -1,0 +1,12 @@
+;; Ask the worker responsible for the first dimension of the selected
+;; ordering. Supply both measurements with the grant as advisory data.
+(define layout-rank
+  (network [rows board]
+    (data:values (portfolio:authors board) (data:take winner 1))))
+(define describe-layout
+  (network [rows board]
+    (data:record :order winner :changed promote
+      :kept-answers (data:get chosen :retained) :solutions (data:count (data:get chosen :answers))
+      :chosen-tells (data:get chosen :tells) :pruned (data:get chosen :pruned)
+      :other-tells (data:get other :tells))))
+(define plan (plan:brief describe-layout (plan:select layout-rank)))

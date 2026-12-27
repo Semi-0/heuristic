@@ -38,9 +38,15 @@ for folder in ("propagators", "graph"):
 args += ["--ro-bind", str(root / "world"), "/libsrc/world",
          "--ro-bind", str(root / "observatory/scene.clj"), "/libsrc/observatory/scene.clj",
          "--ro-bind", str(root / "observatory/strategies.lain"), "/libsrc/observatory/strategies.lain",
+         "--ro-bind", str(root / "observatory/study.lain"), "/libsrc/observatory/study.lain",
          "--ro-bind", str(root / "observatory/history.lain"), "/libsrc/observatory/history.lain",
          "--ro-bind", str(root / "observatory/feedback.lain"), "/libsrc/observatory/feedback.lain",
          "--ro-bind", str(root / "observatory/worker.clj"), "/libsrc/observatory/worker.clj"]
+# The isolated planner can opt into the same pure finite-search library as
+# the parent. Never mount the live session, task, verifier or a supplied path.
+for name in ("adapter.clj", "flow.clj", "goals.clj", "proof.clj", "continuations.lain",
+             "choice.lain", "contradiction.lain", "knowledge.lain", "resolution.lain", "ddb.lain"):
+    args += ["--ro-bind", str(root / "search" / name), "/libsrc/search/" + name]
 for src in runtime.glob("*.clj"):
     args += ["--ro-bind", str(src), "/runtime/" + src.name]
 cp = ["/runtime", "/libsrc"]
@@ -67,8 +73,8 @@ args += ["/java/bin/java", "-Xmx480m", "-XX:ActiveProcessorCount=2", "-XX:+UseSe
          "-XX:+ExitOnOutOfMemoryError", "-XX:-UsePerfData", "-cp", ":".join(cp),
          "clojure.main", "-e", "(do (intern (create-ns 'clj-uuid.node) '+v1-lsb+ 0) nil)",
          "-m", "observatory.worker"]
-if sys.argv[3:]==["strategies"]:
-    args.append("strategies")
+if sys.argv[3:] in (["strategies"],["history"]):
+    args.append(sys.argv[3])
 for res, limit in [(resource.RLIMIT_CPU, 100), (resource.RLIMIT_AS, 2304*1024**2),
                    (resource.RLIMIT_FSIZE, 8*1024**2), (resource.RLIMIT_NOFILE, 384)]:
     resource.setrlimit(res, (limit, limit))

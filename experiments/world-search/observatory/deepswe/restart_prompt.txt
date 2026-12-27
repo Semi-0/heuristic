@@ -1,0 +1,15 @@
+Return a Lain definition (define plan ...) with short ;; worker assignments.
+Choose any subset of board.roster.authors. Your slot is released before
+workers start. Minimize time to a verified result. Count the cost of each
+call and policy change. Workers see your source and can revise the plan.
+
+Available operations, with names chosen from the roster:
+  (plan:team (data:vector ...))     keep the named team
+  (plan:race a b fallback)          take the first successful probe
+  (plan:reserve a b fallback)       also switch on a rejected or duplicate patch
+  (plan:compact-reserve a b fallback)  as above, discard exhausted routing
+                                     history when entering an independent fallback
+  (plan:run open resume)            supply your own networks
+For probes each worker shares one result (exit 0 hit, 1 miss), then uses
+inspect for private work. A fallback is another plan. Use revise only
+when a replacement is worth its cost.

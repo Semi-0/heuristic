@@ -1,0 +1,63 @@
+--- a/experiments/world-search/observatory/deepswe/question_flash.py
++++ b/experiments/world-search/observatory/deepswe/question_flash.py
+@@ -1,4 +1,4 @@
+-"""One local Flash review during an opening tool, with independent worker turns.
++"""Local Flash consultations and worker turns after one replayed opening.
+
+ Only named commands can change disposable files. Never execute model text.
+ The opening is replayed. A fixed wall delay controls the first result and
+@@ -29,15 +29,18 @@
+             "operation has committed the expression. The worker can submit an existing "
+             "commit for verification. Left has no candidate. "
+             "A failed candidate cannot change its expression. The opening is replayed. "
+-            "The first planner review and up to two turns per candidate use Flash. "
+-            "Later reviews yield and further worker turns leave. The verifier checks every example.\n"
++            "Flash handles every subsequent planner and worker turn under the shared "
++            "grant limit. The verifier checks every example.\n"
+             +commands+"\n"+q.note(tests))
+
+
+ def participants(i, arm, answer):
+-    leave = [q.action("leave")]*LIMIT.calls
+-    return dict(architect=[answer, {"live":True}] + [q.action("yield")]*(LIMIT.calls-2),
+-                left=leave, **{r:[{"live":True}]*2 + leave[2:] for r in options(i)})
++    # The transport replays exactly one recorded dispatch. No further
++    # response, grant ordering, participant selection or yield is scripted.
++    routes = {role:[{"live":True} for _ in range(LIMIT.calls)]
++              for role in ("architect","left",*options(i))}
++    routes["architect"][0] = answer
++    return routes
+
+
+ def session(path, meter, deadline, *, answer, agent):
+@@ -74,7 +77,9 @@
+     require(settings(agent)==settings(initial), "Restored a different client")
+     script = participants(CASE,PROFILE,answer)
+     live = {(r,n) for r,seq in script.items() for n,item in enumerate(seq) if item=={"live":True}}
+-    require(live == {("architect",1)} | {(r,i) for r in ("late","right","tool") for i in (0,1)}
++    roles = {"architect","left","right","tool","late"}
++    require(set(script)==roles and script["architect"][0]==answer
++            and live == {(r,n) for r in roles for n in range(LIMIT.calls)}-{("architect",0)}
+             and all(choice(CASE,r,op)==q.NAMES.index(op) and choice(CASE,r,"bad") is None
+                     for r,op in options(CASE).items()), "Check routes and fixed operations")
+     return answer, agent
+--- a/experiments/world-search/observatory/deepswe/dispatch_replay.py
++++ b/experiments/world-search/observatory/deepswe/dispatch_replay.py
+@@ -58,7 +58,7 @@
+     if "question" in agent.assembly["ports"]:
+         card["label"] = "Flash · Planner question"
+     if any("budget" in e for e in events):
+-        card["label"] = "Flash · Review budget"
++        card["label"] = "Flash · Live reviews"
+     page = render([card])
+     for old,new in [
+         ("'DDB to planner',time(s.planner),'Worker context '+time(s.worker)",
+@@ -67,7 +67,7 @@
+          "'Review timer',time(s.timer),'From command launch'"),
+         ("'Flash · Scripted start'", "'Flash · Saved opening'"),
+         ("Local repair with a scripted opening and first rejection. Flash sessions use live model calls for the first consultation and up to two turns per replacement.",
+-         "Saved opening and a 150 s delay on its first result. Flash handles the first review and up to two turns per candidate. Later reviews yield."),
++         "Saved opening with the first tool result held for 150 s. Every subsequent planner and worker turn uses Flash. Lain controls the grants."),
+         ("   if(e.k==='direct')show('Opening assignment',t,'active',prior)",
+          """   if(e.dispatchRecord)show('Dispatch recorded',t,'reported',prior)
+    if(e.k==='direct'){show('Saved opening',t,'active',prior);decision=key}

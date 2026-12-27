@@ -1,0 +1,12 @@
+;; A fixed first candidate is checked before a single review. The author
+;; can replace the whole allocation. The incumbent continues on abstention.
+(define failed (plan:seen (data:record :kind "refutation" :source "right")))
+(define fallback (plan:attempt 1 (data:vector "tool" "late")))
+(define consult
+  (plan:run (plan:dispatch (data:vector))
+    (network [rows board] (plan:switch fallback rows board))))
+(define first-check
+  (plan:handoff failed (plan:always consult) (plan:team (data:vector "right"))))
+(define plan
+  (plan:describe :manuals (plan:always MANUALS)
+    (plan:consult-once failed 180000 first-check)))

@@ -1,0 +1,16 @@
+;; Let a review and an alternative search start on the same board.
+;; The alternative owns future boards until an accepted revision replaces it.
+(define during-review
+  (network [trigger ms build current]
+    (plan:consult-once INVITE ms (plan:handoff trigger build current))))
+
+(define failed (plan:seen (data:record :kind "refutation" :source "right")))
+(define first-check (plan:team (data:vector "right")))
+(define fallback (plan:attempt 1 (data:vector "tool" "late")))
+;; The control switches to fallback on the next decision after consultation.
+(define after-answer
+  (plan:run (plan:dispatch (data:vector))
+    (network [rows board] (plan:switch fallback rows board))))
+(define plan
+  (plan:describe :manuals (plan:always (data:vector))
+    (during-review failed 180000 (plan:always START) first-check)))

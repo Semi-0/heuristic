@@ -1,0 +1,45 @@
+;; Keep the measured source with its evidence in the next continuation.
+;; An intermediate wake without a matching result cannot settle the trial.
+(define wake-on (data:vector))
+(define learn
+  (network [best proof pending claim]
+    (allocation:after claim
+      (network [verdict events board]
+        (let-cell [roster open repairs ordinary success preferred cite retry next]
+          (define roster (data:get board :roster))
+          (define open (data:get roster :reopened))
+          (define repairs (allocation:among (data:get roster :repair) open))
+          (define ordinary (allocation:one-per-goal board (data:get roster :ready)))
+          (define success (if (= verdict :none) false (data:get verdict :pass)))
+          (define preferred (if success pending best))
+          (define cite (if success (data:get verdict :event) proof))
+          (define retry (if (= verdict :none) false
+                          (= (data:get verdict :event) (data:get board :failure))))
+          (define next (network [choice]
+            (let-cell [order offer watching]
+              (define order (data:get choice :order))
+              (define offer (allocation:workers board
+                (data:concat order (data:exclude ordinary open)) 30000))
+              (define watching (learn preferred cite (data:get choice :winner)
+                                 (allocation:track board (data:first order))))
+              (data:record :plan offer :wake wake-on :then watching
+                           :trials (data:get choice :trials)))))
+          (if (data:empty? (allocation:one-per-goal board repairs))
+            (let-cell [offer]
+              (define offer (allocation:workers board ordinary 30000))
+              (if success
+                (data:record :plan offer :wake wake-on :then (learn preferred cite :none :none)
+                             :retain preferred :basis cite)
+                (allocation:resample offer)))
+            (let-cell [choose choice reply]
+              ;; A fresh failure of this very repair skips the failed route.
+              ;; Otherwise try the learned branch before opening a contest.
+              (define choose (if retry (allocation:or-else challenger both-rules)
+                              (if (= preferred :none) both-rules
+                                (allocation:or-else (selector preferred) both-rules))))
+              (define choice (choose (data:first (data:get roster :displaced)) board))
+              (define reply (next choice))
+              (if retry (data:put reply :basis (data:get verdict :event))
+                (if (= preferred :none) reply
+                  (data:put (data:put reply :basis cite) :retain preferred))))))))))
+(define on-wake (learn :none :none :none :none))

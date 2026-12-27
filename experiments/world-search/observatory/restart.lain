@@ -1,0 +1,35 @@
+;; An explicit cut in the wake history. The reply still proposes this
+;; turn's offer. Only the next wake starts from the new observation base.
+(define plan:restart
+  (network [label reply]
+    (data:put reply :then (data:record :resume-at label))))
+
+;; Match plan:switch. A report that closed the previous phase cannot
+;; also satisfy the new phase's first wake.
+(define restart:fresh
+  (network [next]
+    (plan:run (data:get next :open)
+      (network [rows board]
+        ((data:get next :resume) (data:exclude rows strategy:events) board)))))
+
+;; Choose the entry in Lain. A label never names host code or a grant.
+(define plan:entry
+  (network [label before after]
+    (if (data:matches? (data:record :resume-at label) strategy:observations)
+      (restart:fresh after) before)))
+
+;; Use only with a fallback reconstructible from the new base. Its
+;; opening policy runs on the transition board. Subsequent invocations
+;; receive the latest board via the new plan's ordinary wake network.
+(define restart:exhaust
+  (network [label otherwise]
+    (network [rows board]
+      (plan:restart label
+        (data:record :plan ((data:get otherwise :open) board)
+          :wake (data:vector) :retain strategy:root)))))
+
+(define plan:compact-reserve
+  (network [a b otherwise]
+    (plan:entry 1
+      (reserve:with a b otherwise (restart:exhaust 1 otherwise))
+      otherwise)))

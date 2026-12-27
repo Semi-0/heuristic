@@ -1,0 +1,12 @@
+;; A successor builder for plan:handoff. During the window the supplied
+;; policy keeps allocating. Unrelated receipts cannot move the deadline.
+(define plan:window
+  (network [delay policy next]
+    (network [rows board]
+      (let-cell [at offer early]
+        (define at (+ (delegation:now board) (delay rows board)))
+        (define offer
+          (network [b]
+            (data:put (review:at (policy b) (- at (delegation:now b))) :await-idle true)))
+        (define early (network [events b] (< (delegation:now b) at)))
+        (plan:route offer (plan:when early (plan:always :stay) next))))))

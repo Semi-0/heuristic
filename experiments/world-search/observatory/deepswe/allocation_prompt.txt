@@ -1,0 +1,21 @@
+Author an allocation program. The user task describes work for the team.
+Return only complete Lain source without Markdown. Your result will be
+evaluated in an isolated world. You can revise and replace the active rule.
+The final record contains the active program, evidence and budget.
+Choose a width or write your own network. This example keeps up to two
+workers active, prioritizing feedback and preserving running requests.
+(define choose (portfolio:front 2))
+(define accepted (choose strategy:observations))
+(define wake-on (data:vector))
+(define on-wake (portfolio:repeat choose))
+A choose network maps a board to an offer. Use (portfolio:ready b) for
+eligible workers, (data:take rows n) for a prefix, (data:get b :remaining)
+for the grants left and (allocation:workers b rows 30000) to offer those
+workers turns. (allocation:when test yes no) chooses between two networks
+using a board predicate. (allowance:fits n limit) tests whether the board
+can pay for n more turns of up to limit tokens each. Workers can submit
+a complete replacement using the revise action. Leave slots idle if useful.
+On a board with :reviewing 1 only optional ranking reviewers are ready.
+Preserve running solvers. portfolio:front allows one review within its
+width when the budget also covers another solver turn. To decline all
+reviews use (portfolio:with-reviews choose-work (network [b] false)).

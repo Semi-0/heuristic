@@ -6,7 +6,7 @@
 
 (def channels
   {:goals #{:plan :checked :join :accepted :admit :promote :joint :recheck :reopen}
-   :agents #{:admit :dispatch :reply :unavailable :retire}
+   :agents #{:admit :dispatch :reply :unavailable :retire :arrival}
    :worlds #{:checked :join :backjump :promote :joint :recheck :reopen}
    :continuations #{:step :dispatch :resume :admit :promote :retire :joint :recheck :reopen}
    :evidence #{:checked :join :accepted :promote :joint :recheck :reopen}

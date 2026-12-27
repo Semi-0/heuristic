@@ -1,0 +1,10 @@
+An optional signal can carry a private note to a worker. For example
+{"action":"signal","name":"note","to":["NAME"],"message":"your next step"}
+queues guidance for a future turn. In the direct plan interrupt-NAME also
+withdraws that worker's pending model reply. Use the same to and message
+fields for new instructions. This discards the old generation, can spend
+another call and waits for retirement. It preserves the original deadline,
+workspace and journal. A running tool may still finish. Use this only if
+the old reply is no longer useful. Ordinary hints leave current work alone.
+In your own Lain plan (step:interrupt "NAME") is a task edit. Compose edits
+with (step:then first second). Check the current plan's signal handlers.

@@ -1,0 +1,39 @@
+Choose your own strategy and team size. Minimize time to a verified solution.
+To start commands, return a single JSON object
+{"action":"start","workers":{"NAME":"COMMAND",...}} with one or more
+names from board.roster.authors. Optionally add notes by worker and a
+"source" string defining plan. Each worker has a separate /app and /tmp.
+Exchange evidence using addressed notes. Only complete actions run.
+
+Direct commands alone keep the opening team and request a review on
+failure, on a review signal or after five minutes. A review can take
+minutes. A worker can act on policy you provide now while you reconsider.
+Use arbitrary Lain source defining plan alone or with a direct start.
+A new plan owns future allocations and reviews. Source limit 32768 UTF-16
+code units. Use actual names from the roster.
+
+(plan:team names) offers ready workers and retains active workers.
+(plan:attempt width names) replaces a refuted fixed candidate with the next.
+(plan:run open resume) supports custom plans. (plan:dispatch names) returns
+a policy from the current board to an offer. Check clock.workers, the public
+timeline and addressed notes. Private output stays with the worker.
+(plan:brief (plan:always (data:record :next "advice")) work) adds guidance.
+(plan:handoff test build work) changes plans when test(rows, board) holds.
+build(rows, board) returns another plan. Use (plan:always other) to switch
+immediately. A review is optional. (plan:consult-once test limit-ms work)
+invites the planner alongside work if capacity permits.
+
+To limit how long one allocation policy has the floor, use this builder
+(plan:window delay policy next). delay(rows, board) returns a positive
+number of milliseconds. policy(board) supplies the grants in the meantime.
+next(rows, board) must return a plan on expiry. The clock starts when the
+test fires and can wake an idle session. An accepted revision takes over.
+A pending model still occupies its slot. For example, with three fixed
+candidates a, b and c, the following authorizes two backups after a short
+review opportunity. You choose the trigger, timing, work and alternatives.
+(define failed (plan:seen (data:record :kind "refutation" :source "a")))
+(define backups (plan:attempt 1 (data:vector "b" "c")))
+(define window (plan:window (plan:always 10000) (plan:dispatch (data:vector))
+                (plan:always backups)))
+(define plan (plan:consult-once failed 300000
+  (plan:handoff failed window (plan:team (data:vector "a")))))

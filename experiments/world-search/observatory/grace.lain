@@ -1,0 +1,53 @@
+;; The checkpoint entry uses the same restart tag as the reserve library.
+(define plan:restart
+  (network [label reply]
+    (data:put reply :then (data:record :resume-at label))))
+
+;; A live tool can still make progress with no outstanding model lease.
+(define grace:tools
+  (network [roles b]
+    (if (data:empty? roles) false
+      (if (< -1 (plan:time b (data:first roles) :tool-ms -1)) true
+        (grace:tools (data:rest roles) b)))))
+
+;; Call the wrapped continuation exactly once. Keep its tail and the
+;; first deadline across later resamples. A restart belongs to the plan.
+(define grace:watch
+  (network [test delay limit due resume]
+    (network [rows b]
+      (let-cell [reply tail same next offer now fresh armed start at left work wait ready act timed advance keep route]
+        (define reply (resume rows b))
+        (define tail (data:get reply :then))
+        (define same (= tail :resample))
+        (define next (data:get (data:record true resume false tail) same))
+        (define offer (data:get reply :plan))
+        (define now (delegation:now b))
+        (define fresh (data:exclude rows strategy:events))
+        (define armed (not (= due -1)))
+        (define start (if armed false (test fresh b)))
+        (define at (if start (+ now (delay fresh b)) due))
+        (define left (- at now))
+        (define work (or (< 0 (data:get b :busy))
+          (or (not (data:empty? (data:get offer :credits))) (grace:tools (portfolio:authors b) b))))
+        (define wait (and (data:callable? next) (and work (< 0 left))))
+        (define ready (and (or start armed) (not wait)))
+        ;; Give review:go the already computed reply. Replace :resample
+        ;; with the real callback so later wakes can never reuse this offer.
+        (define act
+          (network [step]
+            ((review:go (plan:always true) limit 0
+                (network [events board] (strategy:then step next))) rows b)))
+        (define timed (data:get (data:record true (review:at offer left) false offer) wait))
+        (define advance
+          (network [step] (strategy:then step (grace:watch test delay limit at next))))
+        (define keep (data:get (data:record true advance false (network [s] s)) (or start (not same))))
+        (define route (data:get (data:record true act false keep) ready))
+        ((data:get (data:record true route false (network [s] s)) (data:callable? next))
+          (data:put reply :plan timed))))))
+
+;; test and delay take (observations since entry, current board).
+;; The author supplies the independent work, its width and the review cost.
+(define plan:review-after
+  (network [test delay limit work]
+    (plan:run (data:get work :open)
+      (grace:watch test delay limit -1 (data:get work :resume)))))

@@ -1,0 +1,37 @@
+Minimize time to a verified solution. Choose your own team size, methods
+and strategy. You can start work straight away. Return just one object
+{"action":"start","workers":{"NAME":"COMMAND",...}} with one or more
+names from board.roster.authors. Commands run in parallel in private
+workspaces under /app. Optionally add "notes":{"NAME":"..."} with up
+to 1024 UTF-8 bytes for each participating worker. A worker receives its
+own note and result and can continue, share evidence or revise the plan.
+
+Or return Lain defining plan. You may also put it in "source" in a start
+object. A complete reply is required. With both, commands start first.
+(define plan (plan:team (data:vector "left" "right"))) is a complete
+example. You can write your own networks and continuations. The library
+is supplied separately. Source limit is 32768 UTF-16 code units.
+board.guide describes the worker actions and available operations.
+
+With direct commands alone, the chosen workers can request one review
+by sending a review signal. The planner can yield or replace the policy.
+Workers continue while it considers the evidence. A replacement chooses
+its own review rules. (plan:consult-once test ms plan) offers a review if
+test(rows, board) holds and a slot and grant are free. Use a positive
+millisecond limit. (plan:seen (data:record :kind "signal-review")) is one
+possible test. (plan:attempt width names) drops a refuted worker and tries
+the next alternative, useful when each worker has only one hypothesis.
+For timed jobs, (delegation:job board id worker estimate-ms milestone)
+sets a deadline. Use strategy:observations as the initial board.
+(plan:delegate jobs seed remember review) calls remember(state, fresh-rows,
+board) to update state and review(expired-jobs, state, board) for a vector
+of replacements. All are optional. A deadline or withdrawal does not
+immediately free an inference slot. Keep remaining time and calls in mind.
+
+The clock includes the planner even while it is busy. Read
+(plan:time b "architect" :model-ms fallback) for a pending request or
+:last-model-ms for its last settled request, including the opening.
+(plan:within-time estimate reserve-ms) is an optional condition for
+plan:consult-once or plan:when. Your estimate(rows, b) returns a duration
+in ms. It and your reserve must fit the remaining time. A previous request
+can have a different cost from the next one.

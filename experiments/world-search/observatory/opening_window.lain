@@ -1,0 +1,11 @@
+;; Re-evaluate the residual window after a rejected opening. At the full
+;; 15 minutes reserve 4,096 of 24,576 tokens for the final declaration.
+(define opening:budget
+  (generation:split "architect"
+    (generation:window
+      (data:vector 45000 75000 135000 245000 460000 675000 895000)
+      (data:vector 256 768 1536 3072 6144 12288 18432 24576)
+      (data:vector 128 512 1024 2048 4096 8192 14336 20480))))
+(define supervise:author
+  (network [b]
+    (opening:budget (data:get b :timeline) b (opening:offer b))))

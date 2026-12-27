@@ -1,0 +1,130 @@
+;; Return :stay to resample without growing history, or any successor plan.
+(define plan:route
+  (network [policy choose]
+    (plan:run policy
+      (network [rows board]
+        (let-cell [observed selected again]
+          (define observed (data:exclude rows strategy:events))
+          (define selected (choose observed board))
+          ;; Give both continuations the same ports. A late choice can
+          ;; select the next network without running the other branch.
+          (define again (network [choice batch current]
+            (allocation:resample (policy current))))
+          ((data:get (data:record true again false plan:switch) (= selected :stay))
+            selected rows board))))))
+
+;; Wake once on this plan's opening offer while inference or a tool is pending.
+;; The ordinary continuation owns the decision. Re-enter a timed plan to
+;; request another wake. A newer accepted offer replaces the old clock.
+(define plan:after
+  (network [delay next]
+    (define policy (data:get next :open))
+    (plan:run
+      (network [b]
+        (data:put (data:put (policy b) :wake-ms delay) :alarm true))
+      (data:get next :resume))))
+
+;; Rank the bounded window since entry. Observations can repeat.
+;; The dispatcher preserves in-flight leases and filters preferences.
+(define plan:offers
+  (network [offer]
+    (plan:run
+      (network [board] (offer (data:vector) board))
+      (network [rows board]
+        (allocation:resample (offer (data:exclude rows strategy:events) board))))))
+(define plan:select
+  (network [rank]
+    (plan:offers (network [rows b] ((plan:dispatch (rank rows b)) b)))))
+
+;; Map the decision without losing the underlying continuation. Resampling
+;; already re-enters this wrapper. A restart rebuilds it from source.
+(define plan:map-resume
+  (network [change resume]
+    (network [rows b]
+      (let-cell [reply tail mapped]
+        (define reply (resume rows b))
+        (define tail (data:get reply :then))
+        (define mapped (data:put reply :plan
+          (change (data:exclude rows strategy:events) b (data:get reply :plan))))
+        (data:get
+          (data:record false mapped
+                       true (data:put mapped :then (plan:map-resume change tail)))
+          (data:callable? tail))))))
+(define plan:map-offers
+  (network [change next]
+    (plan:run
+      (network [b] (change (data:vector) b ((data:get next :open) b)))
+      (plan:map-resume change (data:get next :resume)))))
+
+;; Recover a failed wake on the new board, without rearming.
+(define plan:rescue
+  (network [label primary alternate]
+    (plan:entry label
+      (plan:map-offers (network [rows board offer] (data:put offer :rescue label)) primary)
+      alternate)))
+
+;; The current decision can carry advisory data to the workers it grants.
+(define plan:brief
+  (network [describe next]
+    (plan:map-offers
+      (network [rows b offer] (data:put offer :brief (describe rows b)))
+      next)))
+
+;; For explicit replacement the author names every worker to keep or
+;; request. Leave other kinds of leases (e.g. reviewers) untouched.
+;; A stop cannot be spent. Recompute room on the retirement receipt.
+(define plan:target
+  (network [names]
+    (network [b]
+      (let-cell [authors peers room eligible valid]
+        (define authors (portfolio:authors b))
+        (define peers (data:exclude (data:get (data:get b :roster) :running) authors))
+        (define room (- (data:get b :capacity) (data:get b :busy)))
+        (define eligible (allocation:among names (portfolio:ready b)))
+        (define valid (and (= names (data:distinct names)) (data:empty? (data:exclude names authors))))
+        (data:get (data:record true
+          (data:record :team (data:concat peers names) :credits (data:take eligible room)
+                       :wake-ms 30000 :feedback-first true)
+          false :invalid) valid)))))
+(define plan:focus
+  (network [rank]
+    (plan:offers (network [rows b] ((plan:target (rank rows b)) b)))))
+
+;; Reports are advisory. A new report set can withdraw earlier support.
+(define plan:goals
+  (network [tasks reports rank]
+    (let-cell [resolve]
+      (define resolve (goals:resolve tasks goals:check))
+      (plan:offers
+        (network [rows b]
+          (goals:offer tasks (resolve (reports rows b)) rank agenda:dispatch b))))))
+
+;; Keep the full offer port open. A scan can drive any allocation,
+;; including an annotated agenda, without projecting it to worker names.
+(define plan:scan-offers
+  (network [view seed update offer]
+    (plan:run
+      (network [board] (offer seed board))
+      (scan:resume (scan:through strategy:events) seed view update offer allocation:resample))))
+
+;; The view selects a subsequence in event order, preserving row IDs.
+;; Filter before advancing so irrelevant rows need no saved wake.
+(define plan:scan-by
+  (network [view seed update rank]
+    (plan:scan-offers view seed update
+      (network [state board] ((plan:dispatch (rank state board)) board)))))
+(define plan:scan
+  (network [seed update rank]
+    (plan:scan-by (network [rows] rows) seed update rank)))
+
+;; Each new plan starts with the author's seed. A fresh report set is
+;; scheduling advice only. The session still owns leases and proof.
+(define plan:track-goals
+  (network [tasks seed view revise rank]
+    (let-cell [resolve update offer]
+      (define resolve (goals:resolve tasks goals:check))
+      (define update (network [state rows b] (goals:advance resolve revise state rows b)))
+      (define offer (network [state b] (goals:offer tasks state rank agenda:dispatch b)))
+      (plan:scan-offers view (resolve seed) update offer))))
+
+(define plan:evolve-goals (goals:changing plan:scan-offers agenda:dispatch))

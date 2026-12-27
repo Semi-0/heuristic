@@ -1,0 +1,12 @@
+;; Describe only tools observed in every requested workspace. Preserve
+;; the caller's vocabulary and order until the final presentation.
+(define capability:common
+  (network [keys a b]
+    (data:exclude keys
+      (data:concat (data:exclude keys a) (data:exclude keys b)))))
+(define capability:brief
+  (network [keys]
+    (network [a b]
+      (data:record
+        :available (capability:common keys (data:get a :available) (data:get b :available))
+        :missing (capability:common keys (data:get a :missing) (data:get b :missing))))))

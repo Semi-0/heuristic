@@ -1,0 +1,8 @@
+;; The author chooses the trigger, temporary allocation, fallback and clocks.
+;; Use the fixture roster order for untried fixed candidates.
+(define failed (plan:seen (data:record :kind "refutation" :source "right")))
+(define backups (plan:attempt 1 (data:vector "tool" "late")))
+(define window (plan:window (plan:always 10000) (plan:dispatch (data:vector))
+                (plan:always backups)))
+(define plan (plan:consult-once failed 300000
+  (plan:handoff failed window (plan:team (data:vector "right")))))

@@ -1,0 +1,31 @@
+;; Pass a checkpoint and a separate expiry to a supervised milestone plan.
+;; Control gets the first decision on each board. A backup can only start
+;; while its job is still idle and the original review remains in flight.
+(define plan:overlap
+  (network [jobs control interval wait grace question job]
+    (define checkpoint (network [until] (- until grace)))
+    (define role (data:get job :role))
+    (define assign (step:assign job))
+    (define change
+      (network [tasks rows b]
+        (let-cell [updated due pending eligible idle]
+          (define updated (control tasks rows b))
+          (define due (data:at (data:get (data:get b :measurements) :save-clock) 3))
+          (define pending (step:member "architect" (data:get (data:get b :roster) :running)))
+          (define idle (data:matches? (data:record :state "idle")
+            (data:get (data:index updated :role) role)))
+          (define eligible (and idle (and pending (and (< 0 due)
+            (not (< (step:now b) (checkpoint due)))))))
+          ((data:pick eligible assign step:keep) updated b))))
+    ;; An earlier milestone alarm always wins. The checkpoint itself does
+    ;; not revoke the planner or change an existing task's due time.
+    (define alarm
+      (network [rows b offer]
+        (let-cell [until delay active needed]
+          (define until (data:get (data:get offer :brief) :planner-until-ms))
+          (define delay (- (checkpoint until) (step:now b)))
+          (define active (step:member "architect" (data:get offer :team)))
+          (define needed (and active (and (data:has? offer :alarm) (< 0 delay))))
+          (data:pick needed (data:put offer :wake-ms
+            (step:min delay (data:get offer :wake-ms))) offer))))
+    (plan:map-offers alarm (plan:milestones jobs change interval (+ wait grace) question))))

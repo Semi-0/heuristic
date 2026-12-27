@@ -1,0 +1,5 @@
+# Give the isolated allocation policy the complete first ready set.
+program = ["foreground.lain", "deepswe/adaptive.lain"]
+library = ["flash/portfolio.lain", "allowance.lain", "front.lain", "foreground_policy.lain", "adaptive.lain"]
+initial = "deepswe/adaptive_initial.lain"
+author = "deepswe/allocation_prompt.txt"

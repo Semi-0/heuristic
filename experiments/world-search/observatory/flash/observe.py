@@ -15,7 +15,8 @@ WORKERS = ("construct", "integrate", "examples", "boundaries", "reference",
            "invariants", "represent", "validate")
 KINDS = {"admitted", "assignment", "runtime", "seek", "reproduce", "resume", "model_request",
          "model_response", "command", "observation", "policy", "check", "receipt",
-         "feedback", "backjump", "known", "ready", "selection", "closed"}
+         "feedback", "backjump", "known", "ready", "selection", "closed",
+         "order", "verified", "retired", "compaction"}
 
 
 def read(path):
@@ -41,7 +42,20 @@ def event(e, ports):
     if k not in KINDS or actor not in (*WORKERS, "architect", "goal"):
         raise ValueError("Unexpected project event")
     row = dict(t=seconds(e["seconds"]), k=k, a=actor)
-    if k == "observation":
+    if k == "order":
+        decision = e["decision"]
+        if decision["status"] not in ("scheduled", "invalid", "consume", "exhausted"):
+            raise ValueError("Unexpected allocation decision")
+        allowed = (*WORKERS, "architect")
+        def roles(names):
+            return [allowed[allowed.index(n)] for n in names]
+        row.update(status=decision["status"], elapsed=seconds(e["elapsed"]),
+                   grants=roles([grant["role"] for grant in decision.get("issued", [])]),
+                   team=roles(decision.get("offer", {}).get("team", [])),
+                   withdraw=roles([lease[1] for lease in decision.get("cancel", [])]))
+        if decision["status"] == "scheduled":
+            row.update(idle=bounded(decision["idle"], 8), remaining=bounded(decision["remaining"]))
+    elif k == "observation":
         row.update(changed=e["changed"] is True, ok=e["exit"] == 0)
     elif k == "policy":
         d = e["decision"]
@@ -83,10 +97,12 @@ def event(e, ports):
 def trial(root, task):
     project, arm, block = (task[k] for k in ("project", "arm", "block"))
     ports = PORTS[project]
-    if arm not in ("parallel", "adaptive", "slots4", "slots8") or block not in ("1-" + project, "2-" + project):
+    if arm not in ("parallel", "adaptive", "slots4", "slots8", "session") or block not in ("1-" + project, "2-" + project):
         raise ValueError("Unknown assignment")
     path = root / (block + "-" + arm)
     result = dict(name=project, arm=arm, passNo=int(block[0]), ports=ports, events=[])
+    if arm == "session":
+        result["slots"] = bounded(task["slots"], 8)
     if arm.startswith("slots"):
         if task["slots"] != int(arm[-1]):
             raise ValueError("Invalid slot count")
@@ -157,18 +173,27 @@ def page(previous, paired=False):
 def publish(root, archive, out, once, history=None):
     if out.resolve() == archive.resolve():
         raise ValueError("Use an independent archive")
+    out.mkdir(mode=0o700, parents=True, exist_ok=True)
     base = read(archive / "index.json")
     if "flash" in base or not base["completion"]:
         raise ValueError("Expected a finished SWE snapshot")
     html = page((archive / "index.html").read_text(), history is not None)
     if history:
-        base["flash"] = read(history)["flash"]
+        prior = read(history)
+        base["flash"] = prior["flash"]
         if base["flash"]["status"] != "complete":
             raise ValueError("Expected a complete Flash replay")
+        if "slots" in prior:
+            if prior["slots"]["status"] != "complete":
+                raise ValueError("Expected a complete slot comparison")
+            base["slots"] = prior["slots"]
+            html = html.replace('id="flash-link" href="#slots">Slot comparison',
+                                'id="flash-link" href="#session">Live allocation')
+    key = "session" if "slots" in base else "slots" if history else "flash"
     first = True
     while True:
         payload = frame(root)
-        atomic(out / "index.json", json.dumps({**base, ("slots" if history else "flash"): payload}, separators=(",", ":"), allow_nan=False))
+        atomic(out / "index.json", json.dumps({**base, key: payload}, separators=(",", ":"), allow_nan=False))
         if first:
             atomic(out / "index.html", html)
             first = False

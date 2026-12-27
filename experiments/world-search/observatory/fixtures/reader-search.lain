@@ -1,0 +1,52 @@
+;; The first two agents can read the two measurements. Of the last two,
+;; only the first can write the product. Find all feasible reader/writer
+;; pairs. Share each measurement and signal ready after it is visible.
+(define strategy:search true)
+(define assignment-problem (strategy:fork strategy:root
+  "(define assign (strategy:instrument
+    (network [writer-id]
+      (let-cell [reader writer permitted]
+        (define permitted (= writer writer-id))
+        (data:record
+          :choices (data:vector (domain (cell:reference reader) (data:vector 0 1))
+                                (domain (cell:reference writer) (data:vector 2 3)))
+          :test (require permitted)
+          :outputs (data:vector (cell:reference reader) (cell:reference writer)))))))"))
+(define sample (strategy:trial assignment-problem "assign" 2))
+
+;; Run both orders on exactly the same problem. Keep the revision only
+;; for equivalent, nonempty solutions with fewer assignments.
+(define incumbent (strategy:fork strategy:prior
+  "(define priority (strategy:instrument (network [n] (range 0 (- n 1)))))"))
+(define rival (strategy:revise incumbent "priority"
+  "(strategy:instrument (network [n] (data:vector 1 0)))"))
+(define try-order
+  (network [branch]
+    (study:run ddb sample (data:get (strategy:trial branch "priority" 2) :value))))
+(define baseline (try-order incumbent))
+(define alternative (try-order rival))
+(define promote
+  (study:prefer (network [a b] (< (data:get a :tells) (data:get b :tells)))
+                baseline alternative))
+(define retain-strategy (data:pick promote rival incumbent))
+(define chosen (data:pick promote alternative baseline))
+
+;; Translate the solution into jobs. Keep the named roles late-bound to
+;; the roster. The retained rule contains no leases.
+(define workers (portfolio:authors strategy:observations))
+(define assignments (data:get chosen :answers))
+(define eligible (data:values workers
+  (data:vector (data:get (data:get assignments 0) 0) (data:get (data:get assignments 1) 0))))
+(define readers (allocation:among workers eligible))
+(define writer-name (data:get workers (data:get (data:first assignments) 1)))
+(define readings
+  (agenda:both
+    (agenda:task "value" (data:get readers 0) (data:vector) "Share the value")
+    (agenda:task "unit" (data:get readers 1) (data:vector) "Share the unit")))
+(define steps (agenda:after readings "product" writer-name "Commit the product and submit"))
+(define reports
+  (network [rows b]
+    (define signals (data:supersets rows (data:record :kind "signal-ready")))
+    (define peers (allocation:among readers (data:column signals :source)))
+    (data:values (data:zipmap readers (agenda:ids readings)) peers)))
+(define plan (plan:goals steps reports goals:in-order))

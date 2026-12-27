@@ -1,0 +1,5 @@
+# Same runner and evidence boundary. The installed library supplies the ports.
+program = ["deepswe/experiment.lain"]
+library = ["flash/portfolio.lain", "allowance.lain", "front.lain", "agenda.lain", "experiment.lain", "incremental.lain"]
+initial = "deepswe/incremental_initial.lain"
+author = "deepswe/incremental_prompt.txt"

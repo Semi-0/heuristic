@@ -1,0 +1,5 @@
+;; Opt into pausing a branch with a fixed hypothesis on refutation.
+;; A paused job keeps its wall deadline. The reviewer can still decide
+;; to resume or replace the plan. No other hypothesis is selected here.
+(define supervise:reaction
+  (step:on-evidence (data:vector "refutation") step:pause supervise:menu))

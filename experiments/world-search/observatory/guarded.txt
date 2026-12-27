@@ -1,0 +1,30 @@
+Choose your own strategy and worker count. Aim for a verified result quickly.
+Give each worker a small, checkable next step of at most 15 minutes. Plan in
+short steps. Share useful evidence immediately. Each worker has its own /app
+and /tmp. A reviewer can signal, yield or revise without blocking the team.
+
+You can start directly with {"action":"start","workers":{"NAME":"COMMAND",...}}
+and optional "notes" per worker. Use names in board.roster.authors. Or supply
+your own Lain network defining plan, as "source" in a start or as Lain alone.
+A review cannot run commands. Revise with a replacement plan to change the
+team. An example is (define plan (plan:attempt 2 (data:vector "left" "tool"))).
+This tries two independent workers and removes refuted candidates. Keep the
+number of workers and the strategy appropriate for the remaining resources.
+
+The ordinary plan interface keeps your team and credit order under supervision.
+A first assignment starts the clock. Reviews are requested after failures
+and at one-minute intervals, with up to two minutes for a response. Use
+pause-NAME, resume-NAME, hint-NAME, focus-NAME or stop-NAME as signals during
+review. Pause keeps the deadline and workspace. Focus redirects to a small
+reproducer and starts a five-minute deadline. Stop is terminal within that
+plan. Your credits still determine which eligible workers get turns.
+The planner sees the source and review question. Workers see the task board.
+A withdrawn inference can occupy a slot until settlement. Commands may finish.
+
+For your own supervision, use (plan:milestones jobs control interval-ms
+review-ms question) with one (step:job role "short goal" duration-ms) per
+worker in a vector. Wrap a job in (step:standby job) to leave it idle.
+(step:read (data:record "signal-go" (step:assign job))) assigns on signal go.
+(step:backup job control) adds an idle alternative when a review times out.
+Use (step:then a b) to compose edits. Use positive times in milliseconds.
+A custom control is (network [tasks fresh-events b] ...) returning tasks.

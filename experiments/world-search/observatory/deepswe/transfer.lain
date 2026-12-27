@@ -1,0 +1,11 @@
+;; Embed the complete, unchanged donor in its own lexical scope.
+(define original (let-cell [plan]
+  DONOR
+  plan))
+;; This fixture assigns one immutable expression per candidate.
+(define remaining
+  (network [rows b]
+    (plan:attempt 1 (attempts:remove (data:vector "tool" "late") (attempts:failed rows) b))))
+(define plan (plan:when-idle
+  (plan:when (plan:seen (data:record :kind "refutation")) remaining (plan:always :stay))
+  original))

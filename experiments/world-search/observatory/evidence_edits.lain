@@ -1,0 +1,15 @@
+;; Compose a per-owner edit with a milestone controller. Only the fresh
+;; evidence slice belongs here. A replayed observation must not undo a
+;; later resume or reorientation. The task table and clocks stay in Lain.
+(define step:edit-sources
+  (network [roles edit tasks b]
+    (if (data:empty? roles)
+      tasks
+      (step:edit-sources (data:rest roles) edit
+        ((edit (data:first roles)) tasks b) b))))
+(define step:on-evidence
+  (network [kinds edit control]
+    (network [tasks fresh b]
+      (define events (data:where-in fresh (data:vector :kind) kinds))
+      (define affected (data:distinct (data:column events :source)))
+      (step:edit-sources affected edit (control tasks fresh b) b))))

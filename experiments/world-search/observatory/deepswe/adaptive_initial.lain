@@ -1,0 +1,7 @@
+(define candidates (portfolio:cover portfolio:failures))
+(define dispatch (portfolio:dispatch (portfolio:fund 30000 candidates) 30000))
+(define work (portfolio:advise "architect" 30000 dispatch))
+(define choose (portfolio:with-reviews work (network [b] false)))
+(define accepted (choose strategy:observations))
+(define wake-on (data:vector))
+(define on-wake (portfolio:repeat choose))

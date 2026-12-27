@@ -1,0 +1,42 @@
+;; The handoff owns the primary work. A separate selector can request
+;; concurrent review. Only a selected, admitted strategy is remembered.
+(define review:select
+  (network [select limit]
+    (network [next rows b]
+      (let-cell [step out jobs load sample choice apply]
+        (define step (plan:switch next rows b))
+        (define out (data:get step :plan))
+        (define jobs (data:get out :credits))
+        (define load (+ (data:count jobs) (data:get b :busy)))
+        ;; Only a quiet handoff needs to inspect pending tool clocks.
+        (define sample
+          ((data:get (data:record false (network [n] n)
+                       true (network [n] (if (grace:tools (portfolio:authors b) b) 1 0)))
+             (= load 0)) load))
+        ;; Select the activation after the primary offer is known. Each
+        ;; child receives a scalar observation, never the outer port.
+        (define choice
+          ((data:get (data:record true (network [board] (select 0 board))
+                       false (network [board] (select 1 board))) (= sample 0)) b))
+        (define apply
+          (network [picked]
+            (let-cell [now question review result]
+              ;; An unavailable invitation may not fire on an unrelated wake.
+              (define now (network [events board] (= (data:get board :turn) (data:get b :turn))))
+              (define question (review:go now limit 0 (network [events board] step)))
+              (define review (= (data:get picked :order) (data:vector "architect")))
+              (define result
+                ((data:get (data:record true question false (network [events board] step)) review) rows b))
+              (data:put (data:put result :trials (data:get picked :trials))
+                :retain (data:get picked :winner)))))
+        ((data:get (data:record true (network [unused] step) false apply) (= choice :none)) choice)))))
+
+;; select(working, board) takes 0 for idle or 1 for work in progress.
+;; It returns an allocation selector result or
+;; :none. Trial orders describe optional reviewers only. Worker credits,
+;; checks and the successor's own continuation stay with the selected plan.
+(define plan:review-choice
+  (network [test build select limit work]
+    (plan:run (data:get work :open)
+      (handoff:watch strategy:events test build (data:get work :resume)
+        (review:select select limit)))))

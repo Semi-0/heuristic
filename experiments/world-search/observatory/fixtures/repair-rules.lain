@@ -1,0 +1,19 @@
+;; Same two policies on every goal. An empty vector names the complement
+;; of the current producer, without knowing any role or contract names.
+(define owner-rule (strategy:fork strategy:prior
+  "(define preference (strategy:instrument (network [role] (data:vector role))))"))
+(define peer-rule (strategy:revise owner-rule "preference"
+  "(strategy:instrument (network [role] (data:vector)))"))
+(define project-rule
+  (network [include board]
+    (let-cell [roster repair]
+      (define roster (data:get board :roster))
+      (define repair (allocation:among (data:get roster :repair) (data:get roster :reopened)))
+      (allocation:one-per-goal board
+        (if (data:empty? include) (data:exclude repair (data:get roster :displaced))
+          (allocation:among include repair))))))
+(define selector (network [branch] (allocation:trial branch "preference" project-rule)))
+(define challenger (selector peer-rule))
+(define both-rules
+  (allocation:prefer (network [b a] (< (data:count a) (data:count b)))
+    (selector owner-rule) challenger))

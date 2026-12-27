@@ -1,0 +1,33 @@
+;; Give the current plan first refusal, including on the wake that
+;; refutes its choice. An empty grant alone need not mean exhaustion.
+(define idle:free
+  (network [offer b]
+    (and (and (= 0 (data:get b :busy)) (= 0 (data:get b :draining)))
+      (and (and (data:empty? (data:get offer :credits)) (data:empty? (data:get offer :team)))
+        (and (and (< 0 (data:get b :remaining)) (= :none (data:get offer :alarm)))
+          (not (grace:tools (portfolio:authors b) b)))))))
+
+(define idle:watch
+  (network [choose resume]
+    (network [rows b]
+      (let-cell [reply tail keep route decide]
+        (define reply (resume rows b))
+        (define tail (data:get reply :then))
+        ;; Resampling returns to this wrapper. A restart belongs to the
+        ;; inner plan. Only wrap a real successor, without calling it yet.
+        (define keep (network [unused]
+          (data:get (data:record false reply
+            true (strategy:then reply (idle:watch choose tail))) (data:callable? tail))))
+        (define route (network [next]
+          ((data:get (data:record true keep
+            false (network [p] (plan:switch p rows b))) (= next :stay)) next)))
+        (define decide (network [batch] (route (choose (data:exclude batch strategy:events) b))))
+        ((data:get (data:record true decide false keep)
+          (and (or (= tail :resample) (data:callable? tail))
+            (idle:free (data:get reply :plan) b))) rows)))))
+
+;; On a quiet wake choose(rows, board) returns :stay or any new plan.
+;; Use the existing opening unchanged. Each plan owns its own history.
+(define plan:when-idle
+  (network [choose work]
+    (plan:run (data:get work :open) (idle:watch choose (data:get work :resume)))))

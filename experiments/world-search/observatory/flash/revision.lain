@@ -1,0 +1,36 @@
+;; Build a fresh author briefing after the order is decided. The project
+;; description and solver submission protocol belong to different audiences.
+;; Active source is quoted data supplied by the accepted-order ledger.
+(define revision:brief
+  (network [board receipt]
+    (define outcome (data:get receipt :outcome))
+    (define counters (data:select receipt (data:vector :rejected :revisions :remaining)))
+    (data:record
+      :instruction (if (data:has? board :guide)
+        "Use either response format in your assignment. A valid Lain policy replaces the active policy. Choose the team and strategy for the goal, evidence and remaining budget."
+        "Return a complete Lain policy. A valid policy replaces the active policy. Choose the team and strategy for the goal, evidence and remaining budget. Use only roles allowed by the policy interface.")
+      :active (data:get receipt :active)
+      :board (data:merge board counters)
+      :validation-error (data:pick (= outcome :invalid) (data:get receipt :error) :none)
+      :diagnostic
+      (data:get
+        (data:record
+          :initial "Review the active policy and current evidence."
+          :length "The completion budget ran out before a complete program arrived. The active policy is unchanged. Send a shorter complete program."
+          :invalid "The proposed program failed validation. The active policy is unchanged. Correct the reported error."
+          :accepted "The proposed policy is active. You may keep its strategy if it still fits the evidence. Resubmitting a policy restarts its opening rule.")
+        outcome))))
+
+;; The transport records the most recent attempt, including whether it
+;; ended before the author returned a complete program. A normal wake leaves
+;; that receipt intact even when it consumes another grant.
+(define revision:query
+  (network [input]
+    (let-cell [receipt outcome]
+      (define receipt (data:get input :receipt))
+      (define outcome
+        (data:get (data:record "initial" :initial "scheduled" :accepted
+                     "invalid" (data:pick (data:get receipt :truncated) :length :invalid))
+                  (data:get receipt :status)))
+      (data:record :done (revision:brief (data:get input :board)
+                           (data:put receipt :outcome outcome))))))

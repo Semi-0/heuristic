@@ -1,0 +1,44 @@
+;; Claims carry live situations. Partition by verified outcome, never by
+;; response order. A peer can finish before, during or after this lease.
+(define allocation:submit
+  (network [pending board choice]
+    (let-cell [role claim]
+      (define role (data:first (data:get choice :order)))
+      (define claim (allocation:track board role))
+      (if (= claim :none) pending
+        (data:add pending (data:put claim :rule (data:get choice :winner)))))))
+
+(define allocation:partition
+  (network [claims board result]
+    (if (data:empty? claims) result
+      (let-cell [claim verdict bucket entry]
+        (define claim (data:first claims))
+        (define verdict (allocation:verdict claim board))
+        (define bucket (if (= verdict :none) :pending
+                         (if (data:get verdict :pass) :passed :failed)))
+        (define entry (if (= verdict :none) claim (data:put claim :outcome verdict)))
+        (allocation:partition (data:rest claims) board
+          (data:put result bucket (data:add (data:get result bucket) entry)))))))
+
+(define allocation:collect
+  (network [claims board]
+    (allocation:partition claims board
+      (data:record :pending (data:vector) :passed (data:vector) :failed (data:vector)))))
+
+;; Return the claim whose refutation actually opened this repair.
+(define allocation:refuted
+  (network [results board]
+    (let-cell [failed by-event]
+      (define failed (data:get results :failed))
+      (define by-event (data:zipmap (data:column (data:column failed :outcome) :event) failed))
+      (data:get by-event (data:get board :failure)))))
+
+;; Retain all matching successes by goal inside the child. Keep the claim,
+;; so that the rule and its exact evidence travel together.
+(define allocation:remember
+  (network [known passed]
+    (if (data:empty? passed) known
+      (let-cell [hit]
+        (define hit (data:first passed))
+        (allocation:remember (data:put known (data:get hit :goal) hit)
+          (data:rest passed))))))

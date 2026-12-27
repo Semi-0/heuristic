@@ -1,0 +1,36 @@
+;; Apply the default only to a newly granted consultation. The agent's
+;; explicit allocation takes precedence. The input is an offer query,
+;; so this composes after both direct dispatch and authored strategies.
+(define generation:consult
+  (network [query role forecast]
+    (define budget (generation:split role forecast))
+    (network [input]
+      (let-cell [reply board offer brief prior specified review edit]
+        (define reply (query input))
+        (define board (data:get input :board))
+        (define offer (data:get reply :done))
+        (define brief (data:get (data:merge (data:record :brief (data:record)) offer) :brief))
+        (define prior (data:get (data:merge (data:record :outputs (data:vector)) offer) :outputs))
+        (define specified (data:supersets prior (data:record :role role)))
+        (define review (and (data:empty? specified)
+                        (and (data:has? brief :question) (data:has? brief :planner-until-ms))))
+        (define edit (network [o] (budget (data:get board :timeline) board o)))
+        (data:put reply :done ((data:pick review edit (network [o] o)) offer))))))
+
+;; At the measured ~30 tokens/s, leave room for scheduling and the
+;; answer. This is a forecast, never a promise of service or a timeout.
+(define generation:short
+  (network [rows board offer]
+    (let-cell [left short target tokens thinking]
+      (define left (- (data:get (data:get offer :brief) :planner-until-ms) (step:now board)))
+      (define short (< left 90000))
+      (define target (step:min (data:get board :output-max) (data:pick short 768 1536)))
+      (define tokens (data:pick (< (data:get board :thinking-min) target) target
+                                (+ 1 (data:get board :thinking-min))))
+      (define thinking (step:min (- tokens 1) (data:pick short 512 1024)))
+      (data:record :tokens (data:pick (< tokens (data:get board :output-min))
+                            (data:get board :output-min) tokens)
+                   :thinking (data:pick (< thinking (data:get board :thinking-min))
+                               (data:get board :thinking-min) thinking)))))
+(define generation:review (generation:consult observe:sample "architect" generation:short))
+(flow:machine (data:record :next generation:review))

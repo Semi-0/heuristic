@@ -1,0 +1,21 @@
+;; The ordinary offer or an installed monitor can occupy the same query
+;; port. A replacement declaration uses the usual guard, even if it puts
+;; a similar field in its brief. Sample the full clock and current timeline.
+(define observe:with-opening
+  (network [watch fallback]
+    (network [input]
+      (let-cell [origin offer apply opening request]
+        (define origin (data:get input :origin))
+        (define offer (data:get input :offer))
+        (define opening (data:equal? (portfolio:ready origin) (data:vector "architect")))
+        (define request (data:equal? offer
+          (data:record :team (data:vector) :credits (data:vector) :wake-ms 0
+                       :brief (data:record :watch-direct true))))
+        (define apply
+          (network [sample]
+            (define b (data:get sample :board))
+            (define decision (watch (data:get b :timeline) b))
+            (data:record :done (data:get decision :plan))))
+        ((data:pick (and opening request) apply fallback) input)))))
+(define observe:sample (observe:with-opening supervise:watch guard:query))
+(flow:machine (data:record :next observe:sample))

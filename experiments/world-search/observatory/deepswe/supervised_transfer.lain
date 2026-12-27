@@ -1,0 +1,33 @@
+;; The fixture assigns each worker exactly one immutable alternative.
+;; A rejected alternative can be retired without ruling out any other.
+(define read-crew
+  (network [row] (data:vector (row "right" 0) (row "tool" 1) (row "late" 2))))
+(define milestone "Commit and check your candidate")
+(define create-crew
+  (network [b] (data:vector (step:task b "right" "Submit your patch" 900000)
+                            (step:idle "tool") (step:idle "late"))))
+(define try-tool (step:redirect "tool" milestone 300000))
+(define try-late (step:redirect "late" milestone 300000))
+(define replies
+  (step:read (data:record "signal-tool" step:keep
+                          "signal-late" (step:then (step:stop "tool") try-late)
+                          "signal-both" try-late)))
+(define advance
+  (network [tasks rows b]
+    (define failed (data:column (data:supersets rows (data:record :kind "refutation")) :source))
+    (define idle (data:column (data:supersets tasks (data:record :state "idle")) :role))
+    (define replace-right (step:then (step:stop "right") try-tool))
+    (define replace-tool (step:then (step:stop "tool")
+        (data:pick (data:includes? idle "late") try-late step:keep)))
+    (define change (data:pick (data:includes? failed "right") replace-right
+      (data:pick (data:includes? failed "tool") replace-tool
+        (data:pick (data:includes? failed "late") (step:stop "late") step:keep))))
+    ;; Stale decisions cannot reassign a worker that is already active,
+    ;; or strand the plan after the fallback has launched.
+    (define may-switch (and (data:includes? idle "late") (data:empty? failed)))
+    (define respond (data:pick may-switch replies (network [current rows board] current)))
+    (respond (change tasks b) rows b)))
+(define plan (plan:supervise (step:watch create-crew read-crew (step:on-review-timeout "late" try-late advance)
+  (step:table (data:vector "" "Submit your patch" milestone)) (step:table (data:vector ""))
+  60000 120000
+  "If Late is idle, signal tool to keep Tool, late to stop Tool and assign Late, or both to add Late. Yield keeps the plan. Choose using the evidence.")))

@@ -1,0 +1,14 @@
+;; Classify eligible alternatives in Lain. One representative per
+;; roster entry lets a redacted replay use the very same lease rule.
+(define allocation:grouped
+  (network [classify propose]
+    (network [board order delay]
+      (let-cell [roster groups labels]
+        (define roster (data:get board :roster))
+        (define groups (classify roster))
+        (define labels (data:zipmap groups (data:get roster :authors)))
+        (data:put (propose board order delay) :coverage (data:values labels groups))))))
+
+(define allocation:per-goal
+  (network [propose]
+    (allocation:grouped (network [roster] (data:get roster :goals)) propose)))

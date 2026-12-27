@@ -1,0 +1,54 @@
+;; A counted solve can overlap its opening with an isolated interpreter.
+;; The private context is eligible only after a counted solve opens.
+;; Neither preparation issues a model request.
+(define schedule:prepare
+  (network [eligible? resources]
+    (network [event limits]
+      (if (eligible? event) (data:merge limits resources) limits))))
+
+(define schedule:opening
+  (network [eligible?]
+    (schedule:prepare eligible? (data:record :prepare-allocation true))))
+
+(define meter:prepare
+  (schedule:prepare
+    (network [event]
+      (if (data:has? event :counted-portfolio) (data:get event :counted-portfolio) false))
+    (data:record :prepare-allocation true)))
+
+;; Only a fresh grant with credit for a later order provides a reason
+;; to prepare another interpreter. No grant or model slot is requested.
+(define meter:renew
+  (schedule:opening
+    (network [order]
+      (and (data:equal? (data:get order :status) "scheduled")
+           (and (< 0 (data:get order :issued)) (< 0 (data:get order :remaining)))))))
+
+;; Only a stateful continuation has earlier wakes to reconstruct.
+;; A fresh declaration or plain resampling gets library preparation alone.
+(define meter:resume
+  (network [order]
+    (define limits (meter:renew order (data:record)))
+    (if (and (data:has? limits :prepare-allocation) (data:has? order :history))
+      (if (< 1 (data:get order :history))
+        (data:put limits :restore-allocation true) limits)
+      limits)))
+
+;; Bound an OpenSession by its supplied inference port, independently of
+;; the example task's initial number of proof obligations.
+(define meter:configure
+  (network [event]
+    (define maximum (data:get event :ceiling))
+    (define limits (data:put (data:get event :configure) :agents maximum))
+    (define team (schedule:team (data:vector) (data:record) limits))
+    (define selected (data:get (schedule:configure (data:get event :capacity) team team) :limits))
+    (meter:prepare event selected)))
+
+(define meter:limits
+  (network [input]
+    (define event (data:get input :event))
+    (data:record :done
+      (if (data:has? event :renewal)
+        (meter:resume (data:get event :renewal))
+        (meter:configure event)))))
+(flow:machine (data:record :next meter:limits))

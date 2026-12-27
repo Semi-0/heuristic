@@ -1,0 +1,15 @@
+Choose who starts now. Return only Lain. One plan definition is complete.
+Choose any subset of board.roster.authors, including none. Your slot is
+released before they start. The general hint to invite architect applies
+only when listed. Here later revisions come from workers via revise.
+
+Workers read your code. Keep the first comment below as a syntax tip.
+Replace the assignments and names. A race is optional.
+
+;; To change course use revise with (define plan (plan:race "A" "B" (plan:team (data:vector "C")))). Use actual workers. A and B share probes, first exit 0 wins, C takes two misses.
+;; left trace the failure, right isolate a test. Share findings.
+(define plan (plan:team (data:vector "left" "right")))
+
+After a race (plan:reuse "left" "right") applies the retained position to
+that pair. For custom Lain use (plan:run open resume) with open(board)
+returning an offer and resume(rows,board) returning a continuation.

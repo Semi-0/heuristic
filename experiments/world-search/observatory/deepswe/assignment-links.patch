@@ -1,0 +1,84 @@
+--- a/experiments/world-search/observatory/deepswe/supervision_trace.py
++++ b/experiments/world-search/observatory/deepswe/supervision_trace.py
+@@ -32,7 +32,7 @@
+                 running=running, queued=pending)
+
+
+-def annotate(journal, events):
++def annotate(journal, events, *, sent=None):
+     """Match by journal order and identity. Two grants can share a timestamp."""
+     requests = {}
+     waiting = {}
+@@ -76,7 +76,8 @@
+     require(next(orders, None) is None and next(calls, None) is None)
+     if events and events[-1]["k"] in ("verified", "unverified"):
+         require(not waiting)
+-    return events
++    from assignment_trace import annotate_changes
++    return annotate_changes(journal,events,sent)
+
+
+ def snapshot(path):
+--- a/experiments/world-search/observatory/deepswe/dispatch_replay.py
++++ b/experiments/world-search/observatory/deepswe/dispatch_replay.py
+@@ -14,9 +14,10 @@
+     _,agent = control.prepare(prior)
+     view = trace(path,scripts=(agent.initial,),scripted=True)
+     journal = list(records(path/"events.jsonl"))
+-    events = annotate(journal,view["events"])
++    from audit_concurrent_feedback import clients
++    events = annotate(journal,view["events"],sent=clients(path,"request"))
+     for a,b in zip(events,snapshot(path),strict=True):
+-        require(all(a.get(k)==b.get(k) for k in ("k","r","t","supervision","drops","droppedBy")),
++        require(all(a.get(k)==b.get(k) for k in ("k","r","t","supervision","drops","droppedBy","assignmentChanges")),
+                 "Different live projection")
+     for t in data["turns"]:
+         receipt, = [e for e in events if e["k"]==t["status"] and
+--- a/experiments/world-search/observatory/deepswe/supervision_view.js
++++ b/experiments/world-search/observatory/deepswe/supervision_view.js
+@@ -44,6 +44,15 @@
+        last.set(r,id)
+        decision=id
+      }
++     for(const change of e.assignmentChanges||[]){
++       const r=change.role, id=key+'-edit-'+r
++       const label=change.fields.includes('milestone')?'Milestone changed':
++         change.fields.includes('reply')?'Reply changed':'Assignment changed'
++       const inputs=change.signals.filter(i=>seen[i].r==='architect').map(i=>'sup-'+i)
++       level(node(id,actor(r)+' · '+label,t,'active',j,parents(last.get(r),decision,...inputs)))
++       last.set(r,id)
++       decision=id
++     }
+      const members=e.granted.map((r,n)=>{
+        const id=key+'-grant-'+n
+        const task=b?.tasks.find(task=>task.role===r)
+@@ -59,6 +68,12 @@
+    if(e.k==='context'){
+      const from=e.evidence.map(k=>refs.get(seen[k].refutedBy)).filter(Boolean)
+      if(from.length)show(who+' · Rejection received',t,'reported',parents(prior,...from))
++   }
++   if(e.assignmentReceived){
++     const edit='sup-'+e.assignmentReceived.order+'-edit-'+e.r
++     const id=key+'-received'
++     level(node(id,who+' · Updated brief received',t,'reported',j,parents(last.get(e.r),edit)))
++     last.set(e.r,id)
+    }
+    if(e.k==='timer'){
+      show('Timer fired',t,'reported',parents(decision,policy))
+@@ -99,6 +114,16 @@
+    panel.append(element('p','Flash reserved at '+time(e.provider.start)+' and settled at '+time(e.provider.end)+
+       ' · '+num(e.provider.tokens)+' tokens.'))
+  }
++ for(const edit of e.assignmentChanges||[]){
++   panel.append(element('p',actor(edit.role)+' · Changed '+edit.fields.join(', ')+'.'+
++     (edit.before!==edit.due?' Deadline '+time(edit.before)+' → '+time(edit.due)+'.':'')+
++     ' A board update alone does not confirm delivery.'))
++ }
++ if(e.assignmentReceived){
++   const info=e.assignmentReceived
++   panel.append(element('p','The worker request included the updated '+info.fields.join(', ')+
++     ' after '+time(info.delay)+' on the board. Deadline '+time(info.due)+'.'))
++ }
+  if(e.droppedBy!=null)panel.append(element('p','The order at '+time(events[e.droppedBy].t)+' discarded this queued reply.'))
+  if(!b)return
+  const box=element('div','','supervision-board')

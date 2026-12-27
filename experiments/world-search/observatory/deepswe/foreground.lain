@@ -1,0 +1,26 @@
+;; Synthetic portfolio with the standard proof topology. Only the
+;; initial invitation changes. The worker may finish before the author.
+(define pristine (= receipt0 true))
+(define supported (= receipt1 true))
+(define exported (= receipt3 true))
+(define integrated (and pristine (and supported exported)))
+(define crew (data:vector "left" "right" "tool" "late"))
+(define work-plan
+  (data:put (workspace:split crew 4 1) :reviewers
+    (data:vector "review-left" "review-right" "review-tool" "review-late")))
+(define retention
+  (network [role roles]
+    (data:record :id role :units 4 :release (data:exclude roles (data:vector role)))))
+(define ports
+  (data:record :base (cell:reference receipt0) :clean (cell:reference pristine)
+    :candidate (cell:reference receipt1) :accepted (cell:reference supported)
+    :mailbox (cell:reference receipt2) :published (cell:reference receipt3)
+    :exported (cell:reference exported) :objective (cell:reference integrated)))
+(define start (portfolio:foreground (data:take crew 1)))
+(define portfolio:active
+  (search:connect
+    (flow:begin (initial-situation (world:current))
+      (with-tracer (trace:continuations "run")
+        (with-budget (data:record :steps 65536)
+          (start (portfolio:solve work-plan retention ports)))))))
+(search:observe "portfolio" portfolio:active)

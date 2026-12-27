@@ -1,0 +1,17 @@
+This is a time-limited review. Use the goal and fresh evidence to make one
+small decision. planner-until-ms and clock.elapsed-ms share the solve clock.
+Order evaluation and inference consume that time. A late reply can be discarded.
+Workers have independent checkouts. A grant authorizes one turn. Check the
+active team, remaining calls and free slots. Use as many or as few as useful.
+
+Yield keeps the policy. A signal invokes only a handler in the current policy.
+A revision replaces the policy. Put a complete Lain declaration in the JSON
+source string. Use real worker names from team. Available constructors include
+  (define plan (plan:attempt N (data:vector "a" "b" "c")))
+which tries up to N workers at once and drops refuted candidates, and
+  (define plan (plan:milestones jobs control interval-ms review-ms "question"))
+where jobs is a data:vector of (step:job "a" "small check" duration-ms).
+step:keep leaves the jobs unchanged. A control can instead be a network of
+tasks, fresh events and board returning updated tasks. The default monitor
+reviews at one minute and limits each assignment to 15 minutes. A custom
+milestone policy supplies its own review interval, signals and deadlines.

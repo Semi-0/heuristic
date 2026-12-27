@@ -1,0 +1,382 @@
+;; A handler is a flow step. The same action can use private readers,
+;; or a whole team. Only the observation crosses the effect boundary.
+(define dialogue:shell
+  (network [audience after]
+    (network [s]
+      (define role (data:get s :sender))
+      (flow:next s :next
+        (effect:call role
+          (data:record :op "shell" :type "exit" :readers (audience role)) after)))))
+
+(define dialogue:choose
+  (network [handlers]
+    (network [s]
+      (flow:next s :next (data:get handlers (data:get s :receipt))))))
+
+;; Both branches are continuations. Only the selected branch can claim
+;; the worker again, after the shell receipt has released its ticket.
+(define dialogue:on-result
+  (network [test yes no]
+    (network [s]
+      (flow:next s :next (data:pick (test (data:get s :receipt)) yes no)))))
+
+;; The application can offer named shell continuations. Keep the extra
+;; steps at the same lexical checkpoint as the ordinary handlers.
+(define dialogue:commands
+  (network [ports roles actions again]
+    (if (data:has? ports :commands)
+      ((data:get ports :commands) roles actions again)
+      (data:record :handlers (data:record) :steps (data:vector)))))
+
+;; Only a deferred readiness poll can yield to a candidate. The original
+;; request has spent no credits. Decoding the action consumes its reply,
+;; so protect that workspace until the decoded continuation takes over.
+(define dialogue:verify-first
+  (network [ports] (data:put ports :verify-first true)))
+
+;; An application can authorize a different audience for each sender.
+;; Only the permitted names cross the boundary, never the reader network.
+(define dialogue:address
+  (network [ports role roles intent]
+    (if (data:has? ports :peer-readers)
+      (data:put intent :peers ((data:get ports :peer-readers) role roles))
+      intent)))
+
+;; Compose two handlers that post effects on different keys. The second
+;; sees the first ticket in :pending. Neither waits for the other's result.
+(define dialogue:alongside
+  (network [start dispatch]
+    (network [s] (flow:next s :next (then start dispatch)))))
+
+;; Add an observation to an existing action. The application supplies a
+;; mapping from actions to receipt names and any additional continuations.
+;; Only the names cross the effect boundary.
+(define dialogue:reports
+  (network [ports actions ask]
+    (if (and (data:has? ports :with-signal) (data:has? actions "signal"))
+      (let-cell [extra]
+        (define extra ((data:get ports :with-signal) actions ask))
+        (data:record :actions (data:merge actions (data:get extra :handlers))
+                     :options (data:record :reports (data:get extra :routes))))
+      (data:record :actions actions :options (data:record)))))
+
+;; An empty selection delegates to the ordinary proposal. Keep all commands
+;; at the effect boundary and post independent tickets in the author's order.
+(define dialogue:opening
+  (network [roles start otherwise]
+    (let-cell [begin collect issue]
+      (define begin
+        (network [s]
+          (flow:next s :next (effect:call "architect"
+            (effect:selection "opening" "abcdefghijklmnopqrstuvwxyz" roles) collect))))
+      (define collect
+        (network [s]
+          (define names (effect:selected (data:get s :instruction) (data:get s :receipt)))
+          (if (data:empty? names) (flow:next s :next otherwise)
+            ;; An optional author ticket is an effect, never a worker.
+            (flow:next s :destinations names
+              :willing (data:exclude names (data:vector "architect")) :next issue))))
+      (define issue
+        (network [s]
+          (define names (data:get s :destinations))
+          (if (data:empty? names) (flow:next s :next flow:id)
+            (flow:next s :destinations (data:rest names)
+              :next (then (start (data:first names)) issue)))))
+      (data:record :begin begin :steps (data:vector begin collect issue)))))
+
+;; A solve shares one stream of granted model replies, one tool arm per
+;; workspace, and one learned set for the public postcondition. The caller
+;; supplies the workspace partition, retention policy and proof ports.
+(define portfolio:solve
+  (network [split retain ports]
+    (let-cell [roles branch base candidate published launch ordered counted clock listen arrived
+               completed checked failed selected retained submitted
+               ask resume-after retire submit revision actions labels commands interpret configure empty finish
+               propose opening reports handlers review reviewing review-actions available
+               verify-first before-order restore-action extra]
+      (define roles (data:get split :roles))
+      ;; A strategy author may be available without owning a workspace.
+      ;; Only an explicit credit from the active plan can call it again.
+      (define reviewing (data:matches? (data:record :reconsider true) split))
+      (define available
+        (network [order]
+          (data:pick reviewing (data:put order :consultants (data:vector "architect")) order)))
+      (define branch (data:get ports :candidate))
+      (define base (data:get ports :base))
+      (define candidate (data:get ports :accepted))
+      (define published (data:get ports :published))
+
+      ;; A rejected offer leaves the incumbent intact. A replacement must
+      ;; pass normal allocation validation before a worker can speak.
+      (define launch
+        (network [ready purpose]
+          (define order (data:record :op "order" :type "allocation" :ready ready :purpose purpose))
+          (effect:call "order"
+            (data:pick (= purpose "author") order (available order))
+            ordered)))
+      ;; Keep the clock on its own arm. A wake can reconsider the plan
+      ;; without replacing an inference or shell ticket. A superseded clock
+      ;; settles silently. The plan can explicitly await an idle clock.
+      (define clock
+        (network [s]
+          (flow:next s :next (data:pick (data:get s :receipt) ask flow:id))))
+      (define ordered
+        (network [s]
+          (define arm (effect:call "@clock" (data:record :op "timer" :type "boolean") clock))
+          (define read-count (effect:call "order" (data:record :op "grants" :type "count") counted))
+          (define timed (data:pick (data:has? (data:get s :pending) "@clock")
+                                   read-count (then arm read-count)))
+          ;; Only an accepted worker revision releases the direct team's
+          ;; scope. A deferred order or a rejected proposal leaves it intact.
+          (define value (data:get s :receipt))
+          (define adopted
+            (and (data:has? (data:get s :instruction) :author)
+                 (not (data:includes? (data:vector -1 -2) value))))
+          ;; An armed wake failed before issuing anything. Keep the pending
+          ;; arms, any withheld action, and DDB knowledge. Only an accepted
+          ;; alternate can change the grant count.
+          (define instruction (data:get s :instruction))
+          (if (data:equal? value "recoverable")
+            (flow:next s :next (effect:call "order" (data:put instruction :recover true) ordered))
+            (flow:next s :willing (data:pick adopted roles (data:get s :willing))
+              :opening-turn (= "author" (data:get instruction :purpose))
+              :next (data:pick (data:equal? value "timed") timed counted)))))
+      (define counted
+        (network [s]
+          (define n (data:get s :receipt))
+          (define balance (+ (data:get s :outstanding) (data:pick (< n 0) 0 n)))
+          ;; The lease policy can ask us to accept queued feedback first.
+          ;; Park this exact order until the next arrival, keeping its priority.
+          (define deferred (data:pick (= n -2) (data:get s :instruction) :none))
+          (define restored (data:get s :after-order))
+          ;; An invalid worker revision leaves its incumbent in charge.
+          ;; Reconsider eligible work, including any newly ready peers.
+          ;; Only an architect rejection returns to the author interface.
+          (define rejected
+            (data:pick (data:has? (data:get s :instruction) :author)
+              ask (launch (data:vector "architect") "author")))
+          (define next
+            (data:pick (= n -1) rejected
+              (data:pick (or (= balance 0) (data:has? (data:get s :pending) "inference"))
+                         flow:id listen)))
+          (flow:next s :outstanding balance :deferred deferred :after-order :none
+            :next (data:pick (data:equal? restored :none) next (then next restored)))))
+      (define listen
+        (network [s]
+          (flow:next s :next (effect:call "inference" (data:record :op "arrival" :type "role") arrived))))
+      (define ask
+        (network [s]
+          ;; Put the returning worker first, including after a backjump.
+          ;; The allocator can also use peers that became eligible since
+          ;; the preceding order. Only it can turn eligibility into grants.
+          (define role (data:get s :sender))
+          (define unavailable (data:concat (data:get s :retired) (data:keys (data:get s :pending))))
+          (define order (data:pick (data:includes? roles role)
+                          (data:distinct (data:concat (data:vector role) roles)) roles))
+          (define allowed (data:get s :willing))
+          (define next (data:exclude order
+            (data:concat unavailable (data:exclude roles allowed))))
+          (define purpose (data:pick (data:equal? "refuted" (data:get (data:get s :instruction) :op))
+                            "repair" "followup"))
+          (flow:next s :next (data:pick (and (not reviewing) (data:empty? next))
+                               flow:id (launch next purpose)))))
+      (define resume-after (network [s] (flow:next s :next ask)))
+      (define retire
+        (network [s]
+          (flow:next s :retired (data:add (data:get s :retired) (data:get s :sender)) :next ask)))
+      (define submit
+        (network [s]
+          (flow:next s :next (effect:call (data:get s :sender)
+                               (data:record :op "snapshot" :type "patch") completed))))
+      (define revision
+        (network [s]
+          (define role (data:get s :sender))
+          (define ready (data:exclude roles
+                         (data:concat (data:get s :retired) (data:keys (data:get s :pending)))))
+          (flow:next s :next (effect:call "order"
+            (available (data:record :op "order" :type "allocation" :purpose "revision" :author role :ready ready))
+            ordered))))
+      (define actions
+        (data:zipmap (data:vector "inspect" "share" "submit" "leave" "revise" "invalid")
+          (data:vector (dialogue:shell (network [role] (data:vector role)) resume-after)
+                       (dialogue:shell (network [role] roles) resume-after)
+                       submit retire revision resume-after)))
+      ;; An optional public label or a plain yield returns to the actual
+      ;; continuation. Neither action retires the role or installs code.
+      (define labels
+        (if (data:matches? (data:record :signals true :timeline true) split)
+          (data:put (data:put actions "yield" resume-after) "signal" resume-after)
+          actions))
+      ;; The shell belongs to the sender. A concurrent policy proposal
+      ;; uses the order arm and cannot regrant that pending workspace.
+      (define commands
+        (if (data:matches? (data:record :alongside true) split)
+          (data:merge labels
+            (data:record
+              "inspect+revise" (dialogue:alongside (data:get actions "inspect") revision)
+              "share+revise" (dialogue:alongside (data:get actions "share") revision)))
+          labels))
+      (define extra (dialogue:commands ports roles commands ask))
+      (define reports (dialogue:reports ports (data:merge commands (data:get extra :handlers)) ask))
+      (define handlers (data:get reports :actions))
+      (define interpret (dialogue:choose handlers))
+      (define verify-first (data:matches? (data:record :verify-first true) ports))
+      (define restore-action
+        (network [s]
+          (define saved (data:get s :agent))
+          (flow:next s :sender (data:get saved :sender) :instruction (data:get saved :instruction)
+            :receipt (data:get saved :receipt) :next interpret)))
+      (define before-order
+        (network [s]
+          (let-cell [role choice poll ready resume proof-first now later]
+            (define role (data:get s :sender))
+            (define choice (data:get s :receipt))
+            (define poll (data:get s :deferred))
+            (define ready (data:exclude (data:get poll :ready) (data:vector role)))
+            (define resume (with-agent (data:select s (data:vector :sender :instruction :receipt)) restore-action))
+            ;; Success seals the goal without another allocation. A missing,
+            ;; duplicate or refuted candidate asks again on the updated board.
+            (define proof-first (data:equal? choice "submit"))
+            (define now (data:pick (< 0 (data:get s :outstanding)) (then listen submit) submit))
+            (define later (effect:call "order" (data:put poll :ready ready) ordered))
+            (flow:next s :deferred :none :after-order (data:pick proof-first :none resume)
+              :next (data:pick proof-first now later)))))
+      ;; A reviewer can return an observation to its caller. It cannot
+      ;; use the opening command path, shell, workspace or submission ports.
+      (define review-actions
+        (data:record "yield" resume-after "signal" resume-after "revise" revision "invalid" resume-after))
+      (define review
+        (effect:call "architect"
+          (data:record :op "intent" :type "choice" :choices (data:keys review-actions))
+          (dialogue:choose review-actions)))
+      (define propose
+        (network [s]
+          (flow:next s :next (launch (data:exclude roles (data:get s :retired)) "revision"))))
+      (define opening
+        (if (data:has? ports :opening)
+          ((data:get ports :opening)
+            (data:record :roles roles :after resume-after :propose propose :revise revision))
+          (if (data:has? ports :first-work)
+            ((data:get ports :first-work) roles resume-after propose)
+            (data:record :begin propose :steps (data:vector)))))
+      (define arrived
+        (network [s]
+          (define role (data:get s :receipt))
+          (define balance (- (data:get s :outstanding) 1))
+          (define deferred (data:get s :deferred))
+          (define direct (data:equal? deferred :none))
+          (define preview
+            (and verify-first
+              (and (data:get s :interactive)
+                (and (data:includes? roles role)
+                  (and (not direct)
+                    (data:includes? (data:vector "repair" "followup") (data:get deferred :purpose)))))))
+          (define worker
+            (data:pick (data:get s :interactive)
+              (effect:call role (dialogue:address ports role roles
+                                  (data:merge (data:get reports :options)
+                                    (data:record :op "intent" :type "choice" :choices (data:keys handlers))))
+                           (data:pick preview before-order interpret))
+              (effect:call role (data:record :op "execute" :type "digest") completed)))
+          ;; A retired request has no usable reply. Its released slot
+          ;; can unblock another worker even when no other event remains.
+          ;; An already deferred decision gets first use of that receipt.
+          (define turn
+            (data:pick (= role "withdrawn") (data:pick direct resume-after flow:id)
+              (data:pick (= role "reviewed") resume-after
+                (data:pick (= role "architect")
+                  (data:pick (and reviewing (= false (data:get s :opening-turn)))
+                    review (data:get opening :begin)) worker))))
+          ;; Keep a single owner of the order arm throughout the handoff.
+          (if preview
+            (flow:next s :outstanding balance :next worker)
+            (flow:next s :outstanding balance :deferred :none
+              :after-order (data:pick direct :none turn)
+              :next (data:pick direct (data:pick (< 0 balance) (then listen turn) turn)
+                               (effect:call "order" deferred ordered))))))
+
+      ;; A failure is an assignment at the candidate port. Test the exact
+      ;; assignment in the restored Situation before paying for another check.
+      (define completed
+        (network [s]
+          (define digest (data:get s :receipt))
+          (define role (data:get s :sender))
+          (define here (data:get s :situation))
+          (define facts (data:put (situation:facts here) branch digest))
+          (define match (proof:match (data:get s :knowledge) here facts))
+          (define duplicate (data:pick (data:get s :interactive) resume-after flow:id))
+          (flow:next s :next
+            (data:pick (= digest "empty") resume-after
+              (data:pick (data:equal? :none match)
+                (effect:call role (data:record :op "check" :type "boolean" :digest digest) checked)
+                (effect:call role (data:record :op "pruned" :type "boolean" :digest digest) duplicate))))))
+
+      (define checked
+        (network [s]
+          (define digest (data:get (data:get s :instruction) :digest))
+          (define value (data:pick (data:get s :receipt) true digest))
+          (define child (extend (data:get s :situation) (world:tell branch value)))
+          (flow:next s :situation child
+            :next (recover (then (verify candidate) selected) failed))))
+      (define failed
+        (network [s]
+          (define here (data:get s :situation))
+          (define proof (ddb:explain here (data:get s :failure)))
+          (define rejected (data:get proof :literals))
+          (if (data:has? rejected branch)
+            (flow:next s :situation (ddb:backjump here proof)
+              :knowledge (ddb:learn (data:get s :knowledge) proof)
+              :next (effect:call (data:get s :sender)
+                (data:record :op "refuted" :type "boolean" :digest (data:get rejected branch)
+                             :supports (data:count (data:keys rejected))) resume-after))
+            (flow:fail s (data:get s :failure)))))
+
+      ;; Drop all unneeded logical arms. The owner still owes physical
+      ;; retirement receipts for their processes and outstanding inference.
+      (define selected
+        (network [s]
+          (define role (data:get s :sender))
+          (define plan (retain role roles))
+          (flow:next s :pending (data:record) :winner role
+            :next (effect:call role (data:record :op "retain" :type "boolean" :plan plan) retained))))
+      (define retained
+        (network [s]
+          (flow:next s :next
+            (effect:call (data:get s :winner) (data:record :op "publish" :type "boolean") submitted))))
+      (define submitted
+        (network [s]
+          (flow:apply s (world:tell published (data:get s :receipt)))))
+
+      (define configure
+        (network [s]
+          (flow:next s :interactive (data:equal? (data:get s :receipt) "dialogue")
+            :deferred :none :after-order :none :retired (data:vector) :willing roles :winner :none
+            :next (launch (data:vector "architect") "author"))))
+      ;; An idle search without a published solution is a settled failure.
+      ;; Never ask the proof port to verify an unknown Boolean.
+      (define empty
+        (network [s]
+          (flow:next s :situation (extend (data:get s :situation) (world:tell published false))
+            :next (verify (data:get ports :exported)))))
+      (define finish
+        (network [s]
+          (flow:next s :next
+            (data:pick (data:equal? :none (data:get s :winner)) empty
+                       (verify (data:get ports :objective))))))
+
+      (define begin-work
+        (network [s]
+          (flow:next s :knowledge (data:record) :outstanding 0
+            :situation (extend (data:get s :situation) (world:tell base (data:get s :receipt)))
+            :next (then (verify (data:get ports :clean))
+                     (then (effect:call "collector"
+                             (data:record :op "split" :type "choice" :choices (data:vector true "dialogue")
+                                          :plan split) configure)
+                           flow:id)))))
+      (effect:run (data:get ports :mailbox)
+        (effect:call "collector" (data:record :op "base" :type "boolean") begin-work)
+        finish
+        (data:concat (data:concat (data:vals handlers)
+                       (data:concat (data:get opening :steps) (data:get extra :steps)))
+          (data:vector ordered counted clock listen arrived completed checked failed selected retained submitted
+                       begin-work ask interpret before-order restore-action configure empty finish propose))))))

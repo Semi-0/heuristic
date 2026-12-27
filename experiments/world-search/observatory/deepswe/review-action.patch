@@ -1,0 +1,72 @@
+--- a/experiments/world-search/observatory/deepswe/observe_pilot.py
++++ b/experiments/world-search/observatory/deepswe/observe_pilot.py
+@@ -533,6 +533,10 @@
+         elif kind=="direct":
+             names = e.get("workers")
+-            require(role=="architect" and role in prior and view[prior[role]]["k"]=="model_reply"
+-                    and isinstance(names,list) and 0<len(names)<=4)
++            require(role=="architect" and role in prior and isinstance(names,list) and 0<len(names)<=4)
++            parent = view[prior[role]]
++            if parent.get("dispatchRecord"):
++                row["dispatchRef"] = prior[role]
++                parent = view[parent["previous"]]
++            require(parent["k"]=="model_reply")
+             workers = [choose(name,("left","right","tool","late")) for name in names]
+             require(len(set(workers))==len(workers) and not any(
+@@ -644,4 +648,11 @@
+             evidence[e["ref"]]=len(view)
+             row.update(k="evidence",item=len(evidence),readers=[choose(r,ROLES) for r in e["readers"]])
++            if e.get("category")=="dispatch":
++                # Only this private, one-hop record can connect a reply
++                # to its direct action. Never copy a command or note.
++                require(role=="architect" and row["readers"]==[role] and role in prior
++                        and view[prior[role]]["k"]=="model_reply"
++                        and not {"fault","observation","assignment","duplicate_of"}.intersection(e))
++                row["dispatchRecord"] = True
+             if e.get("category")=="refutation":
+                 jump = learned.get(e["ref"])
+--- a/experiments/world-search/observatory/portfolio_ports.py
++++ b/experiments/world-search/observatory/portfolio_ports.py
+@@ -5,4 +5,5 @@
+ """
+ from dispatch_scope import scope_channel
++from review_question import question_channel
+ from pending_deliveries import delivery_channel
+ from policy_registers import register_channel
+@@ -11,5 +12,5 @@
+ # Innermost first. An order gains its queue observation before the numeric
+ # columns are installed. Only the admission reply can advance either one.
+-_CHANNELS = {"registers": register_channel, "audience": scope_channel,
++_CHANNELS = {"registers": register_channel, "question": question_channel, "audience": scope_channel,
+              "deliveries": delivery_channel}
+
+--- a/experiments/world-search/observatory/dialogue.py
++++ b/experiments/world-search/observatory/dialogue.py
+@@ -507,5 +507,7 @@
+             self.emit(role,"signal",name=signal["name"])
+         elif name=="invalid":
+-            error = ("Review ignored. Use yield or revise with a complete plan." if role in self.consultants
++            error = ("Review ignored. Use signal, yield or revise with a complete plan."
++                     if role in self.consultants and asked else
++                     "Review ignored. Use yield or revise with a complete plan." if role in self.consultants
+                      else invalid_reason(body) if self.action_feedback
+                      else "Invalid action or incomplete JSON. "+FORMAT)
+--- a/experiments/world-search/observatory/deepswe/question_flash.py
++++ b/experiments/world-search/observatory/deepswe/question_flash.py
+@@ -17,5 +17,5 @@
+ from provider_control import Supply, exercise, health
+
+-PROFILE = "remembered"
++PROFILE = "questioned"
+ DELAY = 150
+
+@@ -27,7 +27,6 @@
+     return (f"Repair solve(x) for {title}. Find a verified patch quickly. Four slots. "
+             "Each worker has its own checkout. Only the operations below exist. A successful "
+-            "operation has committed the expression. Submit an existing commit with "
+-            '{"action":"submit"} or commit and submit with '
+-            '{"action":"inspect+submit","command":"NAME"}. Left has no candidate. '
++            "operation has committed the expression. The worker can submit an existing "
++            "commit for verification. Left has no candidate. "
+             "A failed candidate cannot change its expression. The opening is replayed. "
+             "The first planner review and up to two turns per candidate use Flash. "

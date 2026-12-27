@@ -1,0 +1,8 @@
+;; Fixture author's proposal. Preserve the running peers when repairing a branch.
+(define full (allowance:fits 4 15000))
+(define choose
+  (network [b]
+    (allocation:workers b (data:take (portfolio:ready b) (if (full b) 4 1)) 30000)))
+(define accepted (choose strategy:observations))
+(define wake-on (data:vector))
+(define on-wake (portfolio:repeat choose))

@@ -1,0 +1,14 @@
+;; Combine grant policies without exposing a meter or a provider handle.
+;; A reservation covers one bounded prompt and its whole possible reply.
+;; When a request is draining, the remaining balance excludes its reservation.
+(define allowance:fits
+  (network [turns limit]
+    (network [b]
+      (and (not (< (data:get b :remaining) turns))
+           (not (< (data:get b :calls-free) turns))
+           (not (< (data:get b :tokens-free) (* turns limit)))))))
+
+(define allowance:hedge
+  (network [limit parallel single wait]
+    (allocation:when (allowance:fits 2 limit) parallel
+      (allocation:when (allowance:fits 1 limit) single wait))))

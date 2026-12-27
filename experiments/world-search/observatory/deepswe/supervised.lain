@@ -1,0 +1,60 @@
+;; The direct-opening example uses the workspace roles declared by open.lain.
+;; A different application supplies its own tasks, question and command map.
+(define supervise:question
+  "Signal pause-NAME, resume-NAME, focus-NAME, hint-NAME or stop-NAME. Yield to continue. Outside team requires revise with a new Lain plan.")
+(define supervise:menu
+  (step:read (data:record
+    "signal-pause-left" (step:pause "left")
+    "signal-resume-left" (step:resume "left")
+    "signal-focus-left" (step:redirect "left" "Narrow to a reproducer and share one finding" 300000)
+    "signal-hint-left" (step:reply "left" "Share partial evidence and your next check")
+    "signal-stop-left" (step:stop "left")
+    "signal-pause-right" (step:pause "right")
+    "signal-resume-right" (step:resume "right")
+    "signal-focus-right" (step:redirect "right" "Narrow to a reproducer and share one finding" 300000)
+    "signal-hint-right" (step:reply "right" "Share partial evidence and your next check")
+    "signal-stop-right" (step:stop "right")
+    "signal-pause-tool" (step:pause "tool")
+    "signal-resume-tool" (step:resume "tool")
+    "signal-focus-tool" (step:redirect "tool" "Narrow to a reproducer and share one finding" 300000)
+    "signal-hint-tool" (step:reply "tool" "Share partial evidence and your next check")
+    "signal-stop-tool" (step:stop "tool")
+    "signal-pause-late" (step:pause "late")
+    "signal-resume-late" (step:resume "late")
+    "signal-focus-late" (step:redirect "late" "Narrow to a reproducer and share one finding" 300000)
+    "signal-hint-late" (step:reply "late" "Share partial evidence and your next check")
+    "signal-stop-late" (step:stop "late"))))
+(define supervise:goals (step:table (data:vector
+  "Test one hypothesis and share evidence" "Narrow to a reproducer and share one finding" "")))
+(define supervise:notes (step:table (data:vector "" "Share partial evidence and your next check")))
+(define supervise:read
+  (network [read] (data:vector (read "left" 0) (read "right" 1) (read "tool" 2) (read "late" 3))))
+(define supervise:create
+  (network [b]
+    (supervise:read (network [role i]
+      (step:direct b role "Test one hypothesis and share evidence" step:limit)))))
+(define supervise:watch
+  (step:watch supervise:create supervise:read supervise:menu supervise:goals supervise:notes
+              60000 120000 supervise:question))
+
+;; The opening request has one wall deadline. If it times out, retire
+;; it without silently starting workers the planner never selected.
+(define supervise:until (step:due strategy:observations step:limit))
+(define supervise:author
+  (network [b]
+    (define ready (if (< (data:get b :rejected) 2) (data:vector "architect") (data:vector)))
+    ;; Require the bounded observation channel before granting any call.
+    (data:pick (data:has? b :registers)
+      (data:put (allocation:offer ready ready (- supervise:until (step:now b))) :alarm :sample)
+      (data:record :error "A registered observation channel is required"))))
+(define supervise:close
+  (network [rows b] (allocation:resample (allocation:offer (data:vector) (data:vector) 0))))
+(define supervise:open
+  (network [rows b]
+    (define ready (data:equal? (portfolio:ready b) (data:vector "architect")))
+    (define handle (data:pick ready (portfolio:repeat supervise:author) supervise:watch))
+    ((data:pick (< (step:now b) supervise:until) handle supervise:close) rows b)))
+(define plan
+  (plan:run supervise:author
+    (network [rows b]
+      ((data:pick (data:has? b :measurements) supervise:watch supervise:open) rows b))))

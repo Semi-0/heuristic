@@ -7,6 +7,10 @@
 
 (defonce ^:private process-id (str (random-uuid)))
 
+;; A trusted caller may bind one request to its owner's trace directory.
+;; Do not change a process property while other completions are in flight.
+(def ^:dynamic *directory* nil)
+
 (defn- write-record! [dir name record]
   (let [tmp (Files/createTempFile dir ".call-" ".tmp" (make-array java.nio.file.attribute.FileAttribute 0))]
     (try
@@ -16,7 +20,7 @@
       (finally (Files/deleteIfExists tmp)))))
 
 (defn observe! [request-id body timeout-ms send!]
-  (let [root (or (System/getProperty "lain.trace.dir") (System/getenv "LAIN_MODEL_TRACE_DIR")
+  (let [root (or *directory* (System/getProperty "lain.trace.dir") (System/getenv "LAIN_MODEL_TRACE_DIR")
                  (str (System/getProperty "user.home") "/.local/share/lain-soul-chat/model-traces"))
         dir (.toPath (io/file root process-id))
         perms (PosixFilePermissions/asFileAttribute (PosixFilePermissions/fromString "rwx------"))

@@ -1,0 +1,4 @@
+;; Request an exit receipt only for the sender's own direct command.
+;; The full tool result and assignment remain private to the destination.
+(define dialogue:return-exit
+  (network [instruction] (data:put instruction :return-exit true)))

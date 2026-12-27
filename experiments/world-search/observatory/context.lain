@@ -1,0 +1,146 @@
+(load-lain "observatory/feedback.lain")
+(load-lain "search/runner.lain")
+
+;; A private, effect-free fold. Start with all pins, then consider one
+;; candidate at a time. Visit only needed rows, always newest first.
+(define context:pending
+  (network [s] (data:where-in (data:get s :left) (data:vector :id) (data:get s :need))))
+(define context:extend
+    (network [s]
+      (let-cell [row id need before paid more]
+        (define row (data:first (context:pending s)))
+        (define id (data:get row :id))
+        (define need (data:get s :need))
+        (define before (data:take (data:get s :active) (data:get (data:get s :positions) id)))
+        (define paid (data:where-in before (data:vector :id) (data:get s :kept)))
+        (define more (data:exclude (data:get row :needs) (data:column paid :id)))
+        (flow:next s :signal :ok :left (data:reverse before)
+          :need (feed:join (data:exclude need (data:vector id)) more)
+          :trial (data:add (data:get s :trial) id)
+          :cost (+ (data:get s :cost) (data:get row :tokens))))))
+(define context:scan
+  (runner:while (network [s] (< 0 (data:count (context:pending s)))) context:extend))
+
+(define context:finish
+  (network [s]
+    (let-cell [rows]
+      (define rows (data:where-in (data:get s :journal) (data:vector :id) (data:get s :kept)))
+      (data:record :done (data:record :status :ready :ids (data:column rows :id)
+                                     :tokens (data:get s :tokens))))))
+
+(define context:offer
+  (network [s]
+    (let-cell [id]
+      (define id (data:first (data:get s :queue)))
+      (flow:next s :queue (data:rest (data:get s :queue)) :need (data:vector id)
+        :left (data:get s :rows) :trial (data:get s :kept) :cost (data:get s :tokens)
+        :next (data:get s :check)))))
+
+;; Costs are nonnegative. Anything already too large can never fit later.
+;; Dropping a row from the queue does not remove it from the support graph.
+(define context:affordable
+  (network [rows queue room]
+    (define prices (data:at-most (data:column rows :tokens) room))
+    (define ids (data:column (data:where-in rows (data:vector :tokens) prices) :id))
+    (data:exclude queue (data:exclude queue ids))))
+
+;; The ordered prefix before the first dependent claim has additive cost.
+;; Never cross a claim until the support walk has accepted or rejected it.
+(define context:independent
+  (network [rows queue]
+    (define free (data:column (data:supersets rows (data:record :needs (data:vector))) :id))
+    ;; The end marker cannot collide with a keyword ID.
+    (define marked (data:add queue (data:vector)))
+    (define linked (data:exclude marked free))
+    (data:take queue (data:get (data:zipmap marked (range 0 (data:count queue)))
+                       (data:first linked)))))
+
+(define context:pack
+  (network [s]
+    (let-cell [rows tokens room queue prefix prices sums paid left]
+      (define rows (data:get s :active))
+      (define tokens (data:get s :tokens))
+      (define room (- (data:get s :limit) tokens))
+      (define queue (context:affordable rows (data:get s :queue) room))
+      (define prefix (context:independent rows queue))
+      (define prices (data:zipmap (data:column rows :id) (data:column rows :tokens)))
+      (define sums (data:at-most (data:prefix-sums (data:values prices prefix)) room))
+      (define paid (data:take prefix (- (data:count sums) 1)))
+      (define left (data:exclude queue paid))
+      (flow:next s :queue left :kept (data:concat (data:get s :kept) paid)
+        :tokens (+ tokens (data:peek sums))
+        :next (data:pick (data:empty? left) context:finish
+                (data:pick (data:empty? paid) context:offer (data:get s :next)))))))
+
+;; The incumbent packet always has complete support. A dependency must be
+;; older than its claim. Withdrawn or missing rows cannot discharge a need.
+(define context:admit
+  (network [s]
+    (let-cell [cost need present fits kept queue]
+      (define cost (data:get s :cost))
+      (define need (data:get s :need))
+      (define present (data:empty? need))
+      (define fits (and present (data:equal? false (< (data:get s :limit) cost))))
+      (define kept (data:pick fits (data:get s :trial) (data:get s :kept)))
+      (define queue (data:exclude (data:get s :queue) kept))
+      (data:pick (or fits (data:get s :optional))
+        (flow:next s :kept kept :queue queue :optional true
+          :tokens (data:pick fits cost (data:get s :tokens))
+          :next (data:pick (data:empty? queue) context:finish context:pack))
+        (data:record :done
+          (data:pick present
+            (data:record :status :overflow :ids (data:vector) :required cost)
+            (data:record :status :missing :ids (data:vector) :missing need)))))))
+
+(define context:active
+  (network [frame]
+    (let-cell [journal retired]
+      (define journal (data:get frame :rows))
+      (define retired (data:where-in journal (data:vector :id) (data:get frame :withdrawn)))
+      (data:exclude journal retired))))
+
+;; rank : (frame, newest-first metadata) -> IDs in decreasing priority.
+;; Only role-visible metadata enters this network. Journal order governs
+;; presentation. The ranker cannot change costs, support, or pinned IDs.
+(define context:projection
+  (network [rank templates]
+    (network [frame]
+      (let-cell [journal active positions rows ordered check]
+        (define journal (data:get frame :rows))
+        (define active (context:active frame))
+        (define positions (data:zipmap (data:column active :id) (range 0 (data:count active))))
+        (define rows (data:reverse active))
+        (define ordered (data:distinct (rank frame rows)))
+        (define check (then context:scan context:admit))
+        (flow:iterate
+          (data:record :templates templates :next check :check check :journal journal :rows rows :left rows
+            :positions positions :active active :need (data:get frame :pins) :optional false :queue ordered
+            :kept (data:vector) :trial (data:vector) :tokens 0
+            :cost (+ (data:get frame :base) (data:get frame :reserve))
+            :limit (data:get frame :limit)))))))
+
+(define context:project (network [rank] (context:projection rank :none)))
+(define context:recent (network [frame rows] (data:column rows :id)))
+(define context:focus
+  (network [view]
+    (network [frame rows]
+      (let-cell [relevant]
+        (define relevant (data:supersets rows (data:record :subject (data:get frame :subject))))
+        (data:column (feed:join (view relevant) rows) :id)))))
+(define context:refutations
+  (context:focus (feed:matching (data:record :kind :refutation))))
+
+;; For a complete short transcript the ranking cannot change what fits.
+;; This shortcut is for priority orderings over the whole view. A filter
+;; can still use context:project directly to omit even affordable rows.
+(define context:dispatch
+  (network [project]
+    (network [frame]
+      (let-cell [cost]
+        (define cost (+ (data:get frame :base)
+                        (+ (data:get frame :estimate) (data:get frame :reserve))))
+        (data:record :done
+          (if (and (data:get frame :complete) (= false (< (data:get frame :limit) cost)))
+            (data:record :status :ready :path :whole :tokens cost
+              :ids (data:column (data:get frame :rows) :id))
+            (data:put (project frame) :path :ranked)))))))

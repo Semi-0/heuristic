@@ -1,0 +1,33 @@
+(define strategy:search true)
+;; The order of the domains is itself a revisable network. The same
+;; source can adapt to changed constraints, including after a cold replay.
+(define meeting (strategy:fork strategy:root
+  "(define schedule (strategy:instrument
+    (network [focus]
+      (let-cell [hour room valid]
+        (define valid (if (= focus 0) (= hour 2) (= room 2)))
+        (data:record
+          :choices (data:vector (domain (cell:reference hour) (data:vector 1 2))
+                                (domain (cell:reference room) (data:vector 1 2)))
+          :test (require valid)
+          :outputs (data:vector (cell:reference hour) (cell:reference room)))))))"))
+(define sample (strategy:trial meeting "schedule" (data:get strategy:observations :focus)))
+(define incumbent
+  (if (data:empty? (actions strategy:prior))
+    (strategy:fork strategy:root
+      "(define priority (strategy:instrument (network [n] (range 0 (- n 1)))))")
+    strategy:prior))
+(define ordering
+  (network [branch] (data:get (strategy:trial branch "priority" 2) :value)))
+(define original (ordering incumbent))
+(define rival (strategy:revise incumbent "priority"
+  (if (= 0 (data:first original))
+    "(strategy:instrument (network [n] (data:vector 1 0)))"
+    "(strategy:instrument (network [n] (range 0 (- n 1))))")))
+(define variant (ordering rival))
+(define baseline (study:run ddb sample original))
+(define alternative (study:run ddb sample variant))
+(define promote (study:prefer (network [a b] (< (data:get a :tells) (data:get b :tells)))
+                             baseline alternative))
+(define retain-strategy (data:pick promote rival incumbent))
+(define chosen (data:pick promote alternative baseline))

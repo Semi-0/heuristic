@@ -1,0 +1,28 @@
+;; One role denotes one immutable candidate for the lifetime of this cursor.
+;; Keep rejected identities in the continuation even when the next roster
+;; still lists them. A replacement needs a fresh identity.
+(define workspace:screen
+  (network [roles rejected request accept]
+    (network [events b]
+      (let-cell [roster done eligible]
+        (define roster (data:get b :roster))
+        (define done (data:get roster :done))
+        (define eligible (data:exclude done
+          (data:concat rejected (data:exclude done roles))))
+        (if (data:empty? eligible)
+          (if (data:empty? (data:get roster :running))
+            (data:record :plan (data:record :effect "exhausted"))
+            (workspace:next (data:record :effect "await")
+              (workspace:screen roles rejected request accept)))
+          (let-cell [role]
+            (define role (data:first eligible))
+            (workspace:next (request role)
+              (network [reply board]
+                (if (= (data:get board :passed) 1)
+                  (accept role roles)
+                  ((workspace:screen roles
+                     (data:concat rejected (data:vector role)) request accept)
+                    reply board))))))))))
+(define workspace:first-checked
+  (network [roles request accept]
+    (workspace:screen roles (data:vector) request accept)))

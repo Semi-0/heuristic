@@ -1,0 +1,11 @@
+;; The author chooses the team. A direct opening makes only the chosen
+;; workspaces eligible as their tools return. A plan can replace this rule.
+(define plan
+  (plan:repeat
+    (network [board]
+      (define ready (portfolio:ready board))
+      (if (data:matches? (data:record :ready (data:vector "architect")) (data:get board :roster))
+        (allocation:workers board
+          (if (< (data:get board :rejected) 2) (data:vector "architect") (data:vector))
+          30000)
+        ((agenda:dispatch ready ready) board)))))

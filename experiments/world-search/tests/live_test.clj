@@ -327,3 +327,100 @@
                                  [:machine :status])))
       (is (= before (session/session-identity (host/current-session owner))))
       (finally (host/close! owner)))))
+
+(def runner-library
+  (delay (-> @library
+             (world/library "search/receive.lain")
+             (world/library "search/runner.lain"))))
+
+(defn- run-counter [limit plan]
+  (let [source (str "(let-cell []
+                    (define zero (network [s] (flow:return s 0)))
+                    (define inc1 (network [s] (flow:return s (data:inc (data:get s :value)))))
+                    (define more (network [s] (< (data:get s :value) " limit ")))
+                    (define body " plan ")
+                    (flow:run (initial-situation (world:current)) (then zero body)))")
+        depths (atom [])
+        machine (binding [search/*event* (fn [event m]
+                                           (when (= :schedule event)
+                                             (swap! depths conj (count (get-in m [:ready 0 :frames])))))]
+                  (world/base (world/result (world/start (world/source @runner-library "loop" source)) "loop")))]
+    {:answers (mapv :value (:answers machine)) :steps (:steps machine)
+     :depth (apply max @depths) :status (:status machine) :failures (:failures machine)}))
+
+(deftest runner-is-a-continuation
+  (let [plain "(runner:while more inc1)"
+        explicit "(runner:make (network [s again] (if (more s) (then inc1 again) flow:id)))"
+        short (run-counter 2 plain)
+        long-run (run-counter 40 plain)]
+    (is (= [0] (:answers (run-counter 0 plain))))
+    (is (= short (run-counter 2 explicit)))
+    (is (= [40] (:answers long-run)))
+    (is (= (:depth short) (:depth long-run)))
+    (is (= [3] (:answers (run-counter 2 "(then (runner:while more inc1) inc1)"))))
+    (is (= [[2 2]] (:answers (run-counter 2 "(both (runner:while more inc1) (runner:while more inc1))"))))
+    (let [expired (run-counter 40 "(with-budget (data:record :steps 6) (runner:while more inc1))")]
+      (is (= :failed (:status expired)))
+      (is (= [{:status :budget}] (:failures expired))))))
+
+(defn- prove-witnesses [owner failed-index]
+  (let [run 'stream
+        initial (requests owner run)
+        submit #(-> (live/submit! owner run (assoc %1 :value %2)) :machine)
+        wrong (initial failed-index)
+        other (initial (- 1 failed-index))
+        repaired (submit wrong 0)
+        [sibling retry] (flow/requests repaired)]
+    (is (= 2 (count initial)))
+    (is (= other sibling))
+    (is (= (select-keys wrong [:cell :checkpoint]) (select-keys retry [:cell :checkpoint])))
+    (is (not= (:ticket wrong) (:ticket retry)))
+    (is (= :repair (get-in repaired [:waiting (:ticket retry) :state :request :kind])))
+    (is (thrown? Exception (submit wrong 5)))
+    (is (= [other retry] (requests owner run)))
+    (let [half (submit other ([7 5] failed-index))]
+      (is (= :suspended (:status half)))
+      (is (= [retry] (flow/requests half)))
+      (is (= 1 (get (values owner) [:waiting "witnesses"]))))
+    (let [done (submit retry ([5 7] failed-index))
+          answer (first (:answers done))]
+      (is (= :completed (:status done)))
+      (is (= 3 (:calls done)))
+      (is (= [true] (mapv :value (:answers done))))
+      (is (= [1 1 2] (mapv (comp count :evidence) (:observations answer))))
+      (is (empty? (flow/outstanding done)))
+      (is (empty? (:inboxes done)))
+      (is (empty? (host/failures owner)))
+      (is (thrown? Exception (submit retry 7)))
+      (is (= :completed (get (values owner) [:status "witnesses"]))))
+    initial))
+
+(deftest runner-repairs-one-arm-across-arrival-orders
+  (let [owner (live/open! (world/library @runner-library "examples/session-runner.lain"))
+        [prior snapshot] (try [(prove-witnesses owner 0) (host/current-session owner)]
+                              (finally (host/close! owner)))
+        fresh (live/open! (session/rerun snapshot (random-uuid)))]
+    (try
+      (is (thrown? Exception (live/submit! fresh 'stream (assoc (first prior) :value 5))))
+      (prove-witnesses fresh 1)
+      (finally (host/close! fresh)))))
+
+(deftest runner-verified-race-withdraws-an-unneeded-request
+  (let [src "(define passed (= receipt0 1))
+             (define fast (network [s] (flow:await s (cell:reference receipt0) flow:id)))
+             (define slow (network [s] (flow:await s (cell:reference receipt1) flow:id)))
+             (define reroute
+               (runner:make (network [s again]
+                 (if (data:empty? (situation:facts (data:get s :situation)))
+                   (then fast again) (verify (cell:reference passed))))))
+             (define contest
+               (search:connect (flow:begin (initial-situation (world:current)) (race slow reroute))))"
+        owner (live/open! (world/source @runner-library "cancel.lain" src))]
+    (try
+      (let [[slow fast] (requests owner 'contest)
+            done (:machine (live/submit! owner 'contest (assoc fast :value 1)))]
+        (is (= :completed (:status done)))
+        (is (= [true] (mapv :value (:answers done))))
+        (is (empty? (flow/outstanding done)))
+        (is (thrown? Exception (live/submit! owner 'contest (assoc slow :value 2)))))
+      (finally (host/close! owner)))))

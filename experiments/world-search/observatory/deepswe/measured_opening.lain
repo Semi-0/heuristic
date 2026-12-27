@@ -1,0 +1,17 @@
+;; Control for the numeric board. The same source runs in both sessions.
+;; Use the opening measurement on the first order and a fresh board on wake.
+(define cost
+  (network [board name]
+    (data:first (data:get (data:get board :measurements) name))))
+(define first-worker
+  (if (< (cost strategy:observations :right-ms) (cost strategy:observations :tool-ms))
+    "right" "tool"))
+(define next
+  (network [rows board]
+    (plan:attempt 1
+      (if (< (cost board :tool-ms) (cost board :late-ms))
+        (data:vector "tool" "late")
+        (data:vector "late" "tool")))))
+(define plan
+  (plan:handoff (plan:seen (data:record :kind "refutation" :source first-worker))
+    next (plan:team (data:vector first-worker))))

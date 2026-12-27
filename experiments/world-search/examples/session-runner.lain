@@ -1,0 +1,45 @@
+(load-lain "search/session.lain")
+(load-lain "search/runner.lain")
+(load-lain "observatory/api.lain")
+
+;; Accept two independent witnesses in either order. The final goal still
+;; needs both pieces of evidence. A failed witness retries on its own arm.
+(define runner:left (= receipt0 5))
+(define runner:right (= receipt1 7))
+(define runner:goal (and runner:left runner:right))
+(define witness
+  (network [role port test]
+    (define owner (agent :session role (data:vector :ask :repair)))
+    (define target (data:record :id role :port port :cell test))
+    (define body (recover (ask owner target) agent:retry))
+    (data:record :name role :port port :test test :arm (flow:arm role body))))
+(define witnesses
+  (data:vector
+    (witness "left" (cell:reference receipt0) (cell:reference runner:left))
+    (witness "right" (cell:reference receipt1) (cell:reference runner:right))))
+(define by-name (data:index witnesses :name))
+
+;; Request the missing inputs. Reuse the same arm objects across arrivals.
+(define missing
+  (network [s]
+    (define facts (situation:facts (data:get s :situation)))
+    (define known (data:where-in witnesses (data:vector :port) (data:keys facts)))
+    (data:column (data:exclude witnesses known) :arm)))
+
+;; Import only the answering input. Its sibling's Situation can predate
+;; this result, so replacing the whole parent would lose independent work.
+(define accept
+  (network [s]
+    (define arrival (data:get s :arrival))
+    (define row (data:get by-name (data:get arrival :name)))
+    (define port (data:get row :port))
+    (define value (data:get (situation:facts (data:get arrival :situation)) port))
+    (define child (extend (data:get s :situation) (world:tell port value)))
+    (flow:next s :situation child :arrival :none :next (verify (data:get row :test)))))
+
+(define collect (runner:listen missing accept (verify (cell:reference runner:goal))))
+(define stream
+  (search:connect
+    (flow:begin (initial-situation (world:current))
+      (with-budget (data:record :calls 4 :steps 100) collect))))
+(search:observe "witnesses" stream)

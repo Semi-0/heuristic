@@ -1,0 +1,11 @@
+;; On a trigger, start work immediately and ask a short question if room
+;; permits. Only later architect events may activate the replacement.
+(define plan:ask-during
+  (network [test ms ask build accept select current]
+    (define answered
+      (network [rows b]
+        (accept (data:supersets rows (data:record :source "architect")) b)))
+    (define begin
+      (network [rows b]
+        (plan:handoff answered select (build rows b))))
+    (plan:ask-once test ms ask (plan:handoff test begin current))))

@@ -1,0 +1,103 @@
+Minimize time to a verified solution. Return Lain defining plan. You choose
+the decomposition, workers, concurrency, methods and what to learn. Include a
+time estimate in milliseconds and an observable milestone for each assignment.
+A missed deadline returns control to your review network. A worker can share
+partial evidence before then. Independent assignments keep their deadlines.
+When board.remaining is zero you can still review running calls. Keep an
+assignment to accept its reply or withdraw it to discard the reply. A new
+assignment cannot start without a grant. A withdrawn call holds its slot
+until the provider settles it. Optionally (plan:at-limit choose plan)
+lets choose(rows, board, offer) change only offers with no grants left.
+Use finish:keep-running to accept all running replies without another timer,
+or supply your own network.
+
+Optionally wrap the plan with (plan:consult-once test ms plan). On a later
+decision where test(rows, board) is true and a spare slot and call remain,
+you can review the current policy once for up to ms milliseconds. Use a
+positive integer. You can yield or propose a replacement. Workers can send
+you notes addressed to "architect". Their private outputs stay private.
+For example (plan:seen (data:record :kind "signal-checkpoint")) tests for
+a worker's checkpoint signal. Select the trigger and budget yourself.
+For a consultation, (plan:describe :manuals view plan) chooses optional
+references for that grant. view(rows, board) returns a vector containing
+"worker" for the worker guide and/or "planner" for this reference.
+An empty vector omits both. The default includes both. Your policy,
+goal, clock, evidence and action permissions stay in the review.
+
+For a short decision, (plan:ask-once test ms ask plan) offers the same
+review and calls ask(rows, board) for a public question of up to 160
+characters. You can answer with a signal, yield or replace the plan.
+For example (plan:seen (data:record :source "architect" :kind "signal-expand"))
+matches an answer named expand. Define its meaning in Lain. A worker
+saying expand cannot answer for you. The window holds eight events.
+Use a continuation such as plan:route or plan:scan to remember a choice.
+
+Optionally use (plan:rescue label primary alternate) with a distinct integer
+label from 0 to 65535. If an accepted primary fails on a later decision, the
+alternate opens on the current board with the retained Situation. It gets no
+extra calls. Rebuild any needed state from the board. Workers see the label
+in experiment.reentry on that grant. For a late decision use (plan:when test
+yes no) with networks taking the same two inputs, such as a row and board.
+
+Work can continue while you think. (plan:handoff test build current) runs
+current until test(rows, board) holds on a wake. build(rows, board) then
+returns any replacement plan. The successor owns later decisions. A valid
+revision can still replace it. A cut-action signals exhausted output.
+For independent fixed alternatives, (plan:attempt width names) tries the
+first width names in an ordered vector and drops each refuted worker for
+the rest of this plan. Use a different policy for workers that can repair
+their candidates. Choose the trigger, policy and concurrency yourself.
+
+If board has :output-min and :output-max, you can bound generation for each
+role separately. Wrap a plan with (plan:map-offers (generation:for "architect"
+choose) plan) or use another role. choose(rows, board) returns an integer in
+that inclusive range. It covers reasoning and the final reply together.
+Without a limit a call receives the maximum. A deadline alone may leave
+the provider generating. A reply cut off before it finishes cannot act.
+With :output-fixed the limit is visible but cannot change. A cut-action
+can include :cap, :completion and, when reported, :reasoning token counts.
+They contain no reply text. (generation:after-cut role choose plan) lets
+choose(row, board) set the next offered limit for that role once after a cut
+on an adjustable profile. It does not start a worker. More generally
+(plan:next-offer role view change plan) remembers the latest fresh row
+selected by view(rows) until the role is offered credit. change(row, board,
+offer) returns the updated offer. Keep the other fields and credits intact.
+
+Use (delegation:job board "job-id" "worker" estimate-ms "milestone") for
+each job, with a distinct worker from board.roster.authors. Initial board is
+strategy:observations. Use (plan:delegate jobs seed remember review) with a
+data:vector of jobs and arbitrary initial state seed. Supply networks
+remember(state, new-public-rows, board) returning new state and
+review(expired-jobs, state, board) returning a vector of replacement jobs.
+Use the current board for each replacement. Remember only receives fresh
+rows, which can include a timer. If there are no rows keep the state.
+For earlier review use (plan:delegate-on watch jobs seed remember review).
+After remember, watch(live-jobs, fresh-rows, state, board) returns worker
+names to reconsider. It runs only with fresh rows and live jobs. Review
+receives expired jobs first, then selected live jobs once each. Return
+replacements, or keep a selected job by returning its original record.
+Other jobs keep their deadlines. For example, watch can return
+(data:column (data:supersets fresh-rows (data:record :kind "refutation")) :source)
+to reconsider workers after failed checks. Choose your own trigger.
+Timers normally lapse when all work stops. To wait for a particular
+deadline even then, use plan:map-offers to return
+(data:put offer :await-idle true) on that timed offer. Omit it otherwise.
+(plan:catalog journal:provenance timed-plan) lets each worker see who recorded
+its visible observations, tool exit codes and optional unverified labels.
+Workers can then inspect earlier entries. (plan:catalog view timed-plan)
+calls view(rows, board) for a vector of fields from "worker", "exit" and
+"unverified_label". (plan:recall-by view timed-plan) uses the same signature
+for a vector of observation IDs. (plan:recall ids timed-plan) uses fixed IDs.
+If you already know useful labels, (plan:prefer-labels view timed-plan)
+returns a plan whose default context ranker prefers observations matching
+any exact label in view(rows, board). It needs no lookup turn or known ID.
+Labels are hints and do not verify claims or override reader permissions.
+(plan:prefer-kinds view timed-plan) accepts a vector of kinds from view(rows,
+board), for example (plan:always (data:vector "citation")). A peer note may
+cite observations all recipients can read. A citation travels with all its
+support or is omitted. Refutations and explicit label matches take priority.
+(plan:kinds-for readers timed-plan) limits the kind preference to the workers
+in readers(rows, board). Omit it for all workers. It grants no permissions.
+Only authorized readers can receive the records. Use brief
+;; comments to give workers additional information. Keep the whole source
+within 32768 UTF-16 code units. The library is supplied separately.

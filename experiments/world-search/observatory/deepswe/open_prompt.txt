@@ -1,0 +1,26 @@
+Minimize time to a verified solution within the current budget. Choose
+your own approach, assignments and team size. Workers see your source,
+can work directly, share observations and propose new Lain networks.
+Your slot is released before work starts. A slot may stay idle.
+
+To start work directly, return one JSON object
+{"action":"start","workers":{"NAME":"COMMAND",...}} with one or more
+distinct names from board.roster.authors. Give each a bash command in
+/app. These run concurrently in private workspaces. Each worker can
+continue with its own result as soon as it arrives and can revise the plan.
+Optionally add "notes":{"NAME":"..."} to the same object for any of
+these workers. A note travels with that worker's first private result
+as unverified_assignment. Each note can use up to 1024 UTF-8 bytes.
+
+You can return Lain defining plan, with optional ;; instructions for workers.
+Return it alone or add "source":"..." to a start object. With both, commands
+launch first. The plan can grant other available workers immediately.
+Busy workers become eligible as their tools return. The commands still run
+if the plan is rejected. An incomplete response starts nothing.
+The library is supplied separately. Your source may use up to 32,768
+UTF-16 code units within the response budget.
+Board.roster.authors lists available names. Use quoted names in source.
+The short form (define plan (plan:team (data:vector ...))) is complete.
+The worker interface in board.guide also applies to your plan. You can
+define networks and combine them freely. No particular strategy, test
+sequence, consultation or policy change is required.

@@ -1,0 +1,101 @@
+// Check navigation, event links, refresh and responsive layout on an exported pilot.
+const {firefox}=require('playwright')
+const assert=require('node:assert/strict')
+const fs=require('node:fs')
+const path=require('node:path')
+;(async()=>{
+ const [dir,out,url]=process.argv.slice(2)
+ const base=url||'https://pilot.invalid/'
+ const browser=await firefox.launch({headless:true})
+ const failures=[]
+ try{
+  for(const width of [1344,390]){
+   const page=await browser.newPage({ignoreHTTPSErrors:true,viewport:{width,height:930}})
+   page.setDefaultTimeout(7500)
+   page.on('pageerror',e=>failures.push(e.message))
+   let payload=JSON.parse(fs.readFileSync(path.join(dir,'index.json')))
+   const frozen=structuredClone(payload.deepswe)
+   const pilot=payload.deepswe.arms[0]
+   const i=pilot.events.findIndex(e=>e.k==='order'&&e.status==='invalid')
+   const author=pilot.events.findIndex(e=>e.k==='model_reply'&&e.r==='architect')
+   assert(i>author&&author>0)
+   if(!url){
+    pilot.events=pilot.events.slice(0,i+1)
+    payload.deepswe.observed=Date.now()/1000
+    pilot.status='running'
+   }
+   await page.route('**/*',async r=>{
+    const u=new URL(r.request().url())
+    if(u.origin!==new URL(base).origin||!['/','/index.json','/favicon.ico'].includes(u.pathname)){
+     failures.push(u.pathname);return r.abort()
+    }
+    if(u.pathname==='/favicon.ico')return r.abort()
+    if(url)return r.continue()
+    if(u.pathname==='/index.json')return r.fulfill({json:payload})
+    return r.fulfill({path:path.join(dir,'index.html'),contentType:'text/html'})
+   })
+   const fits=async()=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth))
+   await page.goto(base+'#deepswe')
+   await page.waitForSelector('#ds-graph [data-node="advice"]')
+   const graph=page.locator('#ds-graph')
+   assert(await graph.locator('svg path').count()>=8)
+   assert.match(await graph.innerText(),/Clean base/)
+   assert.match(await graph.innerText(),/No grants/)
+   assert.match(await graph.innerText(),/Left worker/)
+   assert.match(await graph.innerText(),/Proposal rejected/)
+   await fits()
+   await page.screenshot({path:path.join(out,'graph-'+width+'.png'),fullPage:true})
+   await graph.locator('[data-node="advice"]').click()
+   assert.match(await page.innerText('#ds-detail'),/Policy rejected/)
+   await graph.locator('[data-node="clean"]').click()
+   assert.equal(await graph.locator('[data-node="left"]').count(),0)
+   await page.locator('#ds-live').click()
+   await page.locator('#ds-show-time').click()
+   await page.waitForSelector('#ds .lane')
+   assert.match(await page.innerText('#ds-name'),/SCC/)
+   assert.equal(await page.locator('#ds .lane').count()>=2,true)
+   await fits()
+   const seek=async n=>page.locator('#ds-scrub').evaluate((s,x)=>{s.value=x;s.dispatchEvent(new Event('input'))},n)
+   await seek(i)
+   assert.match(await page.innerText('#ds-detail'),/Policy rejected/)
+   await page.locator('#ds-links button').first().click()
+   assert.match(await page.innerText('#ds-detail'),/12,288 reasoning tokens/)
+   assert.equal(await page.locator('#ds .top').evaluate(e=>getComputedStyle(e).position),'static')
+   await page.evaluate(()=>window.scrollTo(0,0))
+   await page.screenshot({path:path.join(out,'pilot-'+width+'.png'),fullPage:true})
+   await fits()
+   const ctx=pilot.events.findIndex(e=>e.k==='context'&&e.evidence.length>=2)
+   await seek(ctx)
+   await page.locator('#ds-links button').filter({hasText:'Included'}).first().click()
+   assert.match(await page.innerText('#ds-detail'),/Visible to/)
+   await page.selectOption('#ds-filter','policy')
+   assert.match(await page.innerText('#ds-feed'),/Policy rejected/)
+   if(!url){
+    const pinned=await page.locator('#ds-scrub').inputValue()
+    payload.deepswe=frozen
+    await page.waitForFunction(n=>Number(document.getElementById('ds-scrub').max)===n,frozen.arms[0].events.length-1)
+    assert.equal(await page.locator('#ds-scrub').inputValue(),pinned)
+   }
+   await page.locator('#ds-live').click()
+   assert(await page.locator('#ds-next').isDisabled())
+   await page.locator('#ds-play').click()
+   await page.locator('#ds-play').click()
+   const replayPos=await page.locator('#ds-scrub').inputValue()
+   await page.locator('#ds a[href="#session"]').click()
+   await page.waitForSelector('#fx-graph .fx-lane')
+   assert(await page.locator('#ds').isHidden())
+   await page.locator('#fx a[href="#goal"]').click()
+   await page.waitForSelector('#flash-link')
+   await fits()
+   await page.locator('body > header .ds-link').click()
+   await page.waitForURL(/#deepswe$/)
+   assert.equal(await page.locator('#ds-scrub').inputValue(),replayPos)
+   await page.locator('#ds-live').click()
+   await page.waitForSelector('#ds .lane')
+   await fits()
+   console.log(width,'passed',url?'Meshnet':'staged live update','and navigation to both prior views')
+   await page.close()
+  }
+  assert.deepEqual(failures,[])
+ }finally{await browser.close()}
+})().catch(err=>{console.error(err);process.exit(1)})

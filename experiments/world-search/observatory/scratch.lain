@@ -1,0 +1,39 @@
+;; Storage grants are MiB. The fixed /dev mount is visible in the port's
+;; capability. Keep layout and remaining space in Lain until admission.
+(define storage:layout
+  (network [tmp logs home shm]
+    (network [port grant]
+      (data:record :tmp tmp :logs logs :home home :shm shm
+        :app (- (- (- (- (- grant (data:get port :dev)) tmp) logs) home) shm)))))
+
+(define storage:single
+  (network [layout]
+    (network [port]
+      (define limit (data:get port :limit))
+      (data:record :limit limit :collector (layout port limit)))))
+
+(define storage:partition
+  (network [layout]
+    (network [port plan share]
+      (define limit (data:get port :limit))
+      (define branches (data:count (data:get plan :roles)))
+      (data:record :limit limit :worker (layout port share)
+        :collector (layout port (- limit (* share branches)))))))
+
+;; The observation carries an opaque source identity. The effect boundary
+;; supplies no mutable workspace, credentials or host paths to the policy.
+(define storage:compatible?
+  (network [observation]
+    (and (data:get observation :sealed)
+      (and (= (data:get observation :source) (data:get observation :requested))
+           (not (< (data:get observation :smallest) (data:get observation :required)))))))
+
+(define storage:reuse-when
+  (network [admit?]
+    (network [observation]
+      (if (and (storage:compatible? observation) (admit? observation))
+        (data:record :method "fork" :source (data:get observation :source))
+        (data:record :method "copy")))))
+
+(define storage:reuse
+  (storage:reuse-when (network [observation] true)))

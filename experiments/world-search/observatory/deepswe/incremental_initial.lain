@@ -1,0 +1,7 @@
+;; Ask the author to choose. One correction is available on rejection.
+(define plan
+  (plan:repeat
+    (network [board]
+      (allocation:workers board
+        (if (< (data:get board :rejected) 2) (data:vector "architect") (data:vector))
+        30000))))

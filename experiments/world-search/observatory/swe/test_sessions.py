@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from unittest import mock
 
+import bridge_session
 import graph_solve
 import solve
 from review import opening_ms, planner_ms
@@ -28,7 +29,7 @@ class SessionTest(unittest.TestCase):
             finally:
                 self.closed.append(channel)
 
-        self.enterContext(mock.patch.object(solve,"bridge",fake))
+        self.enterContext(mock.patch.object(bridge_session,"bridge",fake))
         self.sessions=self.enterContext(solve.BridgeSessions(None))
 
     def solve_one(self):

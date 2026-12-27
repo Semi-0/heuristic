@@ -1,0 +1,168 @@
+--- a/experiments/world-search/observatory/deepswe/audit_dispatch.py
++++ b/experiments/world-search/observatory/deepswe/audit_dispatch.py
+@@ -36,7 +36,7 @@
+     uid = review["id"]
+     context, = [r for r in items("context") if r["request"] == uid]
+     sent = clients(path,"request")[uid]
+-    body = packet(sent["request"],LIMIT)
++    body = packet(sent["request"],control.LIMIT)
+     messages = body["messages"]
+     header = json.loads(messages[2]["content"])
+     board = header["experiment"]
+@@ -81,7 +81,7 @@
+                 temperature=body["temperature"], template=body["chat_template_kwargs"], cap=body["max_tokens"])
+
+ def audit(prior, target, control=dispatch_flash):
+-    PROFILE = control.PROFILE
++    PROFILE, limits = control.PROFILE, control.LIMIT
+     answer,agent = control.prepare(prior)
+     root = target/"live"
+     path = root/PROFILE
+@@ -89,7 +89,7 @@
+     result = load(root/"terminal.json")
+     require(result == load(path/"result.json") and result["case"] == CASE+1 and
+             result["arm"] == PROFILE and result["delay"] == DELAY and
+-            load(path/"replies.json") == scripts and load(root/"settings.json") == settings(agent),
++            load(path/"replies.json") == scripts and load(root/"settings.json") == control.settings(agent),
+             "Changed terminal, settings or scripts")
+     history = History(path)
+     events = list(history.events.values())
+@@ -98,12 +98,12 @@
+         return [r for r in events if r["kind"]==kind and (role is None or r["role"]==role)]
+
+     first = first_review(path,history,agent,control)
+-    grants_and_leases(path,history,get,result,LIMIT)
++    grants_and_leases(path,history,get,result,limits)
+     checks,jumps,winner,proof = verify_repair(path,CASE,get,result,fixed_first=False)
+     orders = get("order")
+     orders_used = [(o["seconds"]-o["elapsed"],o["seconds"]) for o in orders]
+     sent,received = clients(path,"request"),clients(path,"response")
+-    payloads,cost = streams(root,path)
++    payloads,cost = streams(root,path,limits=limits)
+     counts = Counter()
+     turns = []
+     grants = get("model_request")
+@@ -124,10 +124,10 @@
+         if fixture != {"live":True}:
+             continue
+         trace = sent.pop(key)
+-        body = packet(trace["request"],LIMIT)
++        body = packet(trace["request"],limits)
+         k, = [k for k,(w,_) in enumerate(payloads) if w["body"] == body]
+         wire,timing = payloads.pop(k)
+-        reply = check_trace(trace,received.pop(key),req,wire,LIMIT)
++        reply = check_trace(trace,received.pop(key),req,wire,limits)
+         terminal, = [e for e in events if e["role"]==role and
+                      e["kind"] in ("model_reply","retired","ignored") and e["request"] == key]
+         p = ctx["projection"]
+@@ -135,8 +135,22 @@
+                 and req["lease"] == ctx["lease"] == terminal["lease"] and
+                 req["seconds"] <= ctx["seconds"] <= terminal["seconds"] and
+                 p["status"]=="ready" and p["tokens"]==timing["prompt"] and
+-                p["limit"]==LIMIT.context and p["reserve"]==LIMIT.output, "Context or grant mismatch")
++                p["limit"]==limits.context and p["reserve"]==body["max_tokens"], "Context or grant mismatch")
+         header = json.loads(messages[2]["content"])
++        if hasattr(limits,"minimum_thinking"):
++            grant, = [o["decision"] for o in orders if any(
++                x["request"]==req["lease"] for x in o["decision"].get("issued",[]))]
++            entries = [r for r in grant.get("outputs",[]) if r["role"]==role]
++            require(len(entries)<=1, "Conflicting generation limits")
++            cap = entries[0]["tokens"] if entries else limits.output
++            thinking = entries[0].get("thinking") if entries else None
++            expected = dict(min=limits.minimum_output,max=limits.output,this_turn=cap,
++                            includes="reasoning and final response tokens")
++            if thinking is not None:
++                expected["thinking_token_budget"]=thinking
++            require(body["max_tokens"]==cap and body.get("thinking_token_budget")==thinking
++                    and header["generation_budget"]==expected, "Authorization or provider budget differs")
++            timing.update(cap=cap,thinkingBudget=thinking)
+         seen = []
+         for output in outputs:
+             if output["ref"] in p["ids"]:
+--- a/experiments/world-search/observatory/deepswe/audit_concurrent_feedback.py
++++ b/experiments/world-search/observatory/deepswe/audit_concurrent_feedback.py
+@@ -18,17 +18,17 @@
+ from task_owner import reconcile
+
+
+-def streams(root, path):
++def streams(root, path, *, limits=LIMIT):
+     owner = load(path/"owner.json")
+     balance = load(path/"balance.json")
+     reconcile(balance["balance"],balance["charges"],path/"meter.jsonl")
+     meter = rows(path,"meter.jsonl")
+     require(owner["route"] == "http" and meter[0]["event"] == "open" and
+-            meter[0]["limits"] == asdict(LIMIT) and meter[-1]["event"] == "close" and
++            meter[0]["limits"] == asdict(limits) and meter[-1]["event"] == "close" and
+             sum(e["event"] == "close" for e in meter) == 1 and
+             [e["seq"] for e in meter] == list(range(len(meter))) and
+             all(a["seconds"] <= b["seconds"] for a,b in zip(meter,meter[1:])) and
+-            all(e["used"]+e["held"]+e["free"] == LIMIT.tokens for e in meter) and
++            all(e["used"]+e["held"]+e["free"] == limits.tokens for e in meter) and
+             meter[-1]["seconds"] <= balance["elapsed"], "Meter totals or clock changed")
+     archive = path/"meter.streams"
+     ids = [e["id"] for e in meter if e["event"] == "request"]
+@@ -43,14 +43,15 @@
+         require([e["event"] for e in records] == ["request","count","reserve","settle","trace"],
+                 "Unexpected withdrawal or incomplete receipt")
+         _,count,res,paid,done = records
+-        wire = transcript(archive,uid,count,res,paid,done,False,limits=LIMIT)
+-        require(not wire["tool"] and res.get("cap",LIMIT.output) == LIMIT.output,"Changed provider")
+-        charges[uid] = (owner["owner"],res["prompt"],LIMIT.output,paid["completion"],paid["finish"])
++        wire = transcript(archive,uid,count,res,paid,done,False,limits=limits)
++        cap = res.get("cap",limits.output)
++        require(not wire["tool"] and limits.permits(cap),"Changed provider")
++        charges[uid] = (owner["owner"],res["prompt"],cap,paid["completion"],paid["finish"])
+         timing = dict(start=res["seconds"],settled=paid["seconds"],firstSeconds=done["first_ns"]/1e9,
+                       prompt=res["prompt"],completion=paid["completion"],finish=paid["finish"],
+                       reasoning=wire["usage"].get("completion_tokens_details",{}).get("reasoning_tokens"))
+         payloads.append((wire,timing))
+-    check_supply(root,charges,owners=1,limits=LIMIT,accounts={owner["owner"]})
++    check_supply(root,charges,owners=1,limits=limits,accounts={owner["owner"]})
+     return payloads,dict(calls=len(ids),tokens=balance["charges"]["used"],
+                          wall=balance["elapsed"],peak=max(e["active"] for e in meter))
+
+--- a/experiments/world-search/observatory/deepswe/dispatch_replay.py
++++ b/experiments/world-search/observatory/deepswe/dispatch_replay.py
+@@ -26,10 +26,15 @@
+         ctx, = [e for e in events if e["k"]=="context" and
+                 e["r"]==t["role"] and e["t"]==ms(t["context"])]
+         ctx["liveTurn"] = True
++        if t.get("thinkingBudget") is not None:
++            ctx["budget"] = [t["thinkingBudget"],t["cap"]]
++            receipt["generation"] = [t["reasoning"],t["completion"],t["finish"]]
+         if "acted" in t:
+             action, = [e for e in events if e["k"]=="intent" and
+                        e["r"]==t["role"] and e["t"]==ms(t["acted"])]
+             action["liveTurn"] = True
++            if t.get("thinkingBudget") is not None and t["finish"]=="length":
++                action["cutReview"] = True
+             if "unavailable" in t:
+                 action["workerAction"] = True
+     first = data["first"]
+@@ -48,6 +53,8 @@
+                 proof=ms(data["proof"]) if data["verified"] else None)
+     if "question" in agent.assembly["ports"]:
+         card["label"] = "Flash · Planner question"
++    if any("budget" in e for e in events):
++        card["label"] = "Flash · Review budget"
+     page = render([card])
+     for old,new in [
+         ("'DDB to planner',time(s.planner),'Worker context '+time(s.worker)",
+@@ -86,6 +93,16 @@
+  if(!b)return""")]:
+         require(page.count(old)==1, "Unexpected renderer hook "+old)
+         page = page.replace(old,new)
++    if any("budget" in e for e in events):
++        label = "e.workerAction?'Worker action rejected'"
++        require(page.count(label)==1,"Review action label")
++        page=page.replace(label,"e.cutReview?'Review cut short':"+label)
++        hook = " if(e.workerAction)"
++        require(page.count(hook)==1,"Review details hook")
++        page=page.replace(hook,""" if(e.cutReview)\n   panel.append(element(\x27p\x27,\x27Flash reached the output limit. The incomplete response was rejected.\x27))\n if(e.budget)
++   panel.append(element('p','Thinking budget '+num(e.budget[0])+' within '+num(e.budget[1])+' total output tokens.'))
++ if(e.generation)
++   panel.append(element('p','Reported reasoning '+num(e.generation[0])+' of '+num(e.generation[1])+' completion tokens · '+e.generation[2]+'.'))\n"""+hook)
+     print(len(journal),"records",len(events),"projected events",meta)
+     return page
+

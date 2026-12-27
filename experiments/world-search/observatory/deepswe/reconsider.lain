@@ -1,0 +1,20 @@
+;; Fixed choices for the offline review control. The worker scripts do
+;; not decide the change of assignment or the time to make it.
+(define test-job
+  (delegation:job strategy:observations "test" "right" 20000 "Check the first candidate"))
+(define independent
+  (delegation:job strategy:observations "independent" "tool" 120000 "Look for an alternative"))
+(define jobs (data:vector test-job independent))
+(define remember
+  (network [count rows board]
+    (+ count (data:count (attempts:failed rows)))))
+(define refuted
+  (network [live rows state board]
+    (data:column (attempts:failed rows) :source)))
+(define review
+  (network [selected state board]
+    (define ready (and (= state 1) (= (data:column selected :id) (data:vector "test"))))
+    (define replacement (delegation:job board "repair" "late" 60000 "Check a different candidate"))
+    (data:get (data:record true (data:vector replacement) false (data:vector)) ready)))
+(define timed (plan:delegate-on refuted jobs 0 remember review))
+(define plan (plan:catalog journal:provenance timed))

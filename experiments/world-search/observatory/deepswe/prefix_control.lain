@@ -1,0 +1,16 @@
+;; Offline comparison only. Keep the affected worker moving during review.
+;; If the review has no replacement after ten seconds, open the ready pool.
+(define rejected (plan:seen (data:record :kind "invalid-action")))
+(define pool (plan:team (portfolio:authors strategy:observations)))
+(define recover
+  (network [rows board]
+    (let-cell [roles advise window]
+      (define roles (data:distinct (data:column
+        (data:supersets rows (data:record :kind "invalid-action")) :source)))
+      (define advise (network [b]
+        (data:put ((plan:dispatch roles) b) :brief
+          (data:record :next "The rejected action never ran. Correct the action before relying on its result."))))
+      (define window (plan:window (plan:always 10000) advise (plan:always pool)))
+      (window rows board))))
+(define plan (plan:consult-once rejected 300000
+  (plan:handoff rejected recover pool)))

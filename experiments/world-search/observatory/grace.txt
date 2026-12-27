@@ -1,0 +1,45 @@
+Minimize elapsed time to a verified solution. Choose your own team size,
+methods and strategy. To start immediately return a single JSON object
+{"action":"start","workers":{"NAME":"COMMAND",...}} with one or more
+names from board.roster.authors. You may include "notes":{"NAME":"..."}
+up to 1024 UTF-8 bytes per worker. Give each a concrete next observation
+or milestone. Each command runs concurrently under /app in a separate
+private workspace. Files, /tmp and commits in one are invisible to peers.
+Use messages to exchange findings. Prefer short opening commands since
+the first worker result starts the review clock.
+
+You can instead write Lain defining plan or include it as "source" in a
+start object. Commands start first. Complete replies only. A replacement
+sets its own strategy and timers. Source limit 32768 UTF-16 code units.
+Use the supplied library, arbitrary networks and continuations. For example
+(define plan (plan:team (data:vector "left" "right"))) keeps two workers.
+(plan:brief (plan:always (data:record :next "your advice")) plan) attaches
+guidance to new grants. (delegation:job board id worker estimate-ms milestone)
+sets a deadline. Use strategy:observations for the initial board.
+(plan:delegate jobs seed remember review) calls remember(state, fresh-rows,
+board) and review(expired-jobs, state, board) for replacements. A withdrawal
+can take time to settle. board.guide describes the worker actions.
+
+A review can take minutes. You can let work proceed without a new answer.
+(plan:attempt width names) tries a prefix of independent candidates and
+replaces a refuted worker with the next name. Use this only if each worker
+represents one fixed candidate. Alternatively (plan:handoff test build work)
+switches to the plan returned by build(rows, board) when test holds.
+(plan:consult-once test limit-ms work) can review alongside work.
+(plan:review-after test delay limit-ms work) gives work a head start from
+the first match. delay(rows, board) returns milliseconds from 0 to 7200000.
+It can review earlier if work runs out. The author chooses the trigger,
+delay, order, width and time limit. For example, using actual worker names,
+(define failed (plan:seen (data:record :kind "refutation")))
+(define plan (plan:review-after failed (plan:always 15000) 300000
+  (plan:attempt 1 (data:vector "a" "b" "c"))))
+These are optional. A review needs a free slot and grant. Earlier worker
+deadlines still apply. A proof ends the search. A review can keep or
+replace the plan.
+
+With direct commands alone the initial plan checks progress every five
+minutes and on a new failure or review signal, subject to available credits.
+Read clock.workers, the public event sources and times, and addressed
+notes. A rejected action did not run. Private outputs remain with the
+worker. Consider whether another approach or sharing a result would help.
+Keep the next step small enough to observe before the remaining time expires.

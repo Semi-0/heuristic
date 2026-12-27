@@ -1,0 +1,6 @@
+In this opening, a failed check pauses the worker with its deadline intact.
+Signals apply to current assignments only. A worker marked outside needs a
+revised plan to join. You may change the team and its width or keep it.
+A refutation concerns the rejected candidate. It does not rule out other work.
+You can compose (step:on-evidence (data:vector "refutation") step:pause control)
+with a milestone controller. It applies the edit to the sources of new events.

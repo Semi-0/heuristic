@@ -1,0 +1,9 @@
+;; Request an allocation, then one correction. If neither candidate
+;; resolves, spend no further turns on the author and end unverified.
+(define choose
+  (network [b]
+    (allocation:workers b
+      (if (< (data:get b :rejected) 2) (data:vector "architect") (data:vector)) 30000)))
+(define accepted (choose strategy:observations))
+(define wake-on (data:vector))
+(define on-wake (portfolio:repeat choose))

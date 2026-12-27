@@ -25,14 +25,16 @@
       (throw (ex-info "Qwen observation HTTP failure" {:path path :http-status (.statusCode response)})))
     (.body response)))
 
-(defn token-count [request]
-  (let [response (json/read-json (http! "/tokenize" {:model model :messages (:messages request)
-                                                    :add_generation_prompt true :add_special_tokens false
-                                                    :chat_template_kwargs template}))
-        n (:count response)]
-    (when-not (and (nat-int? n) (= n (count (:tokens response))))
-      (throw (ex-info "Invalid tokenizer result" {:count n})))
-    n))
+(defn token-count
+  ([request] (token-count request template))
+  ([request chat-template]
+   (let [response (json/read-json (http! "/tokenize" {:model model :messages (:messages request)
+                                                     :add_generation_prompt true :add_special_tokens false
+                                                     :chat_template_kwargs chat-template}))
+         n (:count response)]
+     (when-not (and (nat-int? n) (= n (count (:tokens response))))
+       (throw (ex-info "Invalid tokenizer result" {:count n})))
+     n)))
 
 (defn idle! [request checkpoint]
   (let [deadline (+ (System/currentTimeMillis) 21600000)]

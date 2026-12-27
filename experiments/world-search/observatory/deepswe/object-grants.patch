@@ -1,0 +1,230 @@
+--- a/experiments/world-search/observatory/meter.py
++++ b/experiments/world-search/observatory/meter.py
+@@ -59,7 +59,19 @@
+         require(self.minimum_thinking < self.output, "No room for an answer")
+
+
++@dataclass(frozen=True)
++class ObjectLimits(ReasoningLimits):
++    """Owner opts into the provider's JSON object protocol for selected grants."""
++    object_version: int = 1
++
++    def __post_init__(self):
++        super().__post_init__()
++        require(self.object_version == 1, "Unknown object protocol")
++
++
+ def decode_limits(fields):
++    if "object_version" in fields:
++        return ObjectLimits(**fields)
+     if "minimum_thinking" in fields:
+         return ReasoningLimits(**fields)
+     return (TurnLimits if "minimum_output" in fields else Limits)(**fields)
+@@ -71,6 +83,8 @@
+                "chat_template_kwargs", "temperature", "max_tokens", "max_completion_tokens"}
+     if isinstance(limits, ReasoningLimits):
+         allowed.add("thinking_token_budget")
++    if isinstance(limits, ObjectLimits):
++        allowed.add("response_format")
+     require(isinstance(raw, dict) and raw.keys() <= allowed and raw.get("model") == MODEL
+             and raw.get("stream") is True and raw.get("stream_options") == {"include_usage": True}
+             and raw["stream_options"]["include_usage"] is True, "Unexpected model request")
+@@ -100,6 +114,9 @@
+         require(natural(thought) and limits.minimum_thinking <= thought < caps[0],
+                 "Invalid thinking budget")
+         result["thinking_token_budget"] = thought
++    if "response_format" in raw:
++        require(raw["response_format"] == {"type":"json_object"}, "Unexpected response format")
++        result["response_format"] = {"type":"json_object"}
+     if "tools" in raw or "tool_choice" in raw:
+         tools = raw.get("tools")
+         require(isinstance(tools, list) and tools and raw.get("tool_choice") == "auto" and
+@@ -182,13 +199,15 @@
+     def observe(self, facts):
+         s = self.status()
+         # A fixed ceiling is observable without enabling variable grants.
+-        facts = {k:v for k,v in facts.items() if k not in ("output-min","output-max","output-fixed","thinking-min")}
++        facts = {k:v for k,v in facts.items() if k not in ("output-min","output-max","output-fixed","thinking-min","object-version")}
+         if isinstance(self.limits, TurnLimits):
+             facts = dict(facts, **{"output-min":self.limits.minimum_output, "output-max":self.limits.output})
+         else:
+             facts["output-fixed"] = self.limits.output
+         if isinstance(self.limits, ReasoningLimits):
+             facts["thinking-min"] = self.limits.minimum_thinking
++        if isinstance(self.limits, ObjectLimits):
++            facts["object-version"] = self.limits.object_version
+         return {**facts, "tokens-free": 0 if s["closed"] else s["free"],
+                 "tokens-held": s["held"], "tokens-spent": s["used"],
+                 "calls-free": 0 if s["closed"] else self.limits.calls - s["calls"]}
+--- a/experiments/world-search/observatory/allocation.clj
++++ b/experiments/world-search/observatory/allocation.clj
+@@ -150,13 +150,15 @@
+     {:plan (if (vector? source) (into [author] source) (str author "\n" source))
+      :prior prior :origin origin}))
+
+-(defn- outputs? [rows credits {:keys [output-min output-max thinking-min]}]
++(defn- outputs? [rows credits {:keys [output-min output-max thinking-min object-version]}]
+   (and (pos-int? output-min) (pos-int? output-max) (<= output-min output-max 131071)
+        (names? credits) (vector? rows) (<= 1 (count rows) (count credits))
+        (every? (fn [{:keys [role tokens thinking] :as row}]
+                  (and (map? row) ((set credits) role) (pos-int? tokens) (<= output-min tokens output-max)
+-                      (or (= #{:role :tokens} (set (keys row)))
+-                          (and (= #{:role :tokens :thinking} (set (keys row)))
++                      (or (not (contains? row :json-object))
++                          (and (= 1 object-version) (true? (:json-object row))))
++                      (or (= #{:role :tokens} (disj (set (keys row)) :json-object))
++                          (and (= #{:role :tokens :thinking} (disj (set (keys row)) :json-object))
+                                (pos-int? thinking-min) (pos-int? thinking)
+                                (<= thinking-min thinking) (< thinking tokens)))))
+                rows)
+--- a/experiments/world-search/observatory/solve_port.clj
++++ b/experiments/world-search/observatory/solve_port.clj
+@@ -25,10 +25,11 @@
+                            (fn [{:keys [payload request]} uuid]
+                              ;; Reading the promise first ensures the order has committed.
+                              (let [call @payload
+-                                   {:keys [tokens thinking]} (get @outputs request)
++                                   {:keys [tokens thinking json-object]} (get @outputs request)
+                                    answer (invoke (cond-> call
+                                                     tokens (assoc :output tokens)
+-                                                    thinking (assoc :thinking thinking)) uuid)]
++                                                    thinking (assoc :thinking thinking)
++                                                    json-object (assoc :json-object true)) uuid)]
+                                (require! (and (= :reply (:kind answer))
+                                               (or (#{"stop" "length" "tool_calls" "content_filter"}
+                                                    (:finish-reason answer))
+@@ -93,7 +94,7 @@
+       (do
+         (require! (and (nil? job) (map? turn) (not (contains? call :messages)))
+                   "Counted turn required or already preparing")
+-        (require! (not-any? #(contains? turn %) [:output :thinking]) "Only a grant can set generation limits")
++        (require! (not-any? #(contains? turn %) [:output :thinking :json-object]) "Only a grant can set generation limits")
+         (let [limit (:tokens (get @outputs lease))
+               input (cond-> (assoc turn :remaining (:remaining board)) limit (assoc :output limit))]
+           (if prepare
+@@ -124,7 +125,7 @@
+ (defn start! [{:keys [pending turns] :as session} lease call]
+   (let [p (get @pending lease)]
+     (require! (and p (not (realized? p)) (string? (:id call)) (not (contains? call :output))
+-                   (not (contains? call :thinking)))
++                   (not (contains? call :thinking)) (not (contains? call :json-object)))
+               "Missing, spent or modified grant")
+     (cond
+       (:review call) (delegate! session p lease call)
+--- a/experiments/world-search/observatory/swe/bridge.clj
++++ b/experiments/world-search/observatory/swe/bridge.clj
+@@ -45,7 +45,7 @@
+
+ (defn- bounded-transport [settings]
+   (let [send! (completion/completion-transport settings)]
+-    (fn [{:keys [output thinking] :as request}]
++    (fn [{:keys [output thinking json-object] :as request}]
+       (if output
+         (do
+           (when-not (and (pos-int? output) (<= output (:max-tokens settings)))
+@@ -54,15 +54,17 @@
+             (throw (ex-info "Invalid thinking budget" {})))
+           ((completion/completion-transport
+              (cond-> (assoc settings :max-tokens output)
+-               thinking (assoc :thinking-token-budget thinking)))
+-           (dissoc request :output :thinking)))
+-        (send! (dissoc request :output :thinking))))))
+-
+-(defn- reply [transport {:keys [id messages deadline request-uuid output thinking]}]
++               thinking (assoc :thinking-token-budget thinking)
++               json-object (assoc :json-object true)))
++           (dissoc request :output :thinking :json-object)))
++        (send! (dissoc request :output :thinking :json-object))))))
++
++(defn- reply [transport {:keys [id messages deadline request-uuid output thinking json-object]}]
+   (try
+     (let [v (transport {:id id :messages messages :deadline-at-ms deadline :request-uuid request-uuid
+                         :output (when request-uuid output)
+                         :thinking (when request-uuid thinking)
++                        :json-object (when request-uuid json-object)
+                         :cancelled? #(.isInterrupted (Thread/currentThread))})]
+       (select-keys v [:kind :text :finish-reason :truncated? :usage]))
+     (catch Exception _ {:kind :error})))
+--- a/src/lain_harness/completion.clj
++++ b/src/lain_harness/completion.clj
+@@ -107,7 +107,7 @@
+         (assoc :tool-calls (mapv #(assoc %2 :index %1) (range) (:tool_calls message)))))))
+
+ (defn completion-transport
+-  [{:keys [stream? endpoint model timeout-ms max-tokens api-key enable-thinking reasoning-effort thinking-token-budget temperature
++  [{:keys [stream? endpoint model timeout-ms max-tokens api-key enable-thinking reasoning-effort thinking-token-budget json-object temperature
+            tools decode-response]
+     :or {endpoint "http://127.0.0.1:18320/v1" model "qwen3.8-flash-next"
+          timeout-ms (:timeout-ms sampling-defaults) max-tokens (:max-tokens sampling-defaults)
+@@ -119,7 +119,8 @@
+                  (number? temperature) (<= 0 temperature 2)
+                  (or (nil? enable-thinking) (boolean? enable-thinking))
+                  (or (nil? reasoning-effort) (#{"medium" "low" "xhigh"} reasoning-effort))
+-                 (or (nil? thinking-token-budget) (pos-int? thinking-token-budget)))
++                 (or (nil? thinking-token-budget) (pos-int? thinking-token-budget))
++                 (or (nil? json-object) (boolean? json-object)))
+     (throw (ex-info "Invalid model transport configuration" {})))
+   (fn [{:keys [id text messages cancelled? on-text on-thinking on-tool deadline-at-ms request-uuid]}]
+     (when (cancelled?) (throw (InterruptedException. "Request cancelled")))
+@@ -135,7 +136,8 @@
+                  tools (assoc :tools tools :tool_choice "auto")
+                  (some? enable-thinking) (assoc-in [:chat_template_kwargs :enable_thinking] enable-thinking)
+                  (and enable-thinking reasoning-effort) (assoc-in [:chat_template_kwargs :reasoning_effort] reasoning-effort)
+-                 thinking-token-budget (assoc :thinking_token_budget thinking-token-budget))
++                 thinking-token-budget (assoc :thinking_token_budget thinking-token-budget)
++                 json-object (assoc :response_format {:type "json_object"}))
+           builder (-> (HttpRequest/newBuilder
+                        (URI/create (str (str/replace endpoint #"/$" "") "/chat/completions")))
+                       (.timeout (Duration/ofMillis timeout-ms))
+--- a/experiments/world-search/observatory/effect_port.py
++++ b/experiments/world-search/observatory/effect_port.py
+@@ -231,6 +231,10 @@
+                         if r["role"] in issued and "thinking" in r}
+             if thinking:
+                 grant["thinking_limits"] = thinking
++            objects = [r["role"] for r in decision["outputs"]
++                       if r["role"] in issued and r.get("json-object") is True]
++            if objects:
++                grant["json_objects"] = objects
+         dispatch = dict(board, allocation=grant)
+         if self.guide is not None:
+             dispatch["guide"] = self.guide
+--- a/experiments/world-search/observatory/dialogue.py
++++ b/experiments/world-search/observatory/dialogue.py
+@@ -45,6 +45,8 @@
+         thinking = board.get("allocation",{}).get("thinking_limits",{}).get(role)
+         if thinking is not None:
+             header["generation_budget"]["thinking_token_budget"] = thinking
++        if role in board.get("allocation",{}).get("json_objects",[]):
++            header["generation_budget"]["response_format"] = "json_object"
+     elif "output-fixed" in board:
+         header["generation_budget"] = dict(this_turn=board["output-fixed"], fixed=True,
+                                            includes="reasoning and final response tokens")
+--- a/experiments/world-search/observatory/object_split.lain
++++ b/experiments/world-search/observatory/object_split.lain
+@@ -15,7 +15,9 @@
+               (define limits (forecast rows board o))
+               (define entry (data:record :role role :tokens (data:get limits :tokens)
+                                          :thinking (data:get limits :thinking)))
+-              (data:put o :outputs (data:add others entry)))))
++              (data:put o :outputs (data:add others
++                (data:pick (data:has? limits :json-object)
++                  (data:put entry :json-object (data:get limits :json-object)) entry))))))
+         (define active (and (data:has? board :thinking-min)
+                             (step:member role (data:get offer :credits))))
+         ((data:pick active apply keep) offer)))))
+--- a/experiments/world-search/observatory/deepswe/audit_dispatch.py
++++ b/experiments/world-search/observatory/deepswe/audit_dispatch.py
+@@ -148,6 +148,12 @@
+                             includes="reasoning and final response tokens")
+             if thinking is not None:
+                 expected["thinking_token_budget"]=thinking
++            fmt = None
++            if entries and entries[0].get("json-object") is True:
++                fmt = dict(type="json_object")
++                expected["response_format"]="json_object"
++                timing["responseFormat"]="json_object"
++            require(body.get("response_format")==fmt, "Response format differs from the grant")
+             require(body["max_tokens"]==cap and body.get("thinking_token_budget")==thinking
+                     and header["generation_budget"]==expected, "Authorization or provider budget differs")
+             timing.update(cap=cap,thinkingBudget=thinking)

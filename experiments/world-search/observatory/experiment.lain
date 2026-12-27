@@ -1,0 +1,33 @@
+;; A selector takes a scalar and the current board. Its result has an
+;; ordered role proposal, a source Situation and the sampled alternatives.
+;; Only the solve ledger can turn a proposal into worker requests.
+(define experiment:route
+  (network [branch label]
+    (allocation:trial branch label (network [roles b] roles))))
+
+;; Compare offers on one immutable view. Strict improvement keeps the
+;; first branch on ties. The resulting selector can compete again.
+(define experiment:prefer
+  (network [score rows left right]
+    (allocation:prefer
+      (network [b a] (< (score a rows) (score b rows))) left right)))
+
+;; Route through the latest eligibility and keep outstanding leases.
+(define experiment:grant
+  (network [choice b]
+    (define order (data:get choice :order))
+    (define eligible (allocation:among order (portfolio:ready b)))
+    (allocation:workers b eligible 30000)))
+
+;; Retain the winning source only on an accepted order. The next wake
+;; closes over the winner. A later author can instead use strategy:prior.
+(define experiment:adopt
+  (network [choice b next]
+    (data:record :plan (experiment:grant choice b)
+      :trials (data:get choice :trials) :retain (data:get choice :winner)
+      :wake (data:vector) :then (next (data:get choice :winner)))))
+
+(define experiment:use
+  (network [branch label sample]
+    (define selector (experiment:route branch label))
+    (network [b] (experiment:grant (selector (sample b) b) b))))

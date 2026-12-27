@@ -1,0 +1,6 @@
+;; Feed the same physical supply to independent single- and multi-tool layouts.
+(define storage:plan (workspace:split (data:vector "left" "right" "tool" "late") 4 1))
+(define storage:paths (storage:layout 256 4 128 4))
+(data:record :plan storage:plan
+  :branch ((storage:partition storage:paths) storage:port storage:plan 4096)
+  :native ((storage:single storage:paths) storage:port))

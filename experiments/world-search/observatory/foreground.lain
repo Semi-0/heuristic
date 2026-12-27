@@ -1,0 +1,30 @@
+;; An effect loop is (then initialize listen). Interpose a continuation
+;; before the first matching arm is exposed. The prefix uses the same
+;; receive protocol and leaves all other handlers and tickets in place.
+(define effect:before-first
+  (network [key enter]
+    (network [loop]
+      (define prefix
+        (runner:make
+          (network [s again]
+            (define pending (data:get s :pending))
+            (if (data:has? pending key)
+              (enter (data:get pending key))
+              (if (data:empty? (data:keys pending)) flow:id
+                (receive (effect:arms s) (then effect:accept again)))))))
+      (then (data:get loop :left) (then prefix (data:get loop :right))))))
+
+;; Use the same order handler twice. No grant is fabricated by the
+;; prefix. The second invitation is subject to the live allocation
+;; rule, including refusals and exhausted capacity.
+(define portfolio:foreground
+  (network [workers]
+    (effect:before-first "order"
+      (network [row]
+        (define key (data:get row :id))
+        (define instruction (data:get row :instruction))
+        (define ordered (data:get row :handler))
+        (define lead (data:merge instruction
+          (data:record :ready workers :purpose "explore")))
+        (effect:call key lead
+          (then ordered (effect:call key instruction ordered)))))))

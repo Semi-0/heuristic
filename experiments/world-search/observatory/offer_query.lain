@@ -1,0 +1,12 @@
+(define guard:query
+  (network [input]
+    (let-cell [b origin offer opening brief native apply]
+      (define b (data:get input :board))
+      (define origin (data:get input :origin))
+      (define offer (data:get input :offer))
+      (define opening (data:equal? (portfolio:ready origin) (data:vector "architect")))
+      (define brief (data:get (data:merge (data:record :brief (data:record)) offer) :brief))
+      (define native (data:has? brief :save-due-ms))
+      (define apply (data:pick (or opening native) guard:keep guard:attach))
+      (data:record :done (apply (data:get b :timeline) b offer)))))
+(flow:machine (data:record :next guard:query))

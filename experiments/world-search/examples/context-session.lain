@@ -1,0 +1,38 @@
+(load-lain "observatory/context.lain")
+(load-lain "observatory/strategies.lain")
+(load-lain "search/session.lain")
+
+;; A controlled author proposes a ranker. Both siblings see the same saved
+;; frames. Only numeric cursors enter the instruments, never message bodies.
+(define baseline (strategy:fork strategy:root
+  "(define pick (strategy:instrument (network [i]
+     ((context:project context:recent) (data:at frames i)))))"))
+(define proposal (strategy:revise baseline "pick"
+  "(strategy:instrument (network [i]
+     ((context:project context:refutations) (data:at frames i))))"))
+
+;; Judge coverage outside the proposal. Ties keep the source incumbent.
+(define covers?
+  (network [p] (and (= :ready (data:get p :status))
+                    (data:includes? (data:get p :ids) required))))
+(define compare-views
+  (strategy:compare "pick" (network [b a] (and (covers? b) (= false (covers? a))))))
+(define decision (compare-views baseline proposal 0))
+
+;; Only the selected source survives into the next projection. An updated
+;; cursor may withdraw support. The independent proof has its own port.
+(define example:present
+  (network [s]
+    (define next-cursor (data:get (data:get s :value) :value))
+    (define fresh (strategy:trial (data:get s :policy) "pick" next-cursor))
+    (flow:await (flow:next s :packet (data:get fresh :value))
+      (cell:reference receipt1) (verify (cell:reference receipt1)))))
+(define example:start
+  (network [s]
+    (flow:await s (cell:reference receipt0) example:present)))
+(define stream
+  (search:connect
+    (flow:machine (data:record :situation (initial-situation (world:current)) :next example:start
+      :packet (data:get decision :value) :other (data:get (data:get decision :other) :value)
+      :policy (data:get decision :winner)))))
+(search:observe "context" stream)

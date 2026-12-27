@@ -1,0 +1,5 @@
+;; This author knows neither which probe succeeded nor who got the repair.
+(define choose (experiment:use strategy:prior "route" (network [b] (data:get b :refutations))))
+(define accepted (choose strategy:observations))
+(define wake-on (data:vector))
+(define on-wake (portfolio:repeat choose))

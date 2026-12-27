@@ -1,0 +1,88 @@
+--- a/experiments/world-search/observatory/portfolio_source.py
++++ b/experiments/world-search/observatory/portfolio_source.py
+@@ -34,10 +34,14 @@
+
+     raw = read("portfolios/"+name+".toml", "toml")
+     spec = tomllib.loads(raw.decode())
+-    if set(spec) != {"program", "library", "initial", "author"}:
++    if set(spec) - {"ports"} != {"program", "library", "initial", "author"}:
+         raise ValueError("Incomplete portfolio")
+     program = [["observatory/"+p, sha256(body).hexdigest()] for p,body in files(spec["program"])]
+-    return dict(assembly=dict(name=name, manifest=sha256(raw).hexdigest(), program=program),
++    assembly = dict(name=name, manifest=sha256(raw).hexdigest(), program=program)
++    if "ports" in spec:
++        from portfolio_ports import validate
++        assembly["ports"] = validate(spec["ports"])
++    return dict(assembly=assembly,
+                 initial=read(spec["initial"], "lain").decode(),
+                 author=read(spec["author"], "txt").decode(),
+                 library="\n".join(body.decode() for _,body in files(spec["library"])))
+--- a/experiments/world-search/observatory/deepswe/task_adapter.py
++++ b/experiments/world-search/observatory/deepswe/task_adapter.py
+@@ -20,6 +20,7 @@
+ from solve_session import SolveSession, measurement_columns
+ from journal_tree import Memory
+ import portfolio_source
++import portfolio_ports
+ import scratch as storage
+ from swe.bridge_session import BridgeSessions, Journal
+ from workspaces import (HOME, TOTAL, Workspaces, args, docker, inspect, limits,
+@@ -224,6 +225,8 @@
+             require(portfolio_source.installed(assembly["name"]) ==
+                     dict(assembly=assembly, initial=initial, author=author, library=library),
+                     "Portfolio differs from installed resources")
++            require(not (self.measurements and "registers" in assembly.get("ports", [])),
++                    "Static measurements and dynamic registers share one port")
+             self.assembly = assembly
+         if scratch is not None:
+             self.scratch = scratch
+@@ -244,7 +247,7 @@
+         with (session(traced,log,meter.address,meter.limits.slots) as channel,
+               Branches(cid,task.base,[],emit,deadline=owner.deadline,check=owner.check,
+                        account=meter.supply,log_bytes=self.log_bytes,scratch=scratch_for(self)) as work):
+-            send = owner.channel(channel)
++            send = portfolio_ports.bind(owner.channel(channel), getattr(self, "assembly", None))
+             adapter = None
+             def start(solve,role,uid,purpose,board):
+                 ms = int(1000*(time.time()+owner.deadline-time.monotonic()))
+--- a/experiments/world-search/observatory/portfolios/supervision.toml
++++ b/experiments/world-search/observatory/portfolios/supervision.toml
+@@ -1,3 +1,4 @@
++ports = ["registers", "audience", "deliveries"]
+ program = ["deepswe/open.lain"]
+ library = ["flash/portfolio.lain", "allowance.lain", "front.lain", "agenda.lain", "experiment.lain", "incremental.lain", "route.lain", "supervision.lain", "review_expiry.lain"]
+ initial = "deepswe/supervised.lain"
+--- a/experiments/world-search/observatory/deepswe/supervised.py
++++ b/experiments/world-search/observatory/deepswe/supervised.py
+@@ -1,20 +1,6 @@
+-"""Use the ordinary DDB client with solve-local public policy registers."""
+-from policy_registers import RegisteredOwner
+-from pending_deliveries import delivery_channel
+-from dispatch_scope import scope_channel
+-from task_adapter import DDB
+-from portfolio_source import installed
+-
+-
+-class PortfolioOwner(RegisteredOwner):
+-    def channel(self, send):
+-        return delivery_channel(scope_channel(super().channel(send)))
+-
+-
+-class RegisteredDDB(DDB):
+-    def run(self, task, log, owner, cid, retire):
+-        return super().run(task, log, PortfolioOwner(owner), cid, retire)
++"""Compatibility entry for the original local supervision exercises."""
++from task_adapter import portfolio
+
+
+ def client(*, log_bytes=1048576, scratch=None, assembly="supervision"):
+-    return RegisteredDDB(log_bytes=log_bytes, scratch=scratch, **installed(assembly))
++    return portfolio(log_bytes=log_bytes, scratch=scratch, assembly=assembly)
+--- /dev/null
++++ b/experiments/world-search/observatory/portfolios/milestones.toml
+@@ -0,0 +1,5 @@
++ports = ["registers", "audience", "deliveries"]
++program = ["deepswe/open.lain"]
++library = ["flash/portfolio.lain", "agenda.lain", "experiment.lain", "incremental.lain", "route.lain", "supervision.lain", "review_expiry.lain", "milestones.lain"]
++initial = "deepswe/supervised.lain"
++author = "milestones.txt"

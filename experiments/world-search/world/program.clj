@@ -11,7 +11,7 @@
     (throw (ex-info "Expected a binding name and one Lain expression" {})))
   {:op op :name label :source (str "(define " label " " expression "\n)")})
 
-(defn forms [text]
+(defn- file-forms [text]
   (when-not (and (string? text) (<= 1 (count text) 32768))
     (throw (ex-info "Expected 1–32768 characters of Lain" {})))
   (let [xs (reader/source-forms text)]
@@ -19,6 +19,20 @@
                 (tree-seq coll? seq xs))
       (throw (ex-info "Imports require a host-provided library" {})))
     xs))
+
+;; Constructed by the isolated compiler from supplied text. A plain vector
+;; or map in a world:load action is never a multi-file declaration.
+(deftype Declaration [files parsed])
+
+(defn declaration [files]
+  (when-not (and (vector? files) (<= 2 (count files) 3))
+    (throw (ex-info "Expected two or three source files" {})))
+  (Declaration. files (vec (mapcat file-forms files))))
+
+(defn forms [text]
+  (if (instance? Declaration text)
+    (.-parsed ^Declaration text)
+    (file-forms text)))
 
 (defn names [text]
   (vec (for [f (forms text) :when (and (seq? f) (= 'define (first f)))]
@@ -74,9 +88,15 @@
   ([s parent text] (install s parent (str "branch-" (random-uuid) ".lain") text))
   ([s parent file text]
    (forms text)
+   ;; All files publish into one frame. A library may use an author
+   ;; binding before the author defines it. Only assign local file IDs.
    (let [frame (ids/new-node-id)
+         files (if (instance? Declaration text)
+                 (mapv (fn [i body] [(str file "/" i ".lain") body])
+                       (range) (.-files ^Declaration text))
+                 [[file text]])
          next-session (session/extend-session
                        s (session/session-extension
                           {:id file :target frame :frames {frame {:parent parent :bindings []}}
-                           :files {file text}}))]
-     [next-session frame file])))
+                           :files (into {} files)}))]
+     [next-session frame (first (peek files))])))

@@ -1,0 +1,14 @@
+Return a single Lain plan and short ;; assignments. Choose any subset of
+board.roster.authors. Your slot is released before they start. The general
+hint to invite architect applies only when listed. Here workers can revise.
+
+;; left trace the cause, right reproduce. Share findings and revise if useful.
+(define plan (plan:team (data:vector "left" "right")))
+
+Workers see your source. For competing implementations with probes that
+return 0 for success or 1 for a miss, an optional alternative is
+(define plan (plan:reserve "left" "right" (plan:team (data:vector "tool"))))
+Each entrant should share its probe once, then use inspect for private work.
+A rejected or duplicate patch redirects to its peer. If both routes fail,
+the supplied plan runs. A normal plan:race keeps the first successful route.
+Use revise for a replacement. Custom Lain plans compose with plan:run.

@@ -1,0 +1,35 @@
+;; Example author reply. Compare the pressure observed by two portfolio
+;; strategies, then bind the amount of outstanding uncertainty in the
+;; winning world. Keep the unbound strategy for the next invocation.
+(define incumbent (strategy:fork strategy:prior
+  "(define search-team (strategy:instrument (network [waiting]
+     (data:record :cost (+ waiting waiting)
+       :width (strategy:instrument (network [uncertain] (if (< 1 uncertain) 3 2)))))))"))
+(define challenger (strategy:revise incumbent "search-team"
+  "(strategy:instrument (network [waiting]
+     (data:record :cost 1 :width (strategy:instrument (network [uncertain] 1)))))"))
+(define compare-teams
+  (strategy:compare "search-team" (network [b a] (< (data:get b :cost) (data:get a :cost)))))
+(define author:roles (data:vector "propose" "inspect" "derive"))
+(define author:solo (allocation:fixed
+  (allocation:offer (data:vector "inspect") (data:vector "inspect") 1000)))
+(define author:idle (allocation:fixed (allocation:offer (data:vector) (data:vector) 200)))
+(define author:select
+  (network [choice board]
+    (let-cell [measurement crew propose]
+      (define measurement (strategy:advance choice :width (data:get board :uncertain)))
+      (define crew (data:take author:roles (data:get measurement :value)))
+      (define propose (allocation:first "propose"
+        (allocation:fixed (allocation:offer crew crew 500))))
+      ((allocation:when (network [b] (= 0 (data:get b :remaining))) author:idle
+         (allocation:when (network [b] (< 0 (data:get b :progress))) author:solo propose))
+       board))))
+(define author:react
+  (network [events board]
+    (let-cell [decision]
+      (define decision (compare-teams incumbent challenger (data:get board :waiting)))
+      (data:record :plan (author:select decision board)
+        :retain (data:get decision :winner) :wake (data:vector) :then author:react))))
+(define accepted (allocation:offer (data:take author:roles 2) (data:take author:roles 2) 500))
+(define wake-on (data:vector))
+(define on-wake author:react)

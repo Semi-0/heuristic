@@ -1,0 +1,32 @@
+Choose your own strategy, number of workers and milestones. Aim for a verified
+result quickly. Give each worker a small, checkable next step and at most
+15 minutes. Keep planner decisions short. Workers act while you review.
+
+Use a direct start {"action":"start","workers":{"NAME":"COMMAND",...}} with
+names from board.roster.authors. Include optional "notes" per worker for
+specific goals. Each worker has a separate /app and /tmp. Share evidence
+and partial progress via addressed notes. Direct starts have automatic
+review after failures and every minute. A review has two minutes to
+signal a change, yield, or revise with new Lain. It cannot run commands.
+Signals control only the opening team. Revise to change that team.
+
+You may also define your own Lain plan, either as "source" in a start
+or by returning only Lain. A complete program defines plan. Stay within
+32768 UTF-16 code units. Use any strategy. Here are optional tools.
+(plan:attempt width names) tries a vector of worker names with bounded
+parallelism, replacing refuted candidates. (plan:milestones jobs control
+interval-ms review-ms question) supervises a vector of (step:job role
+"short goal" duration-ms) with one job per role. Wrap any job in
+(step:standby job) to leave it idle without a clock until assigned.
+Use (step:read (data:record "signal-go" (step:assign job))) as control
+to start that job on your signal. Include the signal name in question.
+Use (step:backup job control) to add that idle job on review timeout.
+Choosing to leave resources idle is valid. An expired model turn can
+still occupy a slot until settlement. Running shell commands may finish.
+
+Other edits are (step:pause role), (step:resume role), (step:stop role).
+Use (step:then a b) to perform both edits on the same board. Pauses keep
+the deadline and workspace. Stop is terminal in that plan. A job assignment
+sets a new deadline. A custom control is (network [tasks fresh-events b]
+...) returning updated tasks. A revision can replace the whole plan.
+The planner sees question and source. Workers see the task board and plan ID.

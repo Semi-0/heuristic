@@ -1,0 +1,279 @@
+--- a/experiments/world-search/observatory/portfolio_source.py
++++ b/experiments/world-search/observatory/portfolio_source.py
+@@ -11,6 +11,7 @@
+
+ ROOT = Path(__file__).resolve().parent
+ MODULES = "OBS_PORTFOLIO_MODULES"
++OFFER = "OBS_PORTFOLIO_OFFER"
+
+
+ def installed(name, root=ROOT):
+@@ -34,10 +35,13 @@
+
+     raw = read("portfolios/"+name+".toml", "toml")
+     spec = tomllib.loads(raw.decode())
+-    if set(spec) - {"ports"} != {"program", "library", "initial", "author"}:
++    if set(spec) - {"ports", "offer"} != {"program", "library", "initial", "author"}:
+         raise ValueError("Incomplete portfolio")
+     program = [["observatory/"+p, sha256(body).hexdigest()] for p,body in files(spec["program"])]
+     assembly = dict(name=name, manifest=sha256(raw).hexdigest(), program=program)
++    if "offer" in spec:
++        body = read(spec["offer"], "lain")
++        assembly["offer"] = ["observatory/"+spec["offer"], sha256(body).hexdigest()]
+     if "ports" in spec:
+         from portfolio_ports import validate
+         assembly["ports"] = validate(spec["ports"])
+@@ -51,6 +55,9 @@
+     """Use process-local settings only. Never inherit another session's selection."""
+     env = dict(environment)
+     env.pop(MODULES, None)
++    env.pop(OFFER, None)
+     if assembly is not None:
+         env[MODULES] = json.dumps(assembly["program"], separators=(",",":"))
++        if "offer" in assembly:
++            env[OFFER] = json.dumps(assembly["offer"], separators=(",",":"))
+     return env
+--- a/experiments/world-search/observatory/allocation.clj
++++ b/experiments/world-search/observatory/allocation.clj
+@@ -22,6 +22,25 @@
+      :bootstrap (search/prepare-query template :bootstrap)
+      :continue (search/prepare-query template :continue)
+      :original-author base :order-author orders :author (str orders "\n" (source "outcomes"))}))
++
++(defn installed-source [resource]
++  (when-not (and (vector? resource) (= 2 (count resource)) (every? string? resource)
++                 (re-matches #"observatory/(?:[a-z][a-z0-9_-]*/)*[a-z][a-z0-9_-]*\.lain" (first resource)))
++    (throw (ex-info "Invalid portfolio module" {})))
++  (let [[file digest] resource
++        source (slurp (io/resource file) :encoding "UTF-8")
++        hash (.digest (java.security.MessageDigest/getInstance "SHA-256")
++                      (.getBytes ^String source "UTF-8"))]
++    (when-not (= digest (format "%064x" (java.math.BigInteger. 1 hash)))
++      (throw (ex-info "Portfolio module changed" {:module file})))
++    source))
++
++(defn with-offer [prepared library resource]
++  ;; Only installed Lain code is compiled here. An isolated policy and its
++  ;; continuation never cross this boundary, only validated data does.
++  (if (nil? resource) prepared
++    (let [template (search/open-flow library (installed-source resource))]
++      (assoc prepared :transform (search/prepare-query template :next)))))
+
+ (defn for-version [prepared version]
+   ;; Historical replays select a trusted library, never the text in the trace.
+@@ -140,6 +159,48 @@
+                rows)
+        (apply distinct? (map :role rows))))
+
++(defn- validated [{:keys [observations version] :as sample} answer]
++  (let [plan (:plan answer)
++        annotated? (and (map? plan) (contains? plan :agenda))
++        alarm? (and (map? plan) (contains? plan :alarm))
++        await? (and (map? plan) (contains? plan :await-idle))
++        briefed? (and (map? plan) (contains? plan :brief))
++        bounded? (and (map? plan) (contains? plan :outputs))
++        guarded? (and (map? plan) (contains? plan :rescue))
++        lease (if (map? plan) (dissoc plan :agenda :alarm :await-idle :brief :outputs :rescue) plan)]
++    (cond
++      (and guarded? (not (and (:allow-rescue sample) (true? (:continuation answer))
++                              (:roster observations) (seq (:timeline observations))
++                              (integer? (:rescue plan)) (<= 0 (:rescue plan) 65535))))
++      {:version version :error "A rescue needs a continuation and an entry label from 0 to 65535"}
++      (and bounded? (not (outputs? (:outputs plan) (:credits lease) observations)))
++      {:version version :error "Expected distinct credited roles and output limits within the grant range"}
++      (and briefed? (not (brief? (:brief plan))))
++      {:version version :error "Invalid worker brief"}
++      (and alarm? (not (and (#{true :sample} (:alarm plan)) (true? (:continuation answer))
++                            (seq (:timeline observations)) (:roster observations)
++                            (pos-int? (:wake-ms plan)))))
++      {:version version :error "A timer needs a timeline, a continuation and a positive delay"}
++      (and await? (not (and alarm? (true? (:await-idle plan)))))
++      {:version version :error "An idle wake needs an alarm and explicit true"}
++      (and annotated? (not (agenda? (:agenda plan) (:roster observations))))
++      {:version version :error "Invalid task description"}
++      (and (offer? lease) (valid-restart? sample answer))
++      (cond-> (assoc (select-keys answer [:retained :trials :basis :learned :continuation :resample :restart :reused :phases-ns])
++                     :version version :plan lease)
++        annotated? (assoc :agenda (:agenda plan))
++        guarded? (assoc :rescue (:rescue plan))
++        briefed? (assoc :brief (:brief plan))
++        bounded? (assoc :outputs (:outputs plan))
++        alarm? (assoc :alarm true)
++        await? (assoc :await-idle true)
++        (= :sample (:alarm plan)) (assoc :from-sample true))
++      :else {:version version :error (or (:error answer) "Invalid allocation offer")})))
++
++(defn- observed [board]
++  (cond-> board
++    (get-in board [:clock :workers]) (update-in [:clock :workers] update-keys name)))
++
+ (defn proposal!
+   "Only the isolated worker interprets source. Rebuild a captured callback
+    from its ordered observation history if another request displaced it."
+@@ -149,42 +210,17 @@
+       (let [query (cond-> (assoc declaration :observations observations :timed? true :allow-resample true)
+                     allow-restart (assoc :allow-restart true))
+             answer (query! query)
+-            plan (:plan answer)
+-            annotated? (and (map? plan) (contains? plan :agenda))
+-            alarm? (and (map? plan) (contains? plan :alarm))
+-            await? (and (map? plan) (contains? plan :await-idle))
+-            briefed? (and (map? plan) (contains? plan :brief))
+-            bounded? (and (map? plan) (contains? plan :outputs))
+-            guarded? (and (map? plan) (contains? plan :rescue))
+-            lease (if (map? plan) (dissoc plan :agenda :alarm :await-idle :brief :outputs :rescue) plan)]
+-        (cond
+-          (and guarded? (not (and (:allow-rescue sample) (true? (:continuation answer))
+-                                  (:roster observations) (seq (:timeline observations))
+-                                  (integer? (:rescue plan)) (<= 0 (:rescue plan) 65535))))
+-          {:version version :error "A rescue needs a continuation and an entry label from 0 to 65535"}
+-          (and bounded? (not (outputs? (:outputs plan) (:credits lease) observations)))
+-          {:version version :error "Expected distinct credited roles and output limits within the grant range"}
+-          (and briefed? (not (brief? (:brief plan))))
+-          {:version version :error "Invalid worker brief"}
+-          (and alarm? (not (and (#{true :sample} (:alarm plan)) (true? (:continuation answer))
+-                                (seq (:timeline observations)) (:roster observations)
+-                                (pos-int? (:wake-ms plan)))))
+-          {:version version :error "A timer needs a timeline, a continuation and a positive delay"}
+-          (and await? (not (and alarm? (true? (:await-idle plan)))))
+-          {:version version :error "An idle wake needs an alarm and explicit true"}
+-          (and annotated? (not (agenda? (:agenda plan) (:roster observations))))
+-          {:version version :error "Invalid task description"}
+-          (and (offer? lease) (valid-restart? sample answer))
+-          (cond-> (assoc (select-keys answer [:retained :trials :basis :learned :continuation :resample :restart :reused :phases-ns])
+-                         :version version :plan lease)
+-            annotated? (assoc :agenda (:agenda plan))
+-            guarded? (assoc :rescue (:rescue plan))
+-            briefed? (assoc :brief (:brief plan))
+-            bounded? (assoc :outputs (:outputs plan))
+-            alarm? (assoc :alarm true)
+-            await? (assoc :await-idle true)
+-            (= :sample (:alarm plan)) (assoc :from-sample true))
+-          :else {:version version :error (or (:error answer) "Invalid allocation offer")}))
++            raw (validated sample answer)
++            transform (:transform prepared)]
++        (if (or (:error raw) (nil? transform))
++          raw
++          (let [start (System/nanoTime)
++                plan (transform {:board (observed observations)
++                                 :origin (observed (or (first (:origin sample)) observations))
++                                 :offer (:plan answer)})
++                elapsed (- (System/nanoTime) start)]
++            (validated sample (-> answer (assoc :plan plan)
++                                  (assoc-in [:phases-ns :transform] elapsed))))))
+       (catch InterruptedException e (throw e))
+       (catch Exception _ {:version version :error "Isolated allocation failed"}))
+     {:version version :error "Invalid allocation source"}))
+--- a/experiments/world-search/observatory/swe/bridge.clj
++++ b/experiments/world-search/observatory/swe/bridge.clj
+@@ -141,15 +141,8 @@
+                      (apply distinct? (map first modules)))
+         (throw (ex-info "Invalid installed portfolio" {})))
+       (reduce
+-        (fn [s [file digest]]
+-          (when-not (re-matches #"observatory/(?:[a-z][a-z0-9_-]*/)*[a-z][a-z0-9_-]*\.lain" file)
+-            (throw (ex-info "Invalid portfolio module" {})))
+-          (let [source (slurp (io/resource file) :encoding "UTF-8")
+-                hash (.digest (java.security.MessageDigest/getInstance "SHA-256")
+-                              (.getBytes ^String source "UTF-8"))]
+-            (when-not (= digest (format "%064x" (java.math.BigInteger. 1 hash)))
+-              (throw (ex-info "Portfolio module changed" {:module file})))
+-            (world/source s file source)))
++        (fn [s module]
++          (world/source s (first module) (allocation/installed-source module)))
+         session modules))))
+
+ (defn- portfolio-program [lib]
+@@ -418,7 +411,8 @@
+                                   "flash/width" "flash/slots" "flash/policy"]))
+                          :next))
+         editions (into {} (for [n (range 1 (inc current-edition))] [n (trusted-programs lib n goal proof)]))
+-        allocator (delay (allocation/prepare lib))
++        allocator (delay (allocation/with-offer (allocation/prepare lib) lib
++                           (some-> (System/getenv "OBS_PORTFOLIO_OFFER") json/read-str)))
+         briefing (delay
+                    (search/prepare-query
+                      (search/open-flow (world/library lib "observatory/flash/revision.lain")
+--- a/experiments/world-search/observatory/deepswe/check_guard.clj
++++ b/experiments/world-search/observatory/deepswe/check_guard.clj
+@@ -20,9 +20,12 @@
+           (spit (str output ".cpu") (str (json/write-str info) "\n") :append true))))))
+
+ (let [[file output] *command-line-args*
+-      {:keys [library source board]} (decode (slurp file))
++      {:keys [library source board offer]} (decode (slurp file))
+       measure (monitor iso/query! output)
+-      prepared (a/prepare (search/prepare))
++      compiler (search/prepare)
++      start (System/nanoTime)
++      prepared (a/with-offer (a/prepare compiler) compiler offer)
++      _ (println "Prepared allocation in ms" (quot (- (System/nanoTime) start) 1000000))
+       pool (iso/pool 1 8)
+       authors (get-in board [:roster :authors])
+       mail (zipmap (conj authors "architect") (repeatedly #(java.util.concurrent.LinkedBlockingQueue.)))
+--- a/experiments/world-search/observatory/deepswe/guard_evidence.py
++++ b/experiments/world-search/observatory/deepswe/guard_evidence.py
+@@ -10,7 +10,7 @@
+
+
+ def profile():
+-    original = pilot.client("ddb", assembly="guarded")
++    original = pilot.client("ddb", assembly="monitored")
+     cls = task_owner.CLIENTS["ddb"]
+     config = json.loads(json.dumps(vars(original)))
+     require(type(original) is cls and vars(cls(**config)) == config, "Nonstandard client")
+@@ -26,7 +26,7 @@
+             and sha256(order["source"].encode()).hexdigest()==DIGEST
+             and order["decision"]["offer"]["credits"]==["late"]
+             and "brief" not in order["decision"], "Need a baseline with the original unsupervised decision")
+-    save(target,dict(library=agent.library, source=order["source"],
++    save(target,dict(offer=agent.assembly["offer"], library=agent.library, source=order["source"],
+                      board=order["decision"]["observations"],initial=agent.initial))
+
+
+@@ -34,7 +34,7 @@
+     # The fixture supplies the scheduler's controlled next board. Reconstruct
+     # every register transition independently using the actual Python channel.
+     client = profile()
+-    require(load(probe)["library"] == client.library, "Different installed library")
++    require(load(probe)["offer"] == client.assembly["offer"] and load(probe)["library"] == client.library, "Different installed library")
+     rows = list(map(json.loads, ledger.read_text().splitlines()))
+     require([r["ms"] for r in rows] == [0,60000,61000,120000,121000,155000,170000,1055000,1056000],
+             "Missing a control or terminal sample")
+@@ -56,7 +56,7 @@
+         require(reply["status"]=="scheduled" and reply["issued"]==reply["plan"]["credits"],
+                 "Unexpected grant or refusal")
+         grants.extend(reply["issued"])
+-        cost = sum(reply["phases-ns"][k] for k in ("world","bindings","source","result"))/1e9
++        cost = sum(reply["phases-ns"][k] for k in ("world","bindings","source","result","transform"))/1e9
+         elapsed.append(cost)
+     require(grants == ["late","architect","architect","late","architect","tool","architect"],
+             "Unexpected grant count or order")
+--- a/experiments/world-search/observatory/deepswe/check_guarded_session.py
++++ b/experiments/world-search/observatory/deepswe/check_guarded_session.py
+@@ -73,14 +73,14 @@
+ if __name__=="__main__":
+     archive, root = map(Path, sys.argv[1:])
+     worker.check()
+-    original = pilot.client("ddb", assembly="guarded")
++    original = pilot.client("ddb", assembly="monitored")
+     require(type(original) is task_owner.CLIENTS["ddb"], "Nonstandard client")
+     agent = task_owner.CLIENTS["ddb"](**json.loads(json.dumps(vars(original))))
+     require(pilot.settings(agent)==pilot.settings(original), "Profile lost in child")
+     answer = recorded_answer(archive)
+     root.mkdir(mode=0o700)
+     with patch.object(q.control,"fixture_bridge",interpreter):
+-        result=q.solve(root,q.dry_meter(LIMIT),time.time()+300,CASE,"guarded",answer=answer,
++        result=q.solve(root,q.dry_meter(LIMIT),time.time()+300,CASE,"monitored",answer=answer,
+                        delay=0,goal=goal,choice=choice,reporter=None,participants=participants,
+                        transport="participant_transport.clj",agent=agent)
+     save(root/"result.json",result)
+--- /dev/null
++++ b/experiments/world-search/observatory/portfolios/monitored.toml
+@@ -0,0 +1,6 @@
++ports = ["registers", "audience", "deliveries"]
++program = ["deepswe/open.lain"]
++library = ["flash/portfolio.lain", "agenda.lain", "experiment.lain", "incremental.lain", "route.lain", "supervision.lain", "review_expiry.lain", "milestones.lain"]
++initial = "deepswe/supervised.lain"
++author = "guarded.txt"
++offer = "offer_watch.lain"

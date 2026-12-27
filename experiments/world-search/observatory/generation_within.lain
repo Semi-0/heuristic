@@ -1,0 +1,9 @@
+;; Bound the window seen by a generation forecast. Only the forecast
+;; receives the shorter horizon. The actual offer keeps its alarm.
+(define generation:within
+  (network [horizon forecast]
+    (network [rows board offer]
+      (let-cell [available window]
+        (define available (data:get offer :wake-ms))
+        (define window (step:min available (horizon rows board)))
+        (forecast rows board (data:put offer :wake-ms window))))))

@@ -15,6 +15,8 @@ HERE = Path(__file__).resolve().parent
 WIRED = Path(os.environ.get("WIRED_PROJECTS", "/home/lain/projects/wired-autolith-lain-20261219/benchmarks/goal-replication"))
 ARCHIVE = WIRED / "results/2026-12-18-flash"
 sys.path.insert(0, str(HERE.parent / "swe"))
+sys.path.insert(0, str(HERE.parent))
+from solve_session import SolveSession
 import solve
 from score import require, load, digest
 sys.path.insert(0, str(WIRED))
@@ -170,7 +172,7 @@ class Assignment:
         self.reconsider = True
         self.control(worker.id, "backjump", candidate=key, checkpoint=retry["checkpoint"])
 
-    def request(self, w, feedback=None):
+    def feedback(self, w, feedback):
         if feedback:
             note = feedback + f"\nRemaining wall time {max(0, int(self.until - time.monotonic()))}s."
             note = "".join(c for c in note if ord(c) >= 32 or c in "\t\r\n")
@@ -179,14 +181,24 @@ class Assignment:
         while len(w.messages) > 4 and len(json.dumps(w.messages)) > 108000:
             del w.messages[2:4]
             self.control(w.id, "compaction")
+
+    def request(self, w, feedback=None):
+        self.feedback(w, feedback)
+        self.dispatch(w)
+
+    def dispatch(self, w, session=None):
         if time.monotonic() >= self.until:
             return
         deadline = int((time.time() + self.until - time.monotonic()) * 1000)
         require(len(self.calls) < self.capacity and all(peer is not w for peer in self.calls.values()), "No free model slot")
-        uid = self.control(w.id, "model_request", deadline=deadline, occupied=len(self.calls)+1)
+        grant = dict(lease=session.pending[w.id]) if session else {}
+        uid = self.control(w.id, "model_request", deadline=deadline, occupied=len(self.calls)+1, **grant)
         self.peak = max(self.peak, len(self.calls)+1)
         self.calls[uid] = w
-        self.send("start", id=uid, call=dict(id=uid, messages=w.messages, deadline=deadline))
+        if session:
+            session.start(w.id, uid, w.messages, deadline)
+        else:
+            self.send("start", id=uid, call=dict(id=uid, messages=w.messages, deadline=deadline))
 
     def open(self):
         state = self.proof("seek", capacity=self.capacity, reserve=0)
@@ -196,11 +208,13 @@ class Assignment:
         require(not stub["ok"], "Expected failing stub")
         self.control("goal", "reproduce", outcome=stub)
         self.proof("resume", ticket=self.pending["reproduce"]["ticket"], value=True)
+        self.initialize()
+
+    def initialize(self):
         self.allocate()
         require(bool(self.workers), "No initial workers")
 
     def allocate(self):
-        base = actors.package(self.case)
         if self.slots:
             plan = self.policy("goal", admitted=list(self.workers), capacity=self.capacity,
                                refutations=self.refutations, truncated=self.truncated,
@@ -212,29 +226,37 @@ class Assignment:
         self.reconsider = False
         require(plan["effect"] == "launch" and len(self.workers)+len(plan["workers"]) <= self.capacity,
                 "Invalid project plan")
+        for spec in plan["workers"]:
+            self.request(self.admit(spec))
+
+    def admit(self, spec):
+        base = actors.package(self.case)
         text = actors.prompt(self.case, "autolith").replace("native editing tools", "shell commands")
         text = text.replace("the next native tool call, or a small batch of independent writes",
                             "one JSON command")
-        for spec in plan["workers"]:
-            role = spec["id"]
-            require(role.isascii() and role.isalpha() and role not in self.workers, "Invalid new role")
-            work = self.path / role
-            checkout(work, self.case)
-            w = SimpleNamespace(id=role, work=work, files=base, key=wired.digest(base), results={},
-                                future=None, checks={}, green=False, messages=[
-                                    dict(role="system", content=OS_PROMPT),
-                                    dict(role="user", content=text + "\n" + spec["brief"])])
-            self.control(role, "admitted", slot=len(self.workers)+1, ceiling=self.capacity)
-            self.workers[role] = w
-            self.request(w)
+        role = spec["id"]
+        require(role.isascii() and role.isalpha() and role not in self.workers, "Invalid new role")
+        work = self.path / role
+        checkout(work, self.case)
+        w = SimpleNamespace(id=role, work=work, files=base, key=wired.digest(base), results={},
+                            future=None, checks={}, green=False, messages=[
+                                dict(role="system", content=OS_PROMPT),
+                                dict(role="user", content=text + "\n" + spec["brief"])])
+        self.control(role, "admitted", slot=len(self.workers)+1, ceiling=self.capacity)
+        self.workers[role] = w
+        return w
 
-    def reply(self, done):
+    def response(self, done):
         w = self.calls.pop(done["id"])
         r = done["result"]
         self.control(w.id, "model_response", request=done["id"], queue=done["queue-ns"],
                      usage=r.get("usage"), finish=r.get("finish-reason"), outcome=r.get("kind"))
         require(r.get("kind") == "reply", "Transport failure")
         w.messages.append(dict(role="assistant", content=r.get("text") or "[empty response]"))
+        return w, r
+
+    def reply(self, done):
+        w, r = self.response(done)
         action = parse(r)
         if not action:
             if r.get("finish-reason") == "length":
@@ -303,6 +325,9 @@ class Assignment:
             w.checks.clear()
             return self.inspect(w, w.ready, w.changed, w.note)
 
+    def poll(self):
+        return self.send("poll")["ready"]
+
     def run(self):
         self.open()
         while time.monotonic() < self.until:
@@ -311,7 +336,7 @@ class Assignment:
                 if winner:
                     return winner, True
             if self.calls:
-                for done in self.send("poll")["ready"]:
+                for done in self.poll():
                     if time.monotonic() >= self.until:
                         break
                     winner = self.reply(done)
@@ -321,10 +346,115 @@ class Assignment:
                 if time.monotonic() < self.until:
                     self.allocate()
             time.sleep(.05)
+        return self.cutoff()
+
+    def cutoff(self):
         candidates = [dict(id=w.id, passed=sum(r["passed"] for r in w.results.values()))
                       for w in self.workers.values()]
         choice = self.policy("goal", candidates=candidates)
         return self.workers[choice["id"]], False
+
+
+TURN_LIMIT = 512
+AUTHOR_PROMPT = (HERE / "architect.md").read_text()
+
+
+class SessionAssignment(Assignment):
+    """Project effects and observations. The same driver accepts any policy source."""
+    def __init__(self, *args, strategy, turns=TURN_LIMIT):
+        super().__init__(*args)
+        self.strategy, self.turns = strategy, turns
+        self.revision = None
+        self.solver = None
+
+    def initialize(self):
+        catalog = self.send("project", event=dict(catalog=True))
+        self.catalog = {r["id"]: r for r in catalog["roles"]}
+        self.author = SimpleNamespace(id="architect", messages=[
+            dict(role="system", content=AUTHOR_PROMPT),
+            dict(role="user", content=self.case.project)])
+        self.roles = [*self.catalog, self.author.id]
+        library = "\n".join((HERE/f).read_text() for f in ("width.lain", "portfolio.lain"))
+        self.solver = SolveSession(self.send, self.path, self.control, self.roles,
+                                   self.turns, self.strategy, library)
+        self.allocate()
+
+    def request(self, w, feedback=None):
+        # A reply makes the role eligible. Only a fresh grant can start it.
+        self.feedback(w, feedback)
+        self.reconsider = True
+
+    def observations(self):
+        done = [w.id for w in self.workers.values() if w.green]
+        failed = [w.id for w in self.workers.values() if any(not r["ok"] for r in w.results.values())]
+        names = list(self.catalog)
+        return dict(roster=dict(authors=names, goals=["project"]*len(names), repair=failed, done=done),
+                    refutations=self.refutations, backjumps=self.refutations, truncated=self.truncated,
+                    admitted=len(self.workers), seconds=int(self.elapsed()), green=len(done),
+                    rejected=self.solver.rejected, revisions=self.solver.revisions)
+
+    def allocate(self):
+        busy = {w.id for w in self.calls.values()}
+        busy.update(w.id for w in self.workers.values() if w.future or w.checks)
+        ready = [role for role in self.roles if role not in busy]
+        facts = self.observations()
+        author = self.author.id if self.revision is not None else None
+        order = self.solver.order(ready, facts, source=self.revision, author=author)
+        self.revision = None
+        if author:
+            # Leave the accepted policy intact when a revision is invalid.
+            note = order.get("error", "Accepted. Revise your strategy using the current evidence.")
+            self.feedback(self.author, note)
+            if order["status"] == "invalid":
+                order = self.solver.order(ready, self.observations())
+        self.reconsider = False
+        if order["status"] == "exhausted":
+            self.next_wake = 0
+            return
+        if order["status"] == "consume":
+            return
+        self.next_wake = self.elapsed() + order["wake-ms"]/1000
+        for role in list(self.solver.pending):
+            if time.monotonic() >= self.until:
+                return
+            if role == self.author.id:
+                w = self.author
+                self.feedback(w, "Current board " + json.dumps(dict(facts, capacity=self.capacity,
+                              remaining=self.solver.remaining, ready=ready, running=sorted(busy))))
+            else:
+                w = self.workers.get(role) or self.admit(self.catalog[role])
+            self.dispatch(w, self.solver)
+
+    def proof(self, op, **args):
+        state = super().proof(op, **args)
+        if self.solver and state["status"] == "completed":
+            self.solver.verify(state)
+        return state
+
+    def poll(self):
+        batch = self.solver.poll()
+        self.reconsider |= batch.get("wake", False)
+        return batch["ready"]
+
+    def reply(self, done):
+        w = self.calls[done["id"]]
+        if done["status"] == "retired":
+            self.calls.pop(done["id"])
+            self.control(w.id, "retired", request=done["id"], lease=done["lease"])
+            self.reconsider = True
+        elif w is self.author:
+            _, r = self.response(done)
+            valid = r.get("finish-reason") == "stop" and not r.get("truncated?")
+            if not valid:
+                self.truncated += 1
+            self.revision = (r.get("text") or "").strip() if valid else ""
+            self.reconsider = True
+        else:
+            return super().reply(done)
+
+    def cutoff(self):
+        require(bool(self.workers), "No project candidate before cutoff")
+        return super().cutoff()
 
 
 def preflight():
@@ -413,10 +543,11 @@ def audit(root, job):
         if uid not in job.journal.request_times:
             continue
         body = r["request"]
+        expected = AUTHOR_PROMPT if uid in getattr(job, "author_requests", ()) else OS_PROMPT
         require(uid not in found and body["model"] == solve.pilot.MODEL
                 and body["temperature"] == 1 and body["max_tokens"] == 8192
                 and body["chat_template_kwargs"] == {"enable_thinking": True, "reasoning_effort": "xhigh"}
-                and body["messages"][0]["content"] == OS_PROMPT, "Unexpected request")
+                and body["messages"][0]["content"] == expected, "Unexpected request")
         found.add(uid)
     # A peer may have been cancelled before reaching transport.
     missing = set(job.journal.request_times) - found
@@ -424,12 +555,14 @@ def audit(root, job):
     return len(found)
 
 
-def assignment(root, sessions, task):
+def assignment(root, sessions, task, *, strategy=None, turns=TURN_LIMIT):
     path = root / (task["block"] + "-" + task["arm"])
     path.mkdir()
     spec = wired.PROJECTS[task["project"]]
     case = actors.receipt_case(spec)
-    job = Assignment(path, case, task["arm"], None, None, task.get("slots"))
+    inputs = (path, case, task["arm"], None, None, task.get("slots"))
+    job = (SessionAssignment(*inputs, strategy=strategy, turns=turns) if strategy is not None
+           else Assignment(*inputs))
     with sessions.issue(job.journal) as send, ThreadPoolExecutor(max_workers=4) as pool:
         job.send, job.pool = send, pool
         job.control("goal", "assignment", task=task, start=job.start, limit=LIMIT, ports=job.ports)
@@ -448,15 +581,21 @@ def assignment(root, sessions, task):
     require(wired.digest(pkg) == winner.key and pkg["scheduler/__init__.py"] == case.driver, "Invalid freeze")
     hidden = grade(pkg, wired.cases(spec, True))
     correct = all(x["ok"] for x in [*public.values(), *hidden.values()])
-    traces = audit(root, job)
     events = [json.loads(row) for row in (path / "events.jsonl").read_text().splitlines()]
+    job.author_requests = {e["id"] for e in events if e["kind"] == "model_request" and e["role"] == "architect"}
+    traces = audit(root, job)
     choices = [e for e in events if "choice" in e.get("decision", {})]
     summary = dict(**frozen, heldOut=hidden, correct=correct, delivered=correct and ready and seconds <= LIMIT,
                    includingGrading=job.elapsed(), requests=traces, consumed=sum(e["kind"] == "model_response" for e in events),
                    firstRequest=min(job.journal.requests), backjumps=sum(e["kind"] == "backjump" for e in events),
                    feedback=sum(e["kind"] == "feedback" for e in events),
                    choices=len(choices), informative=sum(e["decision"]["choice"]["selected"] != "none" for e in choices),
-                   policySeconds=sum(e["elapsed"] for e in events if e["kind"] == "policy"))
+                   policySeconds=sum(e["elapsed"] for e in events if e["kind"] in ("policy", "order")))
+    if strategy is not None:
+        summary.update(revisions=job.solver.revisions, rejected=job.solver.rejected,
+                       authorRequests=len(job.author_requests), withdrawals=job.solver.withdrawals,
+                       remaining=job.solver.remaining, turns=turns,
+                       allocationSeconds=sum(e["elapsed"] for e in events if e["kind"]=="order"))
     summary.update(peakOutstanding=job.peak, workers=list(job.workers), truncations=job.truncated,
                    measurements=len(job.tests))
     save(path / "result.json", summary)
@@ -473,7 +612,7 @@ def compare(results, baseline=None):
     for row in results:
         blocks[row["block"]][row["arm"]] = row
     if results[0].get("slots"):
-        pairs = [(a,b) for b in ("slots4","slots8") for a in ("parallel","legacy","autolith")
+        pairs = [(a,b) for b in ("slots4","slots8","session") for a in ("parallel","legacy","autolith")
                  if all(a in v and b in v for v in blocks.values())]
         if all("slots4" in v and "slots8" in v for v in blocks.values()):
             pairs.append(("slots4","slots8"))
@@ -483,13 +622,24 @@ def compare(results, baseline=None):
             for b in ("adaptive", "parallel") for a in ("parallel", "legacy", "autolith") if a != b}
 
 
-def run(root, slots=None, baseline=None):
+def run(root, slots=None, baseline=None, *, strategy=None, before_task=None):
+    require("OBS_FIXTURE_PORT" not in os.environ, "Fixture endpoint in campaign")
+    if strategy is not None:
+        require(slots in ([4], [8]), "Supply one physical ceiling per session campaign")
+        require(0 < len(strategy) <= 24000, "Invalid strategy size")
     root.mkdir(mode=0o700)
     started = time.time()
     completed = []
-    terminal = dict(start=started, results=completed, status="interrupted")
+    pauses = []
+    terminal = dict(start=started, results=completed, status="interrupted", cooldowns=pauses)
     try:
         tasks = protocol(slots)
+        contract = {}
+        if strategy is not None:
+            tasks = [dict(t, arm="session") for t in tasks]
+            (root / "strategy.lain").write_text(strategy)
+            contract = dict(strategy=digest(root / "strategy.lain"), turns=TURN_LIMIT,
+                            author=digest(HERE / "architect.md"), portfolio=digest(HERE / "portfolio.lain"))
         baseline_pin = digest(baseline) if baseline else None
         models = solve.pilot.http("/v1/models", timeout=5)["data"]
         require(any(m["id"] == solve.pilot.MODEL and m["root"] == solve.manifest()["model"]
@@ -497,12 +647,16 @@ def run(root, slots=None, baseline=None):
         save(root / "plan.json", dict(tasks=tasks, model=solve.manifest()["model"], seconds=LIMIT,
                                       tokens=8192, policy=digest(HERE / "policy.lain"),
                                       adapter=digest(Path(__file__)), baseline=baseline_pin,
-                                      allocation=digest(HERE / "slots.lain")))
+                                      allocation=digest(HERE / "slots.lain"), width=digest(HERE / "width.lain"),
+                                      **contract))
         with solve.BridgeSessions(root) as sessions:
             for task in tasks:
+                if before_task:
+                    save(root / "progress.json", dict(current=None, coolingFor=task, completed=completed))
+                    pauses.append(dict(task=task, **before_task()))
                 print("Starting", task, time.time(), flush=True)
                 save(root / "progress.json", dict(current=task, start=time.time(), completed=completed))
-                row = assignment(root, sessions, task)
+                row = assignment(root, sessions, task, strategy=strategy)
                 completed.append(row)
                 print("Finished", task, row["seconds"], row["delivered"], flush=True)
                 save(root / "progress.json", dict(current=None, completed=completed))
@@ -512,7 +666,9 @@ def run(root, slots=None, baseline=None):
         terminal.update(error=type(exc).__name__)
         raise
     finally:
-        terminal.update(end=time.time(), wall=time.time() - started)
+        terminal.update(end=time.time(), wall=time.time() - started,
+                        completedWall=sum(r["includingGrading"] for r in completed),
+                        cooldownSeconds=sum(p["seconds"] for p in pauses))
         save(root / "terminal.json", terminal)
 
 
@@ -525,8 +681,10 @@ if __name__ == "__main__":
     group.add_argument("--run", type=Path)
     parser.add_argument("--slots", type=int, nargs="+", choices=(4, 8))
     parser.add_argument("--baseline", type=Path)
+    parser.add_argument("--strategy", type=Path)
     args = parser.parse_args()
     if args.test:
         preflight()
     else:
-        run(args.run.resolve(), args.slots, args.baseline)
+        run(args.run.resolve(), args.slots, args.baseline,
+            strategy=args.strategy.read_text() if args.strategy else None)

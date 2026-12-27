@@ -1,0 +1,191 @@
+--- a/experiments/world-search/observatory/meter.py
++++ b/experiments/world-search/observatory/meter.py
+@@ -49,7 +49,19 @@
+         return natural(output) and self.minimum_output <= output <= self.output
+
+
++@dataclass(frozen=True)
++class ReasoningLimits(TurnLimits):
++    """An owner can opt into a thinking budget inside a per-grant output cap."""
++    minimum_thinking: int = 1
++
++    def __post_init__(self):
++        super().__post_init__()
++        require(self.minimum_thinking < self.output, "No room for an answer")
++
++
+ def decode_limits(fields):
++    if "minimum_thinking" in fields:
++        return ReasoningLimits(**fields)
+     return (TurnLimits if "minimum_output" in fields else Limits)(**fields)
+
+
+@@ -57,6 +69,8 @@
+     """Both clients keep the launcher's sampling settings and generation bounds."""
+     allowed = {"model", "stream", "messages", "tools", "tool_choice", "stream_options",
+                "chat_template_kwargs", "temperature", "max_tokens", "max_completion_tokens"}
++    if isinstance(limits, ReasoningLimits):
++        allowed.add("thinking_token_budget")
+     require(isinstance(raw, dict) and raw.keys() <= allowed and raw.get("model") == MODEL
+             and raw.get("stream") is True and raw.get("stream_options") == {"include_usage": True}
+             and raw["stream_options"]["include_usage"] is True, "Unexpected model request")
+@@ -81,6 +95,11 @@
+     result = dict(model=MODEL, stream=True, temperature=1.0, max_tokens=caps[0],
+                   stream_options=dict(include_usage=True), chat_template_kwargs=dict(TEMPLATE),
+                   messages=messages)
++    if "thinking_token_budget" in raw:
++        thought = raw["thinking_token_budget"]
++        require(natural(thought) and limits.minimum_thinking <= thought < caps[0],
++                "Invalid thinking budget")
++        result["thinking_token_budget"] = thought
+     if "tools" in raw or "tool_choice" in raw:
+         tools = raw.get("tools")
+         require(isinstance(tools, list) and tools and raw.get("tool_choice") == "auto" and
+@@ -163,11 +182,13 @@
+     def observe(self, facts):
+         s = self.status()
+         # A fixed ceiling is observable without enabling variable grants.
+-        facts = {k:v for k,v in facts.items() if k not in ("output-min","output-max","output-fixed")}
++        facts = {k:v for k,v in facts.items() if k not in ("output-min","output-max","output-fixed","thinking-min")}
+         if isinstance(self.limits, TurnLimits):
+             facts = dict(facts, **{"output-min":self.limits.minimum_output, "output-max":self.limits.output})
+         else:
+             facts["output-fixed"] = self.limits.output
++        if isinstance(self.limits, ReasoningLimits):
++            facts["thinking-min"] = self.limits.minimum_thinking
+         return {**facts, "tokens-free": 0 if s["closed"] else s["free"],
+                 "tokens-held": s["held"], "tokens-spent": s["used"],
+                 "calls-free": 0 if s["closed"] else self.limits.calls - s["calls"]}
+--- a/experiments/world-search/observatory/allocation.clj
++++ b/experiments/world-search/observatory/allocation.clj
+@@ -150,12 +150,15 @@
+     {:plan (if (vector? source) (into [author] source) (str author "\n" source))
+      :prior prior :origin origin}))
+
+-(defn- outputs? [rows credits {:keys [output-min output-max]}]
++(defn- outputs? [rows credits {:keys [output-min output-max thinking-min]}]
+   (and (pos-int? output-min) (pos-int? output-max) (<= output-min output-max 131071)
+        (names? credits) (vector? rows) (<= 1 (count rows) (count credits))
+-       (every? (fn [{:keys [role tokens] :as row}]
+-                 (and (map? row) (= #{:role :tokens} (set (keys row)))
+-                      ((set credits) role) (pos-int? tokens) (<= output-min tokens output-max)))
++       (every? (fn [{:keys [role tokens thinking] :as row}]
++                 (and (map? row) ((set credits) role) (pos-int? tokens) (<= output-min tokens output-max)
++                      (or (= #{:role :tokens} (set (keys row)))
++                          (and (= #{:role :tokens :thinking} (set (keys row)))
++                               (pos-int? thinking-min) (pos-int? thinking)
++                               (<= thinking-min thinking) (< thinking tokens)))))
+                rows)
+        (apply distinct? (map :role rows))))
+
+--- a/experiments/world-search/observatory/solve_port.clj
++++ b/experiments/world-search/observatory/solve_port.clj
+@@ -25,8 +25,10 @@
+                            (fn [{:keys [payload request]} uuid]
+                              ;; Reading the promise first ensures the order has committed.
+                              (let [call @payload
+-                                   limit (get @outputs request)
+-                                   answer (invoke (cond-> call limit (assoc :output limit)) uuid)]
++                                   {:keys [tokens thinking]} (get @outputs request)
++                                   answer (invoke (cond-> call
++                                                    tokens (assoc :output tokens)
++                                                    thinking (assoc :thinking thinking)) uuid)]
+                                (require! (and (= :reply (:kind answer))
+                                               (or (#{"stop" "length" "tool_calls" "content_filter"}
+                                                    (:finish-reason answer))
+@@ -91,8 +93,8 @@
+       (do
+         (require! (and (nil? job) (map? turn) (not (contains? call :messages)))
+                   "Counted turn required or already preparing")
+-        (require! (not (contains? turn :output)) "Only a grant can set the output limit")
+-        (let [limit (get @outputs lease)
++        (require! (not-any? #(contains? turn %) [:output :thinking]) "Only a grant can set generation limits")
++        (let [limit (:tokens (get @outputs lease))
+               input (cond-> (assoc turn :remaining (:remaining board)) limit (assoc :output limit))]
+           (if prepare
+             (let [compute ((:snapshot turns) reader input)
+@@ -105,7 +107,7 @@
+ (defn- delegate! [{:keys [pending turns rt preparing outputs]} p lease {:keys [review id] :as call}]
+   (let [origin (get @pending review)
+         input (when (and origin (realized? origin)) @origin)
+-        limit (get @outputs lease)
++        limit (:tokens (get @outputs lease))
+         {:keys [reviewer reader subject version] :as offer} (:invitation input)]
+     (require! (and turns offer (= (second lease) reviewer) (= (second review) reader)
+                    (not (some (set (:draining @(:board rt))) [review lease]))
+@@ -121,7 +123,8 @@
+
+ (defn start! [{:keys [pending turns] :as session} lease call]
+   (let [p (get @pending lease)]
+-    (require! (and p (not (realized? p)) (string? (:id call)) (not (contains? call :output)))
++    (require! (and p (not (realized? p)) (string? (:id call)) (not (contains? call :output))
++                   (not (contains? call :thinking)))
+               "Missing, spent or modified grant")
+     (cond
+       (:review call) (delegate! session p lease call)
+@@ -192,7 +195,7 @@
+             result (runtime/submit! rt sample (if valid? reply (dissoc reply :plan)))
+             failed? (and (= "invalid" (:status result)) (nil? source) (not recover)
+                          (some? label) (seq (:origin current)))
+-            caps (into {} (map (juxt :role :tokens) (:outputs reply)))]
++            caps (into {} (map (juxt :role identity) (:outputs reply)))]
+         (when rescue
+           (cond
+             (= "scheduled" (:status result))
+--- a/experiments/world-search/observatory/swe/bridge.clj
++++ b/experiments/world-search/observatory/swe/bridge.clj
+@@ -45,18 +45,24 @@
+
+ (defn- bounded-transport [settings]
+   (let [send! (completion/completion-transport settings)]
+-    (fn [{:keys [output] :as request}]
++    (fn [{:keys [output thinking] :as request}]
+       (if output
+         (do
+           (when-not (and (pos-int? output) (<= output (:max-tokens settings)))
+             (throw (ex-info "Generation limit exceeds configured ceiling" {})))
+-          ((completion/completion-transport (assoc settings :max-tokens output)) (dissoc request :output)))
+-        (send! (dissoc request :output))))))
+-
+-(defn- reply [transport {:keys [id messages deadline request-uuid output]}]
++          (when (and (some? thinking) (not (and (pos-int? thinking) (< thinking output))))
++            (throw (ex-info "Invalid thinking budget" {})))
++          ((completion/completion-transport
++             (cond-> (assoc settings :max-tokens output)
++               thinking (assoc :thinking-token-budget thinking)))
++           (dissoc request :output :thinking)))
++        (send! (dissoc request :output :thinking))))))
++
++(defn- reply [transport {:keys [id messages deadline request-uuid output thinking]}]
+   (try
+     (let [v (transport {:id id :messages messages :deadline-at-ms deadline :request-uuid request-uuid
+                         :output (when request-uuid output)
++                        :thinking (when request-uuid thinking)
+                         :cancelled? #(.isInterrupted (Thread/currentThread))})]
+       (select-keys v [:kind :text :finish-reason :truncated? :usage]))
+     (catch Exception _ {:kind :error})))
+--- a/experiments/world-search/observatory/effect_port.py
++++ b/experiments/world-search/observatory/effect_port.py
+@@ -227,6 +227,10 @@
+         if "outputs" in decision:
+             grant["output_limits"] = {r["role"]:r["tokens"] for r in decision["outputs"]
+                                       if r["role"] in issued}
++            thinking = {r["role"]:r["thinking"] for r in decision["outputs"]
++                        if r["role"] in issued and "thinking" in r}
++            if thinking:
++                grant["thinking_limits"] = thinking
+         dispatch = dict(board, allocation=grant)
+         if self.guide is not None:
+             dispatch["guide"] = self.guide
+--- a/experiments/world-search/observatory/dialogue.py
++++ b/experiments/world-search/observatory/dialogue.py
+@@ -42,6 +42,9 @@
+             min=board["output-min"],max=board["output-max"],
+             this_turn=board.get("allocation",{}).get("output_limits",{}).get(role,board["output-max"]),
+             includes="reasoning and final response tokens")
++        thinking = board.get("allocation",{}).get("thinking_limits",{}).get(role)
++        if thinking is not None:
++            header["generation_budget"]["thinking_token_budget"] = thinking
+     elif "output-fixed" in board:
+         header["generation_budget"] = dict(this_turn=board["output-fixed"], fixed=True,
+                                            includes="reasoning and final response tokens")

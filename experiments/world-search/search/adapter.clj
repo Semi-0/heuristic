@@ -161,14 +161,6 @@
                         [(message out items)])
                     [])))}))
 
-(defn- where-in [rows columns values]
-  ;; A row with several matching fields is still one occurrence. Missing
-  ;; fields never match, even if false or nil is in the set of values.
-  (let [allowed (set values)]
-    (filterv (fn [row]
-               (some #(and (contains? row %) (contains? allowed (get row %))) columns))
-             rows)))
-
 (def ^:private search-ops
   {'query:fold query-fold
    'flow:machine flow/machine
@@ -196,14 +188,12 @@
    'data:includes? (fn [xs x] (boolean (some #{x} xs)))
    'data:equal? =
    'data:inc inc
+   'data:prefix-sums #(vec (reductions + 0 %))
+   'data:at-most (fn [xs limit] (filterv #(<= % limit) xs))
    'data:pick (fn [p yes no] (if p yes no))
    'flow:next (fn [s & kvs] (Step. (apply assoc (fields s) kvs)))
    'data:select #(select-keys (fields %1) %2)
    'data:without #(apply dissoc %1 %2)
-   'data:subsets (fn [xss xs]
-                   (let [allowed (set xs)]
-                     (filterv #(every? (partial contains? allowed) %) xss)))
-   'data:where-in where-in
    'range (fn [lo hi] (vec (range lo (inc hi))))})
 
 (def data-ops (merge search-ops rows/ops))

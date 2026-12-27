@@ -1,0 +1,12 @@
+;; Start the author alongside the solvers. It receives one chance to
+;; correct a rejected program. The pair continues during either attempt.
+(define choose
+  (network [b]
+    (let-cell [pair team]
+      (define pair (data:take (portfolio:authors b) 2))
+      (define team (if (< (data:get b :rejected) 2)
+                     (data:concat pair (data:vector "architect")) pair))
+      (portfolio:grant b team 30000))))
+(define accepted (choose strategy:observations))
+(define wake-on (data:vector))
+(define on-wake (portfolio:repeat choose))

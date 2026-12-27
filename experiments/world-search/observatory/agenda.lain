@@ -1,0 +1,120 @@
+;; An agenda is an ordered, composable vector of work descriptions. A
+;; report is advice about prerequisites. It has no proof or grant authority.
+(define agenda:task
+  (network [id worker needs brief]
+    (data:vector (data:record :id id :worker worker :needs needs :brief brief))))
+(define agenda:both (network [a b] (data:concat a b)))
+(define agenda:ids (network [tasks] (data:column tasks :id)))
+(define agenda:after
+  (network [tasks id worker brief]
+    (agenda:both tasks (agenda:task id worker (agenda:ids tasks) brief))))
+
+;; Consume declarations in dependency order. A report on a blocked step
+;; cannot open any descendants. A replacement can retract a prerequisite
+;; without discarding reports from independent branches.
+(define agenda:partition
+  (network [rows reports seen result]
+    (if (data:empty? rows)
+      result
+      (let-cell [row id needs ready reported status item bucket]
+        (define row (data:first rows))
+        (define id (data:get row :id))
+        (define needs (data:get row :needs))
+        (define ready (data:empty? (data:exclude needs (data:get result :met))))
+        (define reported (data:empty? (data:exclude (data:vector id) reports)))
+        ;; Only select data here. Never activate multiple recursive calls.
+        (define status (data:get (data:record true :met false :open) reported))
+        (define bucket (data:get (data:record true status false :blocked) ready))
+        (define item (data:get (data:record :met id :open row :blocked row) bucket))
+        (if (data:empty? (data:exclude needs seen))
+          (agenda:partition (data:rest rows) reports (data:add seen id)
+            (data:put result bucket (data:add (data:get result bucket) item)))
+          :invalid)))))
+;; Check graph-wide constraints once. Earlier prerequisites are checked
+;; in order against seen. The caller may continue an existing prefix.
+(define agenda:walk
+  (network [rows reports seen met open blocked]
+    (define ids (data:concat seen (agenda:ids rows)))
+    (define start (data:record :met met :open open :blocked blocked))
+    (if (and (= ids (data:distinct ids)) (data:empty? (data:exclude reports ids)))
+      (agenda:partition rows reports seen start)
+      :invalid)))
+(define agenda:resolve
+  (network [tasks reports]
+    (define nil-rows (data:vector))
+    (agenda:walk tasks reports nil-rows nil-rows nil-rows nil-rows)))
+
+;; Project only the first open assignment per worker. The original board
+;; still owns all running leases. Scheduling cannot make a busy role ready.
+(define agenda:focus
+  (network [b open]
+    (define roster (data:get b :roster))
+    (define workers (data:column open :worker))
+    (define first (data:zipmap (data:reverse workers) (data:reverse (agenda:ids open))))
+    (define unique (data:distinct workers))
+    (define available (allocation:among unique (portfolio:ready b)))
+    (define goals (data:put (data:put roster :authors unique) :goals (data:values first unique)))
+    (data:put b :roster (data:put goals :ready available))))
+
+;; Keep the board open. A static report may resolve the graph once,
+;; while a reporter that reads observations can select a different graph.
+(define agenda:using
+  (network [tasks projection policy]
+    (network [b]
+      (define result (projection b))
+      (define missing (data:exclude (data:column tasks :worker) (portfolio:authors b)))
+      (if (or (= result :invalid) (not (data:empty? missing)))
+        :invalid
+        (policy (agenda:focus b (data:get result :open)))))))
+
+(define agenda:direct
+  (network [tasks report policy]
+    (agenda:using tasks (network [b] (agenda:resolve tasks (report b))) policy)))
+
+(define agenda:reported
+  (network [ids] (network [b] ids)))
+
+;; The author chooses the task graph, its priorities and optionally a
+;; narrower per-board ceiling. Distinct open assignments can run together.
+(define agenda:limit
+  (network [tasks report width]
+    (define grants (network [b] ((portfolio:bounded (width b)) b)))
+    (define work (agenda:direct tasks report grants))
+    (portfolio:with-reviews work (network [b] false))))
+
+(define agenda:allocate
+  (network [tasks report]
+    (agenda:limit tasks report (network [b] (data:get b :capacity)))))
+
+;; Specialize the default grant policy to an ordered worker list. Its
+;; credits need the first open worker per role, never the projected goal
+;; labels. Custom policies still get the full focused board via agenda:using.
+(define agenda:dispatch
+  (network [workers order]
+    (network [b]
+      (let-cell [roster running available eligible room credits team]
+        (define roster (data:get b :roster))
+        (define running (data:get roster :running))
+        (define available (data:get roster :ready))
+        (define eligible (data:exclude order (data:exclude order available)))
+        ;; Taking a nonpositive prefix yields no credits. Retain running peers.
+        (define room (- (data:get b :capacity) (data:count running)))
+        (define credits (data:take eligible room))
+        (define team (data:distinct (data:concat running credits)))
+        ;; The roster can arrive before the list of workers. Keep both
+        ;; inputs connected and select only the resulting offer.
+        (data:get
+          (data:record true (data:record :team team :credits credits :wake-ms 30000 :feedback-first true)
+                       false :invalid)
+          (data:empty? (data:exclude workers (data:get roster :authors))))))))
+
+;; Resolve only the static facts. Never close over the first board.
+(define agenda:fixed
+  (network [tasks ids]
+    (define resolved (agenda:resolve tasks ids))
+    (define work
+      (if (= resolved :invalid)
+        (network [b] :invalid)
+        (agenda:dispatch (data:distinct (data:column tasks :worker))
+          (data:distinct (data:column (data:get resolved :open) :worker)))))
+    (portfolio:with-reviews work (network [b] false))))

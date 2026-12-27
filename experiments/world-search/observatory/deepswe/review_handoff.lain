@@ -1,0 +1,8 @@
+;; Preserve the complete prior author policy. The selector only decides
+;; whether to request additional review on the handoff.
+(define prepared (let-cell [plan]
+  SAVED_PROGRAM
+  plan))
+(define failed (plan:seen (data:record :kind "refutation" :source "right")))
+(define plan (plan:review-choice failed (plan:always prepared) CHOOSE 300000
+  (plan:team (data:vector "right"))))

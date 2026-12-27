@@ -1,0 +1,18 @@
+;; Follow the first open assignment for your worker. Share findings and
+;; revise reports only after evidence arrives. Use submit to deliver.
+(define measurements
+  (agenda:both
+    (agenda:task "value" "left" (data:vector) "Measure the first input")
+    (agenda:task "unit" "right" (data:vector) "Determine the scale")))
+(define calculate
+  (agenda:after measurements "product" "tool" "Combine the two measurements and commit"))
+(define steps
+  (agenda:both calculate
+    (agenda:task "independent" "late" (data:vector) "Attempt a separate derivation")))
+(define before (agenda:fixed steps BEFORE))
+(define after (agenda:fixed steps AFTER))
+(define choose
+  (allocation:when (network [b] (< 0 (data:get b :refutations))) after before))
+(define accepted (choose strategy:observations))
+(define wake-on (data:vector))
+(define on-wake (portfolio:repeat choose))

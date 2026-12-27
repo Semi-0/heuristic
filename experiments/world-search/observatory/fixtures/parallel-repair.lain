@@ -1,0 +1,51 @@
+;; Keep the latest winning policy for each goal. A failure only changes
+;; the selector on the goal that reopened under this particular lease.
+(define wake-on (data:vector))
+(define cite-success
+  (network [hit reply]
+    (data:put (data:put reply :retain (data:get hit :rule))
+      :basis (data:get (data:get hit :outcome) :event))))
+
+(define learn-concurrently
+  (network [known claims propose]
+    (network [events board]
+      (let-cell [roster open ordinary repairs results passed pending winners advance]
+        (define roster (data:get board :roster))
+        (define open (data:get roster :reopened))
+        (define ordinary (allocation:one-per-goal board (data:get roster :ready)))
+        (define repairs (allocation:one-per-goal board
+                          (allocation:among (data:get roster :repair) open)))
+        (define results (allocation:collect claims board))
+        (define passed (data:get results :passed))
+        (define pending (data:get results :pending))
+        (define winners (allocation:remember known passed))
+        (define advance (network [order watching]
+          (let-cell [reply]
+            (define reply (data:record :plan (propose board order 30000)
+              :wake wake-on :then (learn-concurrently winners watching propose)))
+            (if (data:empty? passed) reply (data:put reply :learned passed)))))
+        (if (data:empty? repairs)
+          (if (data:empty? passed)
+            (if (data:empty? (data:get results :failed))
+              (allocation:resample (propose board ordinary 30000))
+              (advance ordinary pending))
+            (cite-success (data:first passed) (advance ordinary pending)))
+          (let-cell [owner goal best failed choose choice reply]
+            (define owner (data:first (data:get roster :displaced)))
+            (define goal (data:get (data:zipmap (data:get roster :authors)
+                                   (data:get roster :goals)) owner))
+            (define best (data:get winners goal))
+            (define failed (allocation:refuted results board))
+            (define choose
+              (if (= failed :none)
+                (if (= best :none) both-rules
+                  (allocation:or-else (selector (data:get best :rule)) both-rules))
+                (allocation:or-else challenger both-rules)))
+            (define choice (choose owner board))
+            (define reply (data:put
+              (advance (data:concat (data:get choice :order) (data:exclude ordinary open))
+                       (allocation:submit pending board choice))
+              :trials (data:get choice :trials)))
+            (if (= failed :none)
+              (if (= best :none) reply (cite-success best reply))
+              (data:put reply :basis (data:get board :failure)))))))))

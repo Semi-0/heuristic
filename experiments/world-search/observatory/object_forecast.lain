@@ -1,0 +1,11 @@
+;; Transport syntax is independent of the action. The receiver still
+;; checks the complete reply against the current ticket and its scope.
+(define generation:object
+  (network [forecast]
+    (network [rows board offer]
+      (define limits (forecast rows board offer))
+      (data:pick (data:equal? (data:get board :object-version) 1)
+        (data:put limits :json-object true) limits))))
+(define generation:structured
+  (generation:consult observe:sample "architect" (generation:object generation:short)))
+(flow:machine (data:record :next generation:structured))

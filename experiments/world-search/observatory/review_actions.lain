@@ -1,0 +1,4 @@
+;; The plan supplies its own question. Keep all three alternatives visible
+;; at the decision point, including a complete replacement plan.
+(define supervise:question
+  "{\"action\":\"signal\",\"name\":\"<verb>-<worker>\"} verb=pause/resume/focus/hint/stop. {\"action\":\"yield\"} keeps plan. {\"action\":\"revise\",\"source\":\"<full Lain>\"}")

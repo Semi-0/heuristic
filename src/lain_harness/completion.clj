@@ -121,7 +121,7 @@
                  (or (nil? reasoning-effort) (#{"medium" "low" "xhigh"} reasoning-effort))
                  (or (nil? thinking-token-budget) (pos-int? thinking-token-budget)))
     (throw (ex-info "Invalid model transport configuration" {})))
-  (fn [{:keys [id text messages cancelled? on-text on-thinking on-tool deadline-at-ms]}]
+  (fn [{:keys [id text messages cancelled? on-text on-thinking on-tool deadline-at-ms request-uuid]}]
     (when (cancelled?) (throw (InterruptedException. "Request cancelled")))
     (let [timeout-ms (if deadline-at-ms (min timeout-ms (- deadline-at-ms (System/currentTimeMillis))) timeout-ms)
           _ (when-not (pos? timeout-ms) (throw (ex-info "Agent assignment reached its deadline" {:reason "task-deadline"})))
@@ -142,6 +142,9 @@
                       (.header "Content-Type" "application/json")
                       (.POST (HttpRequest$BodyPublishers/ofString (json/write-json body))))
           handler (if stream? (HttpResponse$BodyHandlers/ofInputStream) (HttpResponse$BodyHandlers/ofString))]
+      (when request-uuid
+        (when-not (uuid? request-uuid) (throw (ex-info "Expected a request UUID" {})))
+        (.header builder "X-Request-Id" (str request-uuid)))
       (when (seq api-key) (.header builder "Authorization" (str "Bearer " api-key)))
       (trace/observe! id body timeout-ms
                       (fn []

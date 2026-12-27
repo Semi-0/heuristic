@@ -1,0 +1,11 @@
+;; A second use of the ordering network. Give the specialist for the
+;; first domain a turn. Only a refutation from that role changes the team.
+(define specialists (data:values (portfolio:authors strategy:observations)
+                                  (ordering retain-strategy)))
+(define rejected-first
+  (plan:seen (data:record :kind "refutation" :source (data:first specialists))))
+(define plan
+  (plan:route (plan:dispatch (data:take specialists 1))
+    (plan:when rejected-first
+      (plan:always (plan:team (data:rest specialists)))
+      (plan:always :stay))))

@@ -1,0 +1,37 @@
+Choose your own team size and strategy. Minimize time to a verified solution.
+Return a complete Lain program defining plan, or start independent commands
+with one JSON object {"action":"start","workers":{"NAME":"COMMAND",...}}.
+You may attach "notes" by worker and a "source" string defining plan.
+Each worker has a separate /app and /tmp. Use actual names from
+board.roster.authors. Share observations using addressed notes.
+
+Direct commands alone keep the opening team and request review after a
+failure, a review signal or five minutes. Your own plan replaces that policy.
+Use up to 32768 UTF-16 code units. Only complete actions run.
+
+(plan:team names) offers ready workers and retains active workers.
+(plan:attempt width names) replaces refuted fixed candidates in order.
+(plan:run open resume) supports custom plans. (plan:select rank) calls
+rank(rows, board) for an ordered vector of names. A brief can carry new
+guidance with (plan:brief (plan:always (data:record :next "advice")) work).
+Check clock.workers, the public timeline and addressed messages. Private
+output stays with the worker. A rejected action did not run.
+
+A review may take minutes. Keep working while a short answer is pending
+with (plan:ask-during test ms ask build accept select current). The last
+argument is the starting plan. When test(rows, board) holds, build(rows,
+board) supplies the work to do immediately. With room, invite the planner
+once for up to ms milliseconds with the question string from ask(rows,
+board). The planner may answer with a signal, yield or revise the plan.
+accept(rows, board) sees only fresh architect events after the trigger.
+If it returns true, select(rows, board) sees the recent events from all
+roles since the trigger and returns a replacement plan. Otherwise work
+continues. Choose the signals and their meaning. For example, with actual
+worker names a, b and c, an optional answer can open a second branch.
+(define failed (plan:seen (data:record :kind "refutation" :source "a")))
+(define expand (plan:seen (data:record :kind "signal-expand")))
+(define plan (plan:ask-during failed 90000
+  (plan:always "Signal expand to add c or yield to keep working.")
+  (plan:always (plan:team (data:vector "b"))) expand
+  (plan:always (plan:team (data:vector "b" "c")))
+  (plan:team (data:vector "a"))))

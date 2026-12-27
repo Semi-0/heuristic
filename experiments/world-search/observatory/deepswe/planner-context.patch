@@ -1,0 +1,90 @@
+--- a/experiments/world-search/observatory/dispatch_scope.py
++++ b/experiments/world-search/observatory/dispatch_scope.py
+@@ -7,16 +7,22 @@
+ import json
+
+
+-def project(role, header):
++def project(role, header, *, reference=None):
+     brief = header.get("experiment", {}).get("brief", {})
+     readers = brief.get("plan-readers")
+-    if not isinstance(readers, list) or role in readers:
++    if not isinstance(readers, list):
+         return header
+     if header["worker"] != role:
+         raise ValueError("Turn header does not match the grant")
++    if role in readers:
++        if (reference and header.get("purpose") == "consult" and brief.get("question")
++                and "plan_reference" not in header):
++            return dict(header, plan_reference=reference)
++        return header
+     view = dict(header)
+     # Both the question and its defining program can contain the planner's
+     # instructions. Retain the identity of the source for replay.
++    view.pop("plan_reference", None)
+     source = view.pop("policy", None)
+     if source is not None:
+         view["policy_sha256"] = sha256(source.encode()).hexdigest()
+@@ -25,7 +31,7 @@
+     return view
+
+
+-def scope_channel(send):
++def scope_channel(send, *, reference=None):
+     def request(op, **payload):
+         if op == "start":
+             call = payload["call"]
+@@ -36,7 +42,7 @@
+             if len(updates) == 1 and turn.get("protocol"):
+                 note, = updates
+                 header = json.loads(note["content"])
+-                view = project(payload["lease"][1], header)
++                view = project(payload["lease"][1], header, reference=reference)
+                 if view is not header:
+                     update = dict(note, content=json.dumps(view, ensure_ascii=False))
+                     payload["call"] = dict(call, turn=dict(turn, updates=[update]))
+--- a/experiments/world-search/observatory/portfolio_ports.py
++++ b/experiments/world-search/observatory/portfolio_ports.py
+@@ -26,5 +26,6 @@
+     if not assembly or "ports" not in assembly:
+         return send
+     for name in validate(assembly["ports"]):
+-        send = _CHANNELS[name](send)
++        options = {"reference": assembly["review"]} if name == "audience" and "review" in assembly else {}
++        send = _CHANNELS[name](send, **options)
+     return send
+--- a/experiments/world-search/observatory/portfolio_source.py
++++ b/experiments/world-search/observatory/portfolio_source.py
+@@ -35,7 +35,7 @@
+
+     raw = read("portfolios/"+name+".toml", "toml")
+     spec = tomllib.loads(raw.decode())
+-    if set(spec) - {"ports", "offer"} != {"program", "library", "initial", "author"}:
++    if set(spec) - {"ports", "offer", "review"} != {"program", "library", "initial", "author"}:
+         raise ValueError("Incomplete portfolio")
+     program = [["observatory/"+p, sha256(body).hexdigest()] for p,body in files(spec["program"])]
+     assembly = dict(name=name, manifest=sha256(raw).hexdigest(), program=program)
+@@ -45,6 +45,13 @@
+     if "ports" in spec:
+         from portfolio_ports import validate
+         assembly["ports"] = validate(spec["ports"])
++    if "review" in spec:
++        if "audience" not in assembly.get("ports", []):
++            raise ValueError("Review reference requires the audience port")
++        reference = read(spec["review"], "txt").decode()
++        if not reference.strip() or len(reference.encode()) > 4096:
++            raise ValueError("Expected bounded review reference")
++        assembly["review"] = reference
+     return dict(assembly=assembly,
+                 initial=read(spec["initial"], "lain").decode(),
+                 author=read(spec["author"], "txt").decode(),
+--- /dev/null
++++ b/experiments/world-search/observatory/portfolios/briefed.toml
+@@ -0,0 +1,7 @@
++ports = ["registers", "audience", "deliveries"]
++program = ["deepswe/open.lain"]
++library = ["flash/portfolio.lain", "agenda.lain", "experiment.lain", "incremental.lain", "route.lain", "supervision.lain", "review_expiry.lain", "milestones.lain"]
++initial = "deepswe/supervised.lain"
++author = "guarded.txt"
++offer = "offer_watch.lain"
++review = "review_reference.txt"

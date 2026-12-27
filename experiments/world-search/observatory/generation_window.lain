@@ -1,0 +1,15 @@
+;; Offer a completion budget within the remaining alarm window. Forecasts
+;; are Lain values. The owner still limits every generated request.
+(define generation:window
+  (network [thresholds totals reasoning]
+    (network [rows board offer]
+      (let-cell [index ceiling floor least total budget allowed thought]
+        (define index (data:count (data:at-most thresholds (data:get offer :wake-ms))))
+        (define ceiling (data:get board :output-max))
+        (define least (data:get board :thinking-min))
+        (define floor (data:get board :output-min))
+        (define total (step:min ceiling (data:at totals index)))
+        (define budget (data:pick (< total floor) floor total))
+        (define allowed (data:pick (< least budget) budget (+ 1 least)))
+        (define thought (step:min (- allowed 1) (data:at reasoning index)))
+        (data:record :tokens allowed :thinking (data:pick (< thought least) least thought))))))

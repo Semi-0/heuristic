@@ -1,0 +1,7 @@
+;; Offer each feasible hour/room pair to the corresponding worker.
+;; The normal lease protocol still limits the number of grants.
+(define desks
+  (data:zipmap (data:vector (data:vector 1 1) (data:vector 1 2)
+                            (data:vector 2 1) (data:vector 2 2))
+               (data:vector "one-one" "one-two" "two-one" "two-two")))
+(define plan (plan:team (data:values desks (data:get chosen :answers))))

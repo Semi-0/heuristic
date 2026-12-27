@@ -1,0 +1,158 @@
+;; Keep deadlines across turns.
+(define delegation:now (network [b] (data:get (data:get b :clock) :elapsed-ms)))
+(define delegation:job
+  (network [b id worker estimate milestone]
+    (let-cell [room span]
+      (define room (data:get (data:get b :clock) :remaining-ms))
+      (define span (if (< room estimate) room estimate))
+      (data:record :id id :worker worker :estimate estimate :milestone milestone
+                   :due (+ (delegation:now b) span)))))
+
+(define delegation:partition jobs:partition)
+(define delegation:split
+  (network [jobs b]
+    (delegation:partition jobs (delegation:now b) (data:vector) (data:vector) 7200000)))
+
+;; Keep absolute deadlines when issuing a revised team.
+(define delegation:issue
+  (network [jobs b]
+    (let-cell [resting active]
+      (define resting (network [xs] ((plan:target (data:vector)) b)))
+      (define active
+        (network [xs]
+          (let-cell [split ids roles hints offer timed valid]
+            (define split (delegation:split xs b))
+            (define ids (data:column xs :id))
+            (define roles (data:column xs :worker))
+            (define hints (data:record :jobs ids :owners roles
+              :milestones (data:column xs :milestone)
+              :estimates-ms (data:column xs :estimate) :due-ms (data:column xs :due)))
+            (define offer ((plan:target roles) b))
+            (define timed (data:put (data:put offer :wake-ms (data:get split :delay)) :alarm :sample))
+            (define valid (and (= ids (data:distinct ids)) (data:empty? (data:get split :expired))))
+            (data:get (data:record true (data:put timed :brief hints) false :invalid) valid))))
+      ((data:get (data:record true resting false active) (data:empty? jobs)) jobs))))
+
+(define delegation:resume
+  (network [jobs state through remember reconsider]
+    (network [rows b]
+      (let-cell [fresh split expired quiet same advance]
+        (define fresh (event:after through rows))
+        (define split (delegation:split jobs b))
+        (define expired (data:get split :expired))
+        (define quiet (and (data:empty? fresh) (data:empty? expired)))
+        (define same (network [batch] (allocation:resample (delegation:issue jobs b))))
+        (define advance
+          (network [batch]
+            (let-cell [cursor memory next]
+              (define cursor (scan:through rows))
+              (define memory (remember state batch b))
+              (define next (reconsider split batch memory b))
+              (strategy:then
+                (strategy:continue (delegation:issue next b) (data:vector))
+                (delegation:resume next memory cursor remember reconsider)))))
+        ((data:get (data:record true same false advance) quiet) fresh)))))
+
+(define plan:delegate-on
+  (network [watch jobs seed remember review]
+    (plan:run (network [b] (delegation:issue jobs b))
+      (delegation:resume jobs seed (scan:through strategy:events) remember
+        (jobs:reconsider watch review)))))
+(define plan:delegate
+  (network [jobs seed remember review]
+    (plan:delegate-on (network [live rows state b] (data:vector)) jobs seed remember review)))
+
+;; Outer fields take precedence, even for an empty vector.
+(define plan:describe
+  (network [field view next]
+    (plan:map-offers (brief:describe field view) next)))
+(define plan:catalog (network [view next] (plan:describe :catalog view next)))
+(define plan:prefer-labels (network [view next] (plan:describe :prefer-labels view next)))
+(define plan:prefer-kinds (network [view next] (plan:describe :prefer-kinds view next)))
+(define plan:kinds-for (network [readers next] (plan:describe :kinds-for readers next)))
+(define journal:provenance
+  (plan:always (data:vector "worker" "exit" "unverified_label")))
+
+;; The grant authenticates the reader. Naming a record grants no access.
+(define plan:recall-by (network [view next] (plan:describe :recall view next)))
+(define plan:recall (network [refs next] (plan:recall-by (plan:always refs) next)))
+
+;; One spare credit per plan entry.
+(define review:go
+  (network [test ms due resume]
+    (network [rows b]
+      (let-cell [reply tail out team credits n now roster role left armed owns live time span
+                 pool room ready same keep invite check watch]
+        (define reply (resume rows b))
+        (define tail (data:get reply :then))
+        (define out (data:get reply :plan))
+        (define team (data:get out :team))
+        (define credits (data:get out :credits))
+        (define n (data:count credits))
+        (define now (delegation:now b))
+        (define roster (data:get b :roster))
+        (define role "architect")
+        (define left (- due now))
+        (define armed (= due 0))
+        (define owns (network [xs] (data:empty? (data:exclude (data:vector role) xs))))
+        (define live (and (owns (data:get roster :running)) (owns team)))
+        (define time (data:get (data:get b :clock) :remaining-ms))
+        (define span (if (< time ms) time ms))
+        (define pool (data:get roster :consultants))
+        (define room (and (< n (- (data:get b :capacity) (data:get b :busy)))
+                       (and (< n (data:get b :remaining)) (< n (data:get b :calls-free)))))
+        (define ready (and (and room (< 0 span))
+                        (and (= pool (data:vector role)) (not (owns team)))))
+        (define same (= tail :resample))
+        (define keep
+          (network [o]
+            (let-cell [step next]
+              (define step (data:put reply :plan o))
+              (define next (strategy:then step (review:go test ms due tail)))
+              (data:get (data:record true next false step) (data:callable? tail)))))
+        (define invite
+          (network [o]
+            (let-cell [more after]
+              (define more (data:put (data:put o :team (data:add team role)) :credits (data:add credits role)))
+              (define after (data:get (data:record true resume false tail) same))
+              (strategy:then (data:put reply :plan (review:at more span))
+                          (review:go test ms (+ now span) after)))))
+        (define check
+          (network [o]
+            (let-cell [allowed]
+              (define allowed (and ready (or same (data:callable? tail))))
+              ((data:get (data:record true invite false keep)
+                       (and allowed (test (data:exclude rows strategy:events) b))) o))))
+        (define watch
+          (network [o]
+            (let-cell [stop bound]
+              (define stop (data:put o :team (data:exclude team (data:vector role))))
+              (define bound (data:get (data:record true (review:at o left) false stop) (< 0 left)))
+              (keep (data:get (data:record true bound false o) live)))))
+        ((data:get (data:record true check false watch) armed) out)))))
+
+(define plan:consult-once
+  (network [test ms plan]
+    (plan:run (data:get plan :open) (review:go test ms 0 (data:get plan :resume)))))
+
+(define plan:ask-once
+  (network [test ms ask plan]
+    (plan:map-offers (review:question ask) (plan:consult-once test ms plan))))
+
+;; The current plan can have arbitrary state, timers and a live reviewer.
+(define plan:handoff
+  (network [test build current]
+    (plan:run (data:get current :open)
+      (handoff:watch strategy:events test build (data:get current :resume) plan:switch))))
+
+;; A width bounds the preferred prefix, including busy candidates.
+(define plan:attempt
+  (network [width names]
+    (plan:scan-by attempts:failed names attempts:remove
+      (network [remaining board] (data:take remaining width)))))
+
+(define plan:next-offer (offer:bind plan:run strategy:events))
+(define generation:after-cut (generation:bind plan:next-offer))
+(define plan:at-limit
+  (network [choose next]
+    (plan:map-offers (offer:when offer:at-limit choose) next)))

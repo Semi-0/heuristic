@@ -1,0 +1,11 @@
+;; Keep an independent check running while the first hypothesis times out.
+;; The planner decides whether to use the idle reserve.
+(define alternative (step:job "late" "Check a different explanation" 300000))
+(define work (data:vector
+  (step:job "left" "Check an uncertain premise" 90000)
+  (step:job "right" "Keep the independent check" 900000)
+  (step:standby alternative)))
+(define choose (step:read (data:record "signal-switch"
+  (step:then (step:stop "left") (step:assign alternative)))))
+(define plan (plan:milestones work choose 60000 120000
+  "Review current evidence. Use signal-switch to try the alternative if useful."))

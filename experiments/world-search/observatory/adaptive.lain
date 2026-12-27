@@ -1,0 +1,38 @@
+;; Selector = board -> ordered roles. A running solver covers its goal.
+;; Include additional paths only while the board gives grounds to hedge.
+(define portfolio:cover
+  (network [extra]
+    (network [b]
+      (define roster (data:get b :roster))
+      (define workers (portfolio:authors b))
+      (define running (allocation:among (data:get roster :running) workers))
+      (define ready (allocation:among (portfolio:ready b) workers))
+      (define targets (data:zipmap workers (data:get roster :goals)))
+      (define live (data:distinct (data:values targets running)))
+      (define overlap (- (data:count running) (data:count live)))
+      (define surplus (- (extra b) overlap))
+      (define solvers (data:put b :roster (data:put roster :running running)))
+      (define primary (allocation:one-per-goal solvers ready))
+      (define peers (data:exclude ready primary))
+      (data:concat primary (data:take peers (if (< 0 surplus) surplus 0))))))
+
+;; Use only the affordable prefix. A running grant still owns its slot.
+(define portfolio:affordable
+  (network [b cost n]
+    (if (< n 1) 0
+      (if ((allowance:fits n cost) b) n (portfolio:affordable b cost (- n 1))))))
+
+(define portfolio:fund
+  (network [cost select]
+    (network [b]
+      (define room (- (data:get b :capacity) (data:get b :busy)))
+      (define funded (portfolio:affordable b cost room))
+      (data:take (select b) funded))))
+
+(define portfolio:dispatch
+  (network [select delay]
+    (network [b]
+      (data:put (allocation:workers b (select b) delay) :feedback-first true))))
+
+(define portfolio:failures
+  (network [b] (+ (data:get b :rejected) (data:get b :refutations))))

@@ -1,0 +1,8 @@
+;; Borrow three units from the collector only for the public check.
+(define participants (data:get (data:get strategy:observations :roster) :authors))
+(define accepted (workspace:split participants 4 1))
+(define wake-on (data:vector))
+(define on-wake
+  (workspace:first-checked participants
+    (network [role] (data:record :effect "check" :id role :primary 1 :units 4))
+    (workspace:retain 4 workspace:publish)))

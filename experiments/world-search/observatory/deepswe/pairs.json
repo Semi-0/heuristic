@@ -1,0 +1,125 @@
+{
+  "revision": "0b9fabbb63b9104d678fe965e1632f2dd9eaa2ea",
+  "pairs": [
+    {
+      "task": "scc-bounded-memory-spilling",
+      "order": [
+        "ddb",
+        "autolith"
+      ],
+      "repo": "https://github.com/boyter/scc.git",
+      "base": "bc2796e01998ebc2d40818323f93113aed2542ea",
+      "config_sha256": "40df2d49f62c899ba5dd08a99ba9ee3de09cea150f6bb69aac76f48b5c0f33b5",
+      "image": "public.ecr.aws/d3j8x8q7/swe-bench-202605:kh71j0gr2axgn6v1f92cam6s6x82rkv6-v1.1",
+      "manifest": "sha256:483e18c744ab845e5c776f514d4bc27f7e3ff66494f14f20173c73b065bc6f62"
+    },
+    {
+      "task": "httpx-deterministic-cookie-store",
+      "order": [
+        "autolith",
+        "ddb"
+      ],
+      "repo": "https://github.com/encode/httpx",
+      "base": "b5addb64f0161ff6bfe94c124ef76f6a1fba5254",
+      "config_sha256": "625136dd58235803eb622abda1855fdc4dc790b4016ce51c9ab987a8067f0b5a",
+      "image": "public.ecr.aws/d3j8x8q7/swe-bench-202605:kh7ccr1w93zymhy42k5hs2m9w1831xpx-v1.1",
+      "manifest": "sha256:47d0af14d988caa7d22b14312be2c3ee4e9ac799a5679bd83d19f298d346749d"
+    },
+    {
+      "task": "anko-default-function-arguments",
+      "order": [
+        "ddb",
+        "autolith"
+      ],
+      "repo": "https://github.com/mattn/anko",
+      "base": "9d2d84bb1564e9513287998c56ccf16c01c19008",
+      "config_sha256": "aabbd5deb2aad2e820ba7592883cc9ccbe7a7f73c87e03eac903164fe3d03bd0",
+      "image": "public.ecr.aws/d3j8x8q7/swe-bench-202605:kh7fj3hc92zehtc8azrm32xzb182w9dr-v1.1",
+      "manifest": "sha256:31c8dce39317314800d1200610475ba27b98c71350d524d25e7df71d80c5752a"
+    },
+    {
+      "task": "httpx-streaming-json-iteration",
+      "order": [
+        "autolith",
+        "ddb"
+      ],
+      "repo": "https://github.com/encode/httpx",
+      "base": "b5addb64f0161ff6bfe94c124ef76f6a1fba5254",
+      "config_sha256": "4539d7eb6bc6e38c202b7b7afdf808c3f7aaa06283b58cc91f1d3aa437334e63",
+      "image": "public.ecr.aws/d3j8x8q7/swe-bench-202605:kh73snc7v9x3psk69rg4eqvjgs836v5a-v1.1",
+      "manifest": "sha256:47d0af14d988caa7d22b14312be2c3ee4e9ac799a5679bd83d19f298d346749d"
+    },
+    {
+      "task": "wasmi-trap-coredumps",
+      "order": [
+        "ddb",
+        "autolith"
+      ],
+      "repo": "https://github.com/wasmi-labs/wasmi",
+      "base": "e1f76e285b9ad68a952b7cf5297bbb7ab91e6028",
+      "config_sha256": "1e18db2a466b62290bb4fbf1b6653bed8302b7ae345a8db8c1b7d9770092c7ce",
+      "image": "public.ecr.aws/d3j8x8q7/swe-bench-202605:kh70h37djmvc9ac48jeh25gwz582xgqv-v1.1",
+      "manifest": "sha256:1bec57bc662b5c33289f88cb28cae2c4df07cb33cd96aff7840c77e2b0a96c10"
+    },
+    {
+      "task": "optique-conditional-option-dependencies",
+      "order": [
+        "autolith",
+        "ddb"
+      ],
+      "repo": "https://github.com/dahlia/optique",
+      "base": "14bbe4efc7ded67932771b9ca18d9d637bb4cf27",
+      "config_sha256": "21fdf725891f2c73a44723242e397fd0333800c2209f76f83eb8ed2d357ec273",
+      "image": "public.ecr.aws/d3j8x8q7/swe-bench-202605:kh79vadftp8bjw2qzqjw8a0b9s82ytpj-v1.1",
+      "manifest": "sha256:081a0ad371727807a1a3ba2613345b4876fd0e148bbf78cd70f013918be28084"
+    },
+    {
+      "task": "csstree-shorthand-expansion-compression",
+      "order": [
+        "ddb",
+        "autolith"
+      ],
+      "repo": "https://github.com/csstree/csstree",
+      "base": "88e3d965c0b1628642a30a841745b410d6835052",
+      "config_sha256": "461fbe15ef2afa084f988e225fab1bfafeb02d7f34114b55e01fefbd66ee31e6",
+      "image": "public.ecr.aws/d3j8x8q7/swe-bench-202605:kh72qraccnjwdet6ynagsccr4x82y65c-v1.1",
+      "manifest": "sha256:df2cc59d679c908f8f13f68fc59231a5d6f0c2bcec4b7b26fdf9489eb824a8b2"
+    },
+    {
+      "task": "gql-incremental-graphql-delivery",
+      "order": [
+        "autolith",
+        "ddb"
+      ],
+      "repo": "https://github.com/graphql-python/gql",
+      "base": "f07c89f8f065010a36b4263eded209b2b1d37063",
+      "config_sha256": "ff09cd73d7d8159825beb009c3f11770d776ed089fc0639b732ea6cd48030793",
+      "image": "public.ecr.aws/d3j8x8q7/swe-bench-202605:kh79vjbp8dv1pyk7t09zdb9xx9821628-v1.1",
+      "manifest": "sha256:ed624caaa47e2992730a75099e3da71aee7cbdaf33efbaef93ee0ef320f3394f"
+    },
+    {
+      "task": "obsidian-linter-scoped-ignore-markers",
+      "order": [
+        "ddb",
+        "autolith"
+      ],
+      "repo": "https://github.com/platers/obsidian-linter",
+      "base": "6393b3ab32a2ace1fc24d4b0f5e0f13a179c874f",
+      "config_sha256": "cf4efb2590d037ab27f5493b244a3f9c82b5c6ccc690ded93f23adfd7334e6bf",
+      "image": "public.ecr.aws/d3j8x8q7/swe-bench-202605:kh7fmf1y6r9ajpg3htmaj237h182vztd-v1.1",
+      "manifest": "sha256:5522ad4d38ef3cd0163dfd1f584dcafd197b914ddf56816d0a88941067657d67"
+    },
+    {
+      "task": "ytt-jsonpath-query-api",
+      "order": [
+        "autolith",
+        "ddb"
+      ],
+      "repo": "https://github.com/carvel-dev/ytt",
+      "base": "452382821dd9dae7cc36995960656bb94dc47212",
+      "config_sha256": "8981b45dd5fe0cf1c310b4c020217fccda32510c12d8193d334b1b3528cdb581",
+      "image": "public.ecr.aws/d3j8x8q7/swe-bench-202605:kh77w0w2z8qs6m904k2hs9eg058325j8-v1.1",
+      "manifest": "sha256:34d04ef8efcbbcb74b634e35141bd2defde29cd01073cc3ba07b2b70aa911bdf"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+;; Combine clocks without saving a message, worker identity or permission.
+;; A check already due at the previous sample was waiting for a slot.
+;; A periodic check that has only just come due may advance normally.
+(define review:queue
+  (network [urgent pending earlier now check proposed]
+    (define owed (or urgent (not (< earlier check))))
+    (data:pick (and pending owed) (step:min check now) proposed)))

@@ -15,6 +15,13 @@
 (define feed:latest
   (network [kind n] (feed:limit n (feed:matching (data:record :kind kind)))))
 
+;; Only a terminal tool observation has an exit code. Message content
+;; cannot grant that status. An unsuccessful command is a clue, not proof.
+(define feed:unsuccessful
+  (network [rows]
+    (define reported ((feed:matching (data:record :reported true)) rows))
+    (data:exclude reported ((feed:matching (data:record :exit 0)) reported))))
+
 ;; Pipeline order matters. Stable ties keep the priority established by
 ;; the upstream view. Grouping retains the first occurrence of each key.
 (define feed:then

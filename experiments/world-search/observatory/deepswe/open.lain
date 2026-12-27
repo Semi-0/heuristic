@@ -1,0 +1,71 @@
+;; These ports prove the public submission contract. Independent scoring
+;; runs only after the collector and all workers have been retired.
+(define pristine (= receipt0 true))
+(define supported (= receipt1 true))
+(define exported (= receipt3 true))
+(define integrated (and pristine (and supported exported)))
+(define crew (data:vector "left" "right" "tool" "late"))
+;; The same protocol reference reaches the first author and every worker.
+;; A label is an observation from its sender. Only a check can verify work.
+(define interface
+  "Optional inspect+submit and share+submit run a command and submit the committed patch on exit 0. Otherwise inspect the feedback. Use ordinary inspect or share to review first. Lain locals use (let-cell [x] (define x ...) result). (plan:team names) offers a vector. (plan:select rank) calls (network [rows b] ...) for ordered distinct names. Both keep active and grant ready workers. (plan:focus rank) names the entire desired team in order. Omitted requests drain and remain charged. Tools continue. Read (portfolio:authors b), (portfolio:ready b) and (data:get b :key) for :capacity :busy :draining :remaining :refutations :roster. (data:get b :clock) has :elapsed-ms :remaining-ms and :workers. (plan:time b name field fallback) reads :model-ms or :tool-ms while pending, :last-model-ms or :last-tool-ms after settlement. Model time includes context. Up to 8 recent rows can repeat. Fields :source :kind :id :ms and :exit on shared trials. Kinds trial, refutation, pruned, retired, timer, signal-*, invalid-action, cut-action, rejected-plan. (plan:when test yes no) selects one branch with rows b. (plan:scan seed update rank) applies update(state,newRows,b) once per batch then rank(state,b). (plan:scan-by view seed update rank) filters via view(rows) preserving order and IDs. (plan:seen pattern) tests rows. (plan:always x) returns x. (plan:route (plan:dispatch names) choose) lets choose(rows,b) return :stay or any plan. (plan:run open resume) accepts custom networks. (plan:after ms plan) requests a timer in 1-7200000 ms during work. The next accepted order replaces it. inspect+revise or share+revise take command and source together. Commands continue on rejection and occupy their workers. (plan:brief describe plan) puts describe(rows,b) in experiment.brief for this grant only. Advisory data, never proof. Return a record up to 1024 chars, 1-12 lowercase keyword keys, values short strings, booleans, integers or vectors of up to 12 of these. (plan:map-offers change plan) calls change(rows,b,offer) on each decision. Optional goals. Combine (agenda:task id worker needs brief) vectors in dependency order with agenda:both. (plan:goals tasks reports rank) calls reports(rows,b) for reported IDs and rank(openSteps,b) for distinct workers, e.g. goals:in-order. (plan:track-goals tasks seed view revise rank) starts with reported IDs in seed. view(rows) selects events in order. For each fresh event revise(supportedIDs,row,b) returns new reported IDs. Unsupported claims expire immediately. (plan:evolve-goals tasks seed view revise rank) uses revise(tasks,supportedIDs,row,b). Return (data:record :reported ids) or (data:record :tasks newTasks). A graph edit carries reports only for unchanged steps with supported prerequisites. (goals:from child assign) imports job and all-goals from a child Situation with assign(job) returning a worker. (goals:refine tasks id children) inserts steps with fresh IDs. They inherit prerequisites and the original step waits for them. experiment.agenda shows tasks, reported and open IDs when supplied. Workers can revise, send {\"action\":\"yield\"} or {\"action\":\"signal\",\"name\":\"label\"} (1-34 lowercase letters or hyphens, first a letter). Labels are public. Add \"to\":[\"peer\"],\"message\":\"text\" for a note to those teammates and yourself (1024 UTF-8 bytes). Notes are unverified. Commands, revisions, leave or submit may include \"signal\":{\"name\":\"label\"} with optional to,message. The plan can react during a command. (strategy:fork strategy:prior source) creates a Situation. (strategy:trial branch label input) tests an (strategy:instrument network). (define retain-strategy branch) saves source on admission. (define strategy:search true) enables (study:run ddb trial indices) to search :choices with :test and :outputs in domain index order, (study:prefer better? a b) to compare matching answers and (study:remember learn) to call learn(branch,key) on missing definitions. Include all assumptions in the key. For full tuples, (study:explore trial indices) offers :replace(axis,values,indices).")
+(define work-plan
+  (data:put (workspace:split crew 4 1) :reviewers
+    (data:vector "review-left" "review-right" "review-tool" "review-late")))
+(define retention
+  (network [role roles]
+    (data:record :id role :units 4 :release (data:exclude roles (data:vector role)))))
+(define start-work
+  (network [entry]
+    ;; Reuse revision after posting the commands. Busy workspaces are
+    ;; excluded from the grant and a rejected plan leaves the tools live.
+    (dialogue:opening (data:add (data:get entry :roles) "architect")
+      (network [name]
+        (if (data:equal? name "architect")
+          (data:get entry :revise)
+          (effect:call name (data:record :op "shell" :type "exit" :readers (data:vector name))
+                       (data:get entry :after))))
+      (data:get entry :propose))))
+;; A worker can opt into a check in the same turn. Exit zero only
+;; requests the usual snapshot, DDB lookup and independent verifier.
+(define check-on-success
+  (network [roles actions again]
+    (define check (dialogue:on-result (network [code] (= code 0)) (data:get actions "submit") again))
+    (data:record :steps (data:vector check)
+      :handlers (data:record
+        "inspect+submit" (dialogue:shell (network [role] (data:vector role)) check)
+        "share+submit" (dialogue:shell (network [role] roles) check)))))
+
+;; A reported command may have useful consequences before the command
+;; returns. Offer free work to the current plan. Revisions and terminal
+;; actions already have their own continuations.
+(define with-signal
+  (network [actions ask]
+    (data:record
+      :routes (data:record "inspect" "@inspect" "share" "@share"
+                "inspect+submit" "@inspect+submit" "share+submit" "@share+submit"
+                "revise" "revise" "leave" "leave" "submit" "submit"
+                "inspect+revise" "inspect+revise" "share+revise" "share+revise")
+      :handlers (data:record
+                  "@inspect" (dialogue:alongside (data:get actions "inspect") ask)
+                  "@inspect+submit" (dialogue:alongside (data:get actions "inspect+submit") ask)
+                  "@share+submit" (dialogue:alongside (data:get actions "share+submit") ask)
+                  "@share" (dialogue:alongside (data:get actions "share") ask)))))
+(define ports
+  (data:record :peer-readers (network [sender names] (data:add (data:exclude names (data:vector sender)) "architect"))
+    :opening start-work :with-signal with-signal :commands check-on-success
+    :base (cell:reference receipt0) :clean (cell:reference pristine)
+    :candidate (cell:reference receipt1) :accepted (cell:reference supported)
+    :mailbox (cell:reference receipt2) :published (cell:reference receipt3)
+    :exported (cell:reference exported) :objective (cell:reference integrated)))
+(define portfolio:active
+  (search:connect
+    (flow:begin (initial-situation (world:current))
+      (with-tracer (trace:continuations "run")
+        (with-budget (data:record :steps 65536)
+          (portfolio:solve (data:merge work-plan (data:record :timeline true :signals true :alongside true
+                                                              :refutation-readers (data:add crew "architect")
+                                                              :clock true :guide interface :assignments true
+                                                              :envelopes true :action-feedback true :reconsider true))
+                           retention (dialogue:verify-first ports)))))))
+(search:observe "portfolio" portfolio:active)

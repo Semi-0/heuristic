@@ -1,0 +1,23 @@
+;; Reuse the retained route. When a refuted patch recurs, compare a
+;; different reviewer with the incumbent on the actual pruning receipts.
+(define sample (network [b] (data:get b :refutations)))
+(define use-route (network [branch] (experiment:use branch "route" sample)))
+(define choose (use-route strategy:prior))
+(define accepted (choose strategy:observations))
+(define wake-on (data:vector))
+(define on-wake
+  (network [rows b]
+    (define repeats (data:supersets rows (data:record :kind "pruned")))
+    (if (data:empty? repeats)
+      (allocation:resample (choose b))
+      (let-cell [revised fresh compare result]
+        (define revised (strategy:revise strategy:prior "route"
+          "(strategy:instrument (network [n] (data:vector \"tool\")))"))
+        (define fresh (network [order history]
+          (data:count (data:exclude order (data:column history :source)))))
+        (define compare (experiment:prefer fresh repeats
+                          (experiment:route strategy:prior "route")
+                          (experiment:route revised "route")))
+        (define result (compare (sample b) b))
+        (experiment:adopt result b
+          (network [winner] (portfolio:repeat (use-route winner))))))))

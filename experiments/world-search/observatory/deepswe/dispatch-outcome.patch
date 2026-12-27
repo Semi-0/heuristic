@@ -1,0 +1,102 @@
+--- a/experiments/world-search/observatory/dialogue.py
++++ b/experiments/world-search/observatory/dialogue.py
+@@ -336,6 +336,7 @@
+         self.envelopes = False
+         self.action_feedback = False
+         self.dispatch_history = False
++        self.direct_origins = {}
+         self.assignments = {}
+         self.rejected_opening = set()
+         self.consulting = set()
+@@ -386,7 +387,8 @@
+                 if name in notes:
+                     item["note"] = notes[name]
+                 requested.append(item)
+-            self.note(role, [role], "dispatch", dict(requested=requested))
++            ref = self.note(role, [role], "dispatch", dict(requested=requested))
++            self.direct_origins.update({worker:(role,ref) for worker in workers})
+         self.emit(role,"direct",workers=list(workers),**details)
+         self.commands.update(workers)
+         self.assignments.update(notes)
+@@ -434,6 +436,8 @@
+         for reader in readers:
+             self.latest[reader] = key
+         details = dict(assignment=True) if kind=="shell" and "unverified_assignment" in value else {}
++        if kind=="dispatch-result":
++            details.update(result_of=value["dispatch"], destination=value["destination"])
+         if kind=="citation":
+             details["cites"] = list(needs)
+         if kind=="diagnostic" and needs:
+@@ -530,6 +534,9 @@
+         require(role in request["readers"] and set(request["readers"])<=set(self.roles), "Unknown reader")
+         if role in self.assignments:
+             require(request["readers"]==[role], "Assignment requires private feedback")
++        if "return-exit" in request:
++            require(request["return-exit"] is True and role in self.direct_origins
++                    and request["readers"]==[role], "Exit receipt requires a private direct command")
+         command = self.commands[role]
+         if isinstance(command,dict):
+             # Inspect can also address retained shell bytes. It never grants
+@@ -602,6 +609,14 @@
+         self.emit(role,"output",exit=code,ref=key,stdout=len(out),stderr=len(err),
+                   stdout_kept=out.kept,stderr_kept=err.kept,stdout_hash=out.digest,stderr_hash=err.digest,
+                   **extra)
++        # Only admitted results reach this point. Bind the sender and parent
++        # from the accepted opening. Never copy a worker's private payload.
++        origin = self.direct_origins.pop(role, None)
++        if request.get("return-exit") is True:
++            require(origin is not None, "Missing direct command")
++            sender, ref = origin
++            self.note(sender, [sender], "dispatch-result",
++                      dict(dispatch=ref, destination=role, exit=code), needs=[ref], exit_code=code)
+         return code
+
+     def submit(self, role, request):
+--- a/experiments/world-search/observatory/deepswe/observe_pilot.py
++++ b/experiments/world-search/observatory/deepswe/observe_pilot.py
+@@ -675,6 +675,16 @@
+                         and view[prior[role]]["k"]=="model_reply"
+                         and not {"fault","observation","assignment","duplicate_of"}.intersection(e))
+                 row["dispatchRecord"] = True
++            if e.get("category")=="dispatch-result":
++                target = choose(e["destination"], ROLES)
++                require(row["readers"]==[role] and target in prior and e["result_of"] in evidence)
++                ref = evidence[e["result_of"]]
++                out = prior[target]
++                require(view[ref].get("dispatchRecord") and view[ref]["r"]==role
++                        and view[out]["k"]=="output" and "launch" in view[out])
++                launch = view[view[out]["launch"]]
++                require("intent" in launch and view[launch["intent"]].get("dispatchRef")==ref)
++                row.update(dispatchResult=out,supports=[ref])
+             if e.get("category")=="refutation":
+                 jump = learned.get(e["ref"])
+                 require(jump is not None and view[jump]["r"]==role and role in row["readers"])
+--- a/experiments/world-search/observatory/deepswe/pilot_view.html
++++ b/experiments/world-search/observatory/deepswe/pilot_view.html
+@@ -721,6 +721,10 @@
+    $('detail').append(element('p',receiptNames[k]+' · '+time(sum/1000)+' to resume Lain'+
+      (n>1?' across '+n+' returns':'')+' since the previous visible event.','dim'))
+  }
++ if(e.dispatchResult!=null){
++   const out=events[e.dispatchResult]
++   $('detail').append(element('p',actor(out.r)+' returned exit '+out.exit+' to the sender. Tool output stays with the worker.'))
++ }
+  if(e.dispatch){
+    const d=e.dispatch
+    $('detail').append(element('p','Reply to first tool · '+time(d.delay)+'. Processing '+
+@@ -891,6 +895,7 @@
+  add(e.refutedBy,'DDB backjump');add(e.duplicateOf,'Skipped check')
+  add(e.intent,events[e.intent]?.k==='direct'?'Direct assignment':'Worker action');add(e.launch,'Tool start')
+  add(e.dispatch?.author,'Author reply')
++ add(e.dispatchResult,'Returned exit')
+  add(e.assignedBy,'Author instructions')
+  for(const j of e.pendingTools||[])add(j,'Tool still pending')
+  for(const j of e.pendingModels||[])add(j,'Reply still pending')
+@@ -931,6 +936,7 @@
+   if(next.intent===i)add(j,next.k==='order'?'Policy decision':e.k==='direct'?'Tool start · '+actor(next.r):'Tool start')
+   if(next.launch===i)add(j,next.k==='withdraw'?'Withdrawal':'Tool result')
+   if(next.dispatch?.author===i)add(j,'First tool')
++  if(next.dispatchResult===i)add(j,'Receipt for sender')
+   if(next.withdrawal===i||next.closeStart===i||next.discard===i)
+     add(j,next.k==='released'?'Release confirmed':next.k==='discard'?'Discarded result':'Cleanup request')
+  }

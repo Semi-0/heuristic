@@ -1,0 +1,33 @@
+;; Same attempt contract as delegation.lain. One shared scan handles the cursor.
+(define plan:attempt
+  (network [width names]
+    (plan:scan-by attempts:failed names attempts:remove
+      (network [remaining board] (data:take remaining width)))))
+
+(define step:job
+  (network [role goal ms] (data:record :role role :goal goal :ms ms :wait false)))
+(define step:standby (network [job] (data:put job :wait true)))
+(define step:assign
+  (network [job] (step:redirect (data:get job :role) (data:get job :goal) (data:get job :ms))))
+(define step:backup
+  (network [job control]
+    (step:on-review-timeout (data:get job :role) (step:assign job) control)))
+(define step:build
+  (network [jobs make done]
+    (if (data:empty? jobs) done
+      (step:build (data:rest jobs) make
+        (data:add done (make (data:first jobs) (data:count done)))))))
+(define plan:milestones
+  (network [jobs control interval limit question]
+    (define goals (data:distinct (data:add (data:column jobs :goal) "")))
+    (define form (network [make] (step:build jobs make (data:vector))))
+    (define read
+      (network [restore] (form (network [job i] (restore (data:get job :role) i)))))
+    (define create
+      (network [b]
+        (form (network [job i]
+          (define role (data:get job :role))
+          (data:pick (data:get job :wait) (step:idle role)
+            (step:task b role (data:get job :goal) (data:get job :ms)))))))
+    (plan:supervise (step:watch create read control (step:table goals)
+                     (step:table (data:vector "")) interval limit question))))

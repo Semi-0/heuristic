@@ -1,0 +1,21 @@
+;; Offer transformer for a single grant. A forecast returns :tokens
+;; (total completion) and :thinking (inside that total). Invoking the
+;; transformer twice replaces only this role's entry. Fixed sessions
+;; and uncredited roles pass through without evaluating the forecast.
+(define generation:split
+  (network [role forecast]
+    (network [rows board offer]
+      (let-cell [keep apply active]
+        (define keep (network [o] o))
+        (define apply
+          (network [o]
+            (let-cell [prior others limits entry]
+              (define prior (data:get (data:merge (data:record :outputs (data:vector)) o) :outputs))
+              (define others (data:exclude prior (data:supersets prior (data:record :role role))))
+              (define limits (forecast rows board o))
+              (define entry (data:record :role role :tokens (data:get limits :tokens)
+                                         :thinking (data:get limits :thinking)))
+              (data:put o :outputs (data:add others entry)))))
+        (define active (and (data:has? board :thinking-min)
+                            (step:member role (data:get offer :credits))))
+        ((data:pick active apply keep) offer)))))

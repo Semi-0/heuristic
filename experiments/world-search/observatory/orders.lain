@@ -1,0 +1,51 @@
+;; Preserve the first eligible role per goal in its given order.
+;; Reverse both columns so the first entry wins duplicate map keys.
+(define allocation:among
+  (network [order allowed]
+    (data:exclude order (data:exclude order allowed))))
+(define allocation:one-per-goal
+  (network [board order]
+    (let-cell [roster goals roles targets selected available]
+      (define roster (data:get board :roster))
+      (define goals (data:zipmap (data:get roster :authors) (data:get roster :goals)))
+      (define roles (allocation:among order (data:get roster :ready)))
+      (define targets (data:values goals roles))
+      (define selected (data:zipmap (data:reverse targets) (data:reverse roles)))
+      (define available (data:exclude (data:distinct targets)
+                          (data:values goals (data:get roster :running))))
+      (data:values selected available))))
+
+;; A selector receives a scalar sample and the current board. Keep the
+;; source situation, never the temporary descendant that received a tell.
+(define allocation:trial
+  (network [branch label project]
+    (network [sample board]
+      (let-cell [result]
+        (define result (strategy:trial branch label sample))
+        (if (= :ready (data:get result :status))
+          (let-cell [order]
+            (define order (project (data:get result :value) board))
+            (data:record :winner branch :order order :trials (data:vector order)))
+          :none)))))
+
+;; Two selectors form another selector. Compute each order just once,
+;; including when the same result is used for ranking and observation.
+(define allocation:prefer
+  (network [better? left right]
+    (network [sample board]
+      (let-cell [a b chose]
+        (define a (left sample board))
+        (define b (right sample board))
+        (define chose (network [winner other]
+          (data:put winner :trials
+            (data:concat (data:get winner :trials) (data:get other :trials)))))
+        (if (= a :none) b
+          (if (= b :none) a
+            (if (better? (data:get b :order) (data:get a :order))
+              (chose b a) (chose a b))))))))
+
+;; A sample can finish without replacing the callback. Its temporary
+;; measurements are disposable, even when it retains a new source policy.
+(define allocation:resample
+  (network [offer]
+    (data:record :plan offer :wake (data:vector) :then :resample)))

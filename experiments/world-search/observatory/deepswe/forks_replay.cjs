@@ -1,0 +1,47 @@
+// Check the local export against the audited controls without a web server.
+const {firefox}=require('playwright')
+const {pathToFileURL}=require('node:url')
+const fs=require('node:fs')
+const assert=require('node:assert/strict')
+const path=require('node:path')
+;(async()=>{
+  const root=process.argv[2]
+  const report=JSON.parse(fs.readFileSync(path.join(root,'audit.json')))
+  const browser=await firefox.launch({headless:true})
+  const errors=[]
+  try{
+    for(const width of [1344,390]){
+      const page=await browser.newPage({viewport:{width,height:860}})
+      page.setDefaultTimeout(5000)
+      page.on('pageerror',err=>errors.push(String(err)))
+      page.on('request',req=>{if(!req.url().startsWith('file:'))errors.push('External request')})
+      await page.goto(pathToFileURL(path.resolve(root,'replay.html')).href+'#event-5')
+      const read=s=>page.locator(s).innerText()
+      const seek=i=>page.locator('.tick [data-seq="'+i+'"]').click()
+      const fits=()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)
+      const arms=await page.locator('#data').evaluate(el=>JSON.parse(el.textContent))
+      assert.equal(arms.length,2)
+      const stats=await read('#runStats')
+      for(const value of [report.runs.cold.seconds.ready,report.first,report.saved])
+        assert(stats.includes(value.toFixed(3)+'s'))
+      assert.equal(await page.locator('.phase-bars i').count(),10)
+      assert.match(await read('.inspector'),/failed during collection/)
+      assert(await fits())
+      await page.screenshot({path:path.join(root,width+'.png'),fullPage:true})
+      await seek(1)
+      await page.locator('.workspace-code summary').click()
+      assert.match(await read('.workspace-code'),/storage:reuse-when/)
+      await page.selectOption('#runs','1')
+      await seek(5)
+      assert.equal(await page.locator('.workspace-role').count(),5)
+      assert.equal(await page.locator('.shares .used').count(),8)
+      assert(await fits())
+      await seek(arms[1].events.length-1)
+      assert.equal(await page.locator('.shares .used').count(),0)
+      assert.match(await read('.inspector'),/0\/8 granted/)
+      console.log(width,'passed setup timings, Lain policy, five workspaces and retirement')
+      await page.close()
+    }
+    assert.deepEqual(errors,[])
+  }finally{await browser.close()}
+})().catch(err=>{console.error(err);process.exit(1)})

@@ -93,6 +93,19 @@
       (event! m :runtime :retired {:task key})))
   {:status :closed})
 
+(declare move!)
+
+(defn- task-io! [m task op args]
+  ;; A notification can have reached Codex even when thread resume failed.
+  ;; Keep that delivery claim for reconciliation. Throwing inside the
+  ;; callback also poisons session cleanup and can stall every later task.
+  (let [ack (second args)]
+    (if (and (= op :acknowledge) (= task (first args))
+             (= [(:id task) (:unit task)] [(:task ack) (:unit ack)])
+             (#{"sending" "needs-review"} (:delivery ack)))
+      (assoc ack :acknowledged false)
+      ((:io! m) op args))))
+
 (defn start-task! [m clock module task context emit!]
   (when-not (and (= clock (:clock-id m)) (= module :watch-task))
     (throw (ex-info "Unknown clock or task module" {:module module})))
@@ -134,12 +147,21 @@
                                    @ready
                                    (try
                                      (locking scope-lock
-                                       (if (= op :renew)
+                                       (cond
+                                         (= op :renew)
                                          (do
                                            (close-scope! m key holder)
                                            (atomic-write! (path m "queued" key)
                                                           {:task task :queued-at (System/currentTimeMillis)})
                                            (count! m :renewed))
+
+                                         (false? (:acknowledged (first args)))
+                                         (do
+                                           (close-scope! m key holder)
+                                           (move! m "active" "blocked" key)
+                                           (count! m :blocked))
+
+                                         :else
                                          (do
                                            (when-not (= true (:acknowledged (first args)))
                                              (throw (ex-info "Completion requires acknowledged receipt" {})))
@@ -155,7 +177,7 @@
                                      (catch Throwable e (sample! (:errors m) (Throwable->map e)))))))
                       nil)
 
-                    (let [result ((:io! m) op args)]
+                    (let [result (task-io! m task op args)]
                       (child-emit! result)
                       ((:complete! child-context))
                       nil))))]

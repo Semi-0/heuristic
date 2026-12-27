@@ -1,0 +1,54 @@
+;; Turn a named, checked effect into a receive arm. The owner can answer
+;; only its current ticket. The result lives in a child Situation until
+;; its handler explicitly imports evidence into the parent.
+;; Keep unary steps at the prepared lexical checkpoint. The scoped owner
+;; carries the late-bound parameters, including the handler continuation.
+(define effect:wait
+  (network [s]
+    (flow:next s :request (data:get s :agent) :signal :wait
+                 :cell (data:get s :mailbox) :next flow:id)))
+(define effect:enqueue
+  (network [s]
+    (define owner (data:get s :agent))
+    (define key (data:get owner :id))
+    (define request (data:record :kind :effect :target (data:select owner (data:vector :id :instruction))))
+    (define row (data:put owner :arm (flow:arm key (with-agent request effect:wait))))
+    (flow:next s :signal :ok :pending (data:put (data:get s :pending) key row))))
+(define effect:call
+  (network [key instruction handler]
+    (with-agent (data:record :id key :instruction instruction :handler handler) effect:enqueue)))
+
+;; One scalar carries an ordered selection. The caller supplies distinct
+;; keys and the decoder uses this ticket's original choices, even if a
+;; different roster has since become available to another continuation.
+(define effect:selection
+  (network [op codes choices]
+    (data:record :op op :type "selection" :codes codes :choices choices)))
+
+(define effect:selected
+  (network [instruction receipt]
+    (data:values (data:zipmap (data:get instruction :codes) (data:get instruction :choices)) receipt)))
+
+(define effect:arms
+  (network [s] (data:column (data:vals (data:get s :pending)) :arm)))
+
+(define effect:accept
+  (network [s]
+    (define arrival (data:get s :arrival))
+    (define key (data:get arrival :name))
+    (define pending (data:get s :pending))
+    (define row (data:get pending key))
+    (define facts (situation:facts (data:get arrival :situation)))
+    (flow:next s :arrival :none :pending (data:without pending (data:vector key))
+      :sender key :instruction (data:get row :instruction)
+      :receipt (data:get facts (data:get s :mailbox)) :next (data:get row :handler))))
+
+(define effect:run
+  (network [port start finish steps]
+    (define again (runner:listen effect:arms effect:accept finish))
+    (define templates
+      (flow:templates (world:current)
+        (data:concat (data:vector effect:enqueue effect:wait effect:accept flow:id again) steps)))
+    (define init
+      (network [s] (flow:next s :mailbox port :pending (data:record) :templates templates :next start)))
+    (then init again)))

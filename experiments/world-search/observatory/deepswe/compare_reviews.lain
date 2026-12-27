@@ -1,0 +1,43 @@
+;; Compare two instrumented rules on the same live offer. Their world
+;; inputs contain only the current load, never private traces or test data.
+(define standby (strategy:fork strategy:root
+  "(define invite (strategy:instrument (network [n] (if (= n 0) (data:vector \"architect\") (data:vector)))))"))
+(define overlap (strategy:revise standby "invite"
+  "(strategy:instrument (network [n] (if (< n 0) (data:vector) (data:vector \"architect\"))))"))
+
+;; Paired, checked observations in milliseconds. Prefer more solutions.
+;; Compare time only on identical solved sets. Keep the incumbent on ties.
+(define evidence:total
+  (network [xs]
+    (if (data:empty? xs) 0 (+ (data:first xs) (evidence:total (data:rest xs))))))
+(define evidence:better
+  (network [m]
+    (let-cell [solo joint wins gain proof-a proof-b wall-a wall-b faster]
+      (define solo (data:get m :solo-pass))
+      (define joint (data:get m :joint-pass))
+      (define wins (< (evidence:total solo) (evidence:total joint)))
+      (define proof-a (evidence:total (data:get m :solo-proof)))
+      (define proof-b (evidence:total (data:get m :joint-proof)))
+      (define wall-a (evidence:total (data:get m :solo-wall)))
+      (define wall-b (evidence:total (data:get m :joint-wall)))
+      (define faster (or (< proof-b proof-a) (and (= proof-a proof-b) (< wall-b wall-a))))
+      (define gain (and (= solo joint) faster))
+      (or wins gain))))
+
+(define evidence:complete
+  (network [m]
+    (if (= m :none) false
+      (not (or (or (= :none (data:get m :solo-pass)) (= :none (data:get m :joint-pass)))
+        (or (or (= :none (data:get m :solo-proof)) (= :none (data:get m :joint-proof)))
+            (or (= :none (data:get m :solo-wall)) (= :none (data:get m :joint-wall)))))))))
+
+(define evidence:choose
+  (network [n b]
+    (let-cell [m prefer compete]
+      (define m (data:get b :measurements))
+      (define prefer
+        (network [challenger incumbent]
+          (if (or (= challenger incumbent) (not (evidence:complete m))) false (evidence:better m))))
+      (define compete (allocation:prefer prefer
+        (experiment:route standby "invite") (experiment:route overlap "invite")))
+      (compete n b))))

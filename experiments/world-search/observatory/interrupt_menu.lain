@@ -1,0 +1,8 @@
+(define supervise:interrupts
+  (data:record
+    "signal-interrupt-left" (step:interrupt "left")
+    "signal-interrupt-right" (step:interrupt "right")
+    "signal-interrupt-tool" (step:interrupt "tool")
+    "signal-interrupt-late" (step:interrupt "late")))
+(define supervise:with-interrupts
+  (network [commands] (step:read (data:merge supervise:interrupts commands))))

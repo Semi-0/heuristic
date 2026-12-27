@@ -1,0 +1,20 @@
+;; A second author revises the retained world's width rule. Give any
+;; remaining exploratory turns to derive and let inspect finish in peace.
+(define revised (strategy:revise strategy:prior "search-team"
+  "(strategy:instrument (network [progress] (if (< 0 progress) 1 0)))"))
+(define inspect-only (allocation:fixed
+  (allocation:offer (data:vector "inspect") (data:vector) 750)))
+(define shift
+  (network [board]
+    (let-cell [measure grant]
+      (define measure (strategy:trial revised "search-team" (data:get board :progress)))
+      (define grant (data:take (data:vector "derive") (data:get measure :value)))
+      (allocation:offer (data:concat (data:vector "inspect") grant)
+        (data:concat grant grant) 200))))
+(define choose
+  (allocation:when (network [board] (< 0 (data:get board :waiting)))
+    inspect-only shift))
+(define accepted (choose strategy:observations))
+(define retain-strategy revised)
+(define wake-on (data:vector))
+(define on-wake (allocation:watch choose))

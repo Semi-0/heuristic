@@ -1,0 +1,219 @@
+--- a/experiments/world-search/observatory/inference.py
++++ b/experiments/world-search/observatory/inference.py
+@@ -99,10 +99,16 @@
+                     pass
+             delay = gate.deadline - time.monotonic()
+             require(delay > 0, "Expired")
+-            timer = threading.Timer(delay, expire)
++            # Only the existing upstream connection may survive the client.
++            # Admission, POST and response delivery use the original cutoff.
++            timer = threading.Timer(delay + gate.drain_seconds, expire)
+             timer.daemon = True
+             timer.start()
++            require(time.monotonic() < gate.deadline, "Expired")
+             conn.request("POST", PATH, wire, {"Content-Type": "application/json", "X-Request-Id": uid})
++            # Keep the original write timeout. Only response accounting can
++            # outlive the solve, even if the first chunk has yet to arrive.
++            sock.settimeout(max(.01, gate.deadline + gate.drain_seconds - time.monotonic()))
+             with conn.getresponse() as response:
+                 require(response.status == 200 and
+                         response.getheader("Content-Type", "").startswith("text/event-stream"),
+@@ -134,6 +140,8 @@
+         requested = False
+         while True:
+             line = response.readline(4*1024*1024)
++            if time.monotonic() >= gate.deadline and uid not in meter.cancelled:
++                meter.cancel(uid)
+             if recording and line:
+                 recording.append(line, meter)
+             require(line and line.endswith(b"\n"), "Incomplete provider stream")
+@@ -142,7 +150,8 @@
+                 if payload == b"[DONE]":
+                     if recording:
+                         recording.terminal = True
+-                    if meter.settle(uid, usage, finish, withdrawn=requested):
++                    if (meter.settle(uid, usage, finish, withdrawn=requested)
++                            and time.monotonic() < gate.deadline):
+                         try:
+                             self.wfile.write(b"data: [DONE]\n\n")
+                         except OSError:
+@@ -163,7 +172,7 @@
+                 if gate.abortable and not requested and finish is None and gate.take_withdrawal(uid):
+                     gate.abort(uid)
+                     requested = True
+-            if uid not in meter.cancelled:
++            if uid not in meter.cancelled and time.monotonic() < gate.deadline:
+                 try:
+                     self.wfile.write(line)
+                 except OSError:
+@@ -176,11 +185,13 @@
+
+ class Gateway:
+     def __init__(self, meter, client, upstream, deadline, measure=count, *, archive=None,
+-                 abortable=False):
++                 abortable=False, drain_seconds=0):
+         require(client in ("http", "unix") and type(upstream) is int and 0 < upstream < 65536,
+                 "Invalid local route")
+         self.meter, self.client, self.upstream = meter, client, upstream
+         self.deadline, self.measure = deadline, measure
++        require(type(drain_seconds) is int and 0 <= drain_seconds <= 1800, "Invalid drain bound")
++        self.drain_seconds = drain_seconds
+         self.abortable = abortable
+         self.withdrawals = set()
+         self.archive = archive
+--- a/experiments/world-search/observatory/supervision.py
++++ b/experiments/world-search/observatory/supervision.py
+@@ -49,12 +49,13 @@
+     upstream drainage, not for the solver to return.
+     """
+     def __init__(self, store, journal, limits, client, upstream, deadline, *, measure=count,
+-                 abortable=False):
++                 abortable=False, drain_seconds=0):
+         self.store, self.journal, self.limits = store, journal, limits
+         self.client, self.upstream = client, upstream
+         self.deadline, self.measure = deadline, measure
+         require(type(abortable) is bool and (not abortable or client=="http"),"Invalid abort route")
+         self.abortable = abortable
++        self.drain_seconds = drain_seconds
+         self.meter = self.token = None
+         self.stopped = threading.Event()
+
+@@ -69,7 +70,7 @@
+                 self.token = token
+                 self.meter = Meter(self.journal,self.limits,supply=account)
+                 gateway = Gateway(self.meter,self.client,self.upstream,self.deadline,self.measure,
+-                                  abortable=self.abortable)
++                                  abortable=self.abortable, drain_seconds=self.drain_seconds)
+                 with gateway.listen() as address:
+                     try:
+                         # The trusted supervisor can now provision the client sandbox
+--- a/experiments/world-search/observatory/deepswe/test_supervision.py
++++ b/experiments/world-search/observatory/deepswe/test_supervision.py
+@@ -49,7 +49,7 @@
+                 self.wire.append((handler.headers["X-Request-Id"],
+                                   json.loads(handler.rfile.read(int(handler.headers["Content-Length"])))))
+                 self.start.set()
+-                if not self.finish.wait(5):
++                if not self.finish.wait(5) or self.end is None:
+                     return
+                 handler.send_response(200)
+                 handler.send_header("Content-Type","text/event-stream")
+@@ -153,3 +153,49 @@
+                     pending.result(timeout=3)
+                 self.assertEqual([],self.wire)
+                 self.assertTrue(service.meter.status()["closed"])
++
++    def cutoff(self, route, *, complete=True, exhaust=False):
++        self.end = None if exhaust else complete
++        with self.server() as port, ExitStack() as owner, ExitStack() as control:
++            account = owner.enter_context(self.store.owner())
++            listener, remote = channel()
++            deadline = time.monotonic() + 0.6
++            service = Supervisor(self.store, self.root/"meter", self.limits, route, port,
++                                 deadline, measure=lambda *_: 8, drain_seconds=1)
++            pending = self.pool.submit(service.serve, listener)
++            meter = control.enter_context(ClientMeter.connect(remote.detach(), account))
++            response = self.pool.submit(self.send, route, meter.address, 12288)
++            self.assertTrue(self.start.wait(.5))
++            self.assertTrue(service.stopped.wait(2))
++            self.assertTrue(service.meter.status()["closed"])
++            self.assertFalse(pending.done())
++            owner.close()
++            with self.store.owner() as peer:
++                self.assertEqual("slots", peer.reserve("during", 8, 12288))
++                if not exhaust:
++                    self.finish.set()
++                result = pending.result(timeout=3)
++                self.assertTrue(result["closed"])
++                self.assertEqual(1, len(self.wire))
++                if exhaust:
++                    self.assertGreaterEqual(time.monotonic(), deadline + 1)
++                    self.assertIn(b"502", response.result(timeout=1))
++                else:
++                    self.assertEqual(b"", response.result(timeout=1))
++                paid = complete and not exhaust
++                self.assertEqual(int(not paid), result["unresolved"])
++                self.assertEqual(10 if paid else 0, result["used"])
++                self.assertEqual(0 if paid else 12296, result["held"])
++                self.assertEqual(None if paid else "slots", peer.reserve("later", 8, 12288))
++
++    def test_receipt_after_http_cutoff(self):
++        self.cutoff("http")
++
++    def test_receipt_after_unix_cutoff(self):
++        self.cutoff("unix")
++
++    def test_no_terminal_after_cutoff(self):
++        self.cutoff("http", complete=False)
++
++    def test_drain_has_a_deadline(self):
++        self.cutoff("unix", exhaust=True)
+--- a/experiments/world-search/observatory/deepswe/task_owner.py
++++ b/experiments/world-search/observatory/deepswe/task_owner.py
+@@ -29,6 +29,10 @@
+ from supervision import ClientMeter, Supervisor, channel, receive
+ from supply import Supply
+ from workspaces import HOME, docker, retire_container, retire_owned
++
++# The solver and collection still stop at the assignment deadline. Only
++# the trusted meter can read usage for an already submitted request.
++SETTLEMENT_SECONDS = 1800
+
+ CLIENTS = {"ddb": DDB, "autolith": Native}
+ ROUTES = {"ddb":"http", "autolith":"unix"}
+@@ -271,7 +275,7 @@
+                                        client=client.name,arguments=vars(client)))
+         emit(phase)
+         service = Supervisor(store,path/"meter.jsonl",limits,ROUTES[client.name],upstream,deadline,
+-                             abortable=abortable)
++                             abortable=abortable, drain_seconds=SETTLEMENT_SECONDS)
+         phase = "solve"
+         layout = scratch_for(client)
+         sources = tuple(v.source for r,v in layout.volumes.items() if r!=HOME) if layout and layout.volumes else ()
+--- a/experiments/world-search/observatory/deepswe/pilot.py
++++ b/experiments/world-search/observatory/deepswe/pilot.py
+@@ -5,7 +5,7 @@
+ from pathlib import Path
+ import time
+
+-from task_owner import assignment, read
++from task_owner import SETTLEMENT_SECONDS, assignment, read
+ from task_adapter import DEFAULT_ASSEMBLY, LEGACY_DIALOGUE, Native, portfolio
+ from check_grader import PLAN, ROOT, digest, pinned, require, write
+ from meter import MODEL, TEMPLATE, Limits, TurnLimits, ReasoningLimits, ObjectLimits, decode_limits
+@@ -43,7 +43,7 @@
+         ddb = client("ddb", assembly=assembly)
+     result = dict(model=MODEL, temperature=1.0, template=dict(TEMPLATE),
+                 limits=asdict(allowance(output,grants)),
+-                checkpoint=7200, grader=1800, log_bytes=LOG_BYTES,
++                checkpoint=7200, grader=1800, settlement=SETTLEMENT_SECONDS, log_bytes=LOG_BYTES,
+                 policy={key: digest(getattr(ddb, key).encode()) for key in ("initial", "library", "author")},
+                 runner=digest((HERE.parent/"portfolio_runner.lain").read_bytes()))
+     if hasattr(ddb,"assembly"):
+--- a/experiments/world-search/observatory/deepswe/test_pilot.py
++++ b/experiments/world-search/observatory/deepswe/test_pilot.py
+@@ -131,6 +131,13 @@
+             with self.assertRaises(ValueError):
+                 pilot.settings(output=invalid)
+
++    def test_settlement_window_is_fixed(self):
++        spec = pilot.settings(assembly="responsive", output=32768)
++        self.assertEqual(spec.pop("settlement"), 1800)
++        for settings in (spec, dict(spec,settlement=1801), dict(spec,settlement=0)):
++            with self.assertRaisesRegex(ValueError, "Changed frozen"):
++                pilot.frozen_profile(dict(settings=settings))
++
+     def test_interruption_does_not_resubmit(self):
+         self.assign.side_effect = TimeoutError()
+         with self.assertRaises(TimeoutError):
+@@ -155,6 +162,10 @@
+     require({k:vars(permitted)[k] for k in vars(pilot.LIMITS)}==original["settings"]["limits"],
+             "A grant capability changed a shared ceiling")
+     original["settings"]["limits"] = vars(permitted)
++    # The preparation predates separate accounting. Check the exact release
++    # allowance independently of the solver and grader budgets in the snapshot.
++    require("settlement" not in original["settings"], "Changed baseline accounting")
++    original["settings"]["settlement"] = 1800
+     def common(record):
+         shared = {k:v for k,v in record["settings"].items()
+                   if k not in ("policy", "runner", "assembly", "topology")}

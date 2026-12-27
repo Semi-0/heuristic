@@ -1,5 +1,7 @@
 # Comparing two Lain policies on one observation
 
+[Later timing audit](2026-12-26-paired-clocks.md) reproduces the original ratio of totals and adds the geometric mean and results with each repository omitted.
+
 ## Live three-task comparison
 
 ### Final results for graph-mo4de0nm
@@ -14,7 +16,7 @@ December 25, 03:34 CET. **Lain resolved three of three within two hours per issu
 | [SymPy 13480](/home/lain/reports/lain-swe-observatory/graph-mo4de0nm/runs/sympy__sympy-13480-lain/grades.json) | 107.77 s | 131.83 s | 239.60 s | 1,804.40 s, solved | 129.29 s | 16.74× |
 | [Sphinx 9230](/home/lain/reports/lain-swe-observatory/graph-mo4de0nm/runs/sphinx-doc__sphinx-9230-lain/grades.json) | 301.25 s | 83.48 s | 384.73 s | 439.72 s, unresolved | 84.05 s | — |
 
-The three [terminal entries](/home/lain/reports/lain-swe-observatory/graph-mo4de0nm/terminal.json) say complete. The [watchdog receipt](/home/lain/.local/state/lain-watchdog/receipts/13973ab9d1ac4841b8a99c8daffb5679.json) records exit 0 without interruption or signals. The [service](/home/lain/reports/lain-swe-observatory/launch-2026-12-25-0309/launch.log) ran for 20m 02.470s, used 179.475 CPU seconds and peaked at 1.8G with zero swap. The three issue clocks total 900.86 s and grading adds 301.21 s. Another 0.40 s fell outside those intervals. Historical totals over all attempts were 3,437.54 s plus 291.61 s grading. Totals use unrounded clocks.
+The three [terminal entries](/home/lain/reports/lain-swe-observatory/graph-mo4de0nm/terminal.json) say complete. The original review recorded watchdog exit 0 without interruption or signals. The [December 27 recheck](2026-12-27-request-timing.md#source-and-verification) found that receipt had expired. The [service](/home/lain/reports/lain-swe-observatory/launch-2026-12-25-0309/launch.log) ran for 20m 02.470s, used 179.475 CPU seconds and peaked at 1.8G with zero swap. The three issue clocks total 900.86 s and grading adds 301.21 s. Another 0.40 s fell outside those intervals. Historical totals over all attempts were 3,437.54 s plus 291.61 s grading. Totals use unrounded clocks.
 
 [score.py](../experiments/world-search/observatory/swe/score.py) verified the [archive](/home/lain/experiments/swe-verified-20/manifest.json), first three identities, control eligibility, scorecard, patch hashes, graded inputs and outcomes. Each arm had one valid grade per case on the first attempt. The additional read-only audit checked all six official reports, the journal links, check identities, selected candidate bytes, per-worker deadlines and provider messages. No patches, tests or model requests were rerun. [Browser verification](/home/lain/reports/lain-swe-observatory/launch-2026-12-25-0309/review/browser.log) covered all three timelines, scrub and Latest on both the private file and the existing Meshnet viewer. The export omits private agent code, raw prompts and shell output.
 

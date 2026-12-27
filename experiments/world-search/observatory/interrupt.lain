@@ -1,0 +1,10 @@
+;; Change the lease fence for one current task, leaving its deadline,
+;; workspace, assignment and evidence intact. step:tick omits a pending
+;; generation once. A new turn must wait until the old lease has retired.
+(define step:interrupt
+  (network [role]
+    (step:edit role
+      (network [row b]
+        (data:pick (= (data:get row :state) "active")
+          (data:put row :fence (data:vector role (data:get b :turn)))
+          row)))))

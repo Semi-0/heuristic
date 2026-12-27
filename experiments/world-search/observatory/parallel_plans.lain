@@ -1,0 +1,52 @@
+;; Combine ordinary worker nominations. The ledger admits the union once.
+;; Each child must keep the existing requests. Apply richer instructions,
+;; alarms or budget edits outside the pair, never discard them here.
+(define pair:plain
+  (network [p running]
+    (and (data:equal? true (data:get p :feedback-first))
+      (and (data:equal? (data:get p :team)
+             (data:distinct (data:concat running (data:get p :credits))))
+        (data:empty? (data:without p (data:vector :team :credits :wake-ms :feedback-first)))))))
+
+(define pair:order
+  (network [a b board]
+    (define running (data:get (data:get board :roster) :running))
+    (define room (- (data:get board :capacity) (data:get board :busy)))
+    (define funds (step:min (data:get board :remaining) (data:get board :calls-free)))
+    (define choices (data:distinct (data:concat (data:get a :credits) (data:get b :credits))))
+    (define grants (data:take choices (step:min room funds)))
+    (data:pick (and (pair:plain a running) (pair:plain b running))
+      (data:record :team (data:concat running grants) :credits grants
+        :wake-ms (step:min (data:get a :wake-ms) (data:get b :wake-ms)) :feedback-first true)
+      :invalid)))
+
+;; Preserve the continuation of each child independently, including mixed
+;; resample/advance turns. Both children see the same public observations.
+(define pair:valid
+  (network [r]
+    (define k (data:get r :then))
+    (and (or (data:callable? k) (= k :resample))
+      (and (data:equal? (data:get r :wake) (data:vector))
+        (data:empty? (data:without r (data:vector :plan :wake :then)))))))
+
+(define pair:resume
+  (network [l r]
+    (network [rows board]
+      (define a (l rows board))
+      (define b (r rows board))
+      (define x (data:get a :then))
+      (define y (data:get b :then))
+      (define p (pair:order (data:get a :plan) (data:get b :plan) board))
+      (data:pick (and (pair:valid a) (pair:valid b))
+        (data:pick (or (data:callable? x) (data:callable? y))
+          (strategy:then (strategy:continue p (data:vector))
+            (pair:resume (data:pick (data:callable? x) x l)
+                         (data:pick (data:callable? y) y r)))
+          (allocation:resample p))
+        :invalid))))
+
+(define plan:parallel
+  (network [a b]
+    (plan:run
+      (network [s] (pair:order ((data:get a :open) s) ((data:get b :open) s) s))
+      (pair:resume (data:get a :resume) (data:get b :resume)))))

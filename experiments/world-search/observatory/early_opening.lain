@@ -1,0 +1,8 @@
+;; Aim for a small first decision. A validation error makes all the
+;; remaining time available to plan a correction on the same clock.
+(define opening:horizon
+  (network [rows board]
+    (data:pick (= (data:get board :rejected) 0) 245000 step:limit)))
+(define opening:budget
+  (generation:split "architect"
+    (generation:within opening:horizon opening:forecast)))

@@ -1,0 +1,8 @@
+;; A direct worker watch can ask the installed Lain query to perform the
+;; same resample. A sealed declaration still owns the agenda and the right
+;; to replace it. The intermediate offer itself grants nothing.
+(define observe:request
+  (network [rows b]
+    (allocation:resample
+      (data:put (allocation:offer (data:vector) (data:vector) 0)
+                :brief (data:record :watch-direct true)))))

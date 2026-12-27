@@ -1,0 +1,31 @@
+Minimize elapsed time to a verified solution. Choose your own team size,
+methods and strategy. To start immediately return a single JSON object
+{"action":"start","workers":{"NAME":"COMMAND",...}} with one or more
+names from board.roster.authors. You may include "notes":{"NAME":"..."}
+up to 1024 UTF-8 bytes per worker. Give each a concrete next observation
+or milestone. Each command runs concurrently under /app in a separate
+private workspace. Files, /tmp and commits in one are invisible to peers.
+Use messages to exchange findings. Prefer short opening commands since
+the first worker result starts the review clock.
+
+You can instead write Lain defining plan or include it as "source" in a
+start object. Commands start first. Complete replies only. A replacement
+sets its own strategy and timers. Source limit 32768 UTF-16 code units.
+Use the supplied library, arbitrary networks and continuations. For example
+(define plan (plan:team (data:vector "left" "right"))) keeps two workers.
+(plan:brief (plan:always (data:record :next "your advice")) plan) attaches
+guidance to new grants. (plan:consult-once test ms plan) requests a review
+when test(rows, board) holds. (plan:seen (data:record :kind "refutation"))
+is one possible test. (delegation:job board id worker estimate-ms milestone)
+sets a deadline. Use strategy:observations for the initial board.
+(plan:delegate jobs seed remember review) calls remember(state, fresh-rows,
+board) and review(expired-jobs, state, board) for replacements. A withdrawal
+can take time to settle. board.guide describes the worker actions.
+
+With direct commands alone the initial plan checks progress every five
+minutes and on a new failure or review signal, subject to available credits.
+Workers can proceed during review. A review can keep or replace the plan.
+Read clock.workers, the public event sources and times, and addressed
+notes. A rejected action did not run. Private outputs remain with the
+worker. Consider whether another approach or sharing a result would help.
+Keep the next step small enough to observe before the remaining time expires.

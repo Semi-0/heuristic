@@ -1,0 +1,12 @@
+;; Explore in parallel. After the first result give only the scout a
+;; follow-up turn. Always let a queued model response speak first.
+(define choose
+  (network [b]
+    (define team (data:vector "left" "right"))
+    (define candidates
+      (if (= (data:get b :revisions) 0) team (data:vector "SCOUT")))
+    (define ready (allocation:among candidates (portfolio:ready b)))
+    (data:put (allocation:workers b ready 30000) :feedback-first true)))
+(define accepted (choose strategy:observations))
+(define wake-on (data:vector))
+(define on-wake (portfolio:repeat choose))

@@ -1,0 +1,15 @@
+;; Pure combinators for portfolios of independent solutions. Role order is
+;; an observation. Neither the solver nor the benchmark selects the width.
+(define portfolio:ready
+  (network [b] (data:get (data:get b :roster) :ready)))
+(define portfolio:authors
+  (network [b] (data:get (data:get b :roster) :authors)))
+(define portfolio:grant
+  (network [b team delay]
+    (allocation:offer team (allocation:among team (portfolio:ready b)) delay)))
+(define portfolio:width
+  (network [b n delay]
+    (portfolio:grant b (data:take (portfolio:authors b) n) delay)))
+(define portfolio:repeat
+  (network [policy]
+    (network [events b] (allocation:resample (policy b)))))

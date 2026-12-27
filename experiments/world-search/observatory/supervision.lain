@@ -1,0 +1,204 @@
+(define strategy:search true)
+;; One clock for each milestone, independent of how often the board wakes.
+;; The deadline is wall time, including pause, and bounded by session time.
+(define step:limit 900000)
+;; Stable value tables keep task definitions and command closures in Lain.
+;; Only numeric positions and clocks cross the optional observation port.
+(define step:table
+  (network [choices]
+    (define ids (data:vector 0 1 2 3 4 5 6 7 8 9 10 11))
+    (data:record :encode (data:zipmap choices ids) :decode (data:zipmap ids choices))))
+(define step:states (step:table (data:vector "active" "paused" "stopped" "idle" "outside")))
+(define step:min (network [x y] (data:get (data:record true x false y) (< x y))))
+(define step:now (network [b] (data:get (data:get b :clock) :elapsed-ms)))
+(define step:due
+  (network [b duration]
+    (+ (step:now b) (step:min step:limit
+      (step:min duration (data:get (data:get b :clock) :remaining-ms))))))
+(define step:task
+  (network [b role milestone duration]
+    (data:record :role role :milestone milestone :due (step:due b duration)
+                 :state "active" :reply "" :fence (data:vector role 0))))
+(define step:member
+  (network [name names] (data:empty? (data:exclude (data:vector name) names))))
+(define step:keep (network [tasks b] tasks))
+;; Compose edits before issuing a single offer. Both see the same clock.
+(define step:then
+  (network [first second]
+    (network [tasks b] (second (first tasks b) b))))
+;; No deadline until assigned. Direct openings cannot widen their scope
+;; through a signal. A replacement declaration can invite a different set.
+(define step:idle
+  (network [role]
+    (data:record :role role :milestone "" :due 0 :state "idle" :reply "" :fence (data:vector role 0))))
+(define step:direct
+  (network [b role milestone duration]
+    (define clocks (data:get (data:get b :clock) :workers))
+    (define here (data:get clocks role))
+    (define assigned (or (step:member role (portfolio:ready b))
+      (or (data:has? here :tool-ms) (data:has? here :last-tool-ms))))
+    (data:pick assigned (step:task b role milestone duration)
+      (data:put (step:idle role) :state "outside"))))
+
+;; A command changes only its own task. A stopped task cannot be revived
+;; by a delayed command. No command modifies any journal or private output.
+(define step:edit
+  (network [role update]
+    (network [tasks b]
+      (let-cell [index task apply keep editable]
+        (define index (data:index tasks :role))
+        (define task (data:get index role))
+        (define apply
+          (network [row]
+            (data:values (data:put index role (update row b)) (data:column tasks :role))))
+        (define keep (network [row] tasks))
+        (define editable (and (not (= task :none)) (not (data:includes?
+          (data:vector "stopped" "outside") (data:get task :state)))))
+        ((data:get (data:record true apply false keep) editable) task)))))
+(define step:pause
+  (network [role] (step:edit role (network [row b] (data:pick (= (data:get row :due) 0) row (data:put row :state "paused"))))))
+(define step:resume
+  (network [role] (step:edit role (network [row b] (data:pick (= (data:get row :due) 0) row (data:put row :state "active"))))))
+(define step:stop
+  (network [role] (step:edit role (network [row b] (data:put row :state "stopped")))))
+(define step:reply
+  (network [role note] (step:edit role (network [row b] (data:put row :reply note)))))
+(define step:redirect
+  (network [role milestone duration]
+    (step:edit role
+      (network [row b]
+        (data:put (step:task b role milestone duration) :fence (data:vector role (data:get b :turn)))))))
+
+;; The planner reads a snapshot and signals a command or supplies a new
+;; Lain program. A worker using the same label cannot act as the planner.
+(define step:read
+  (network [commands]
+    (network [tasks rows b]
+      (let-cell [answers dispatch]
+        (define answers (data:supersets rows (data:record :source "architect")))
+        (define dispatch
+          (network [batch]
+            (define op (data:get commands (data:get (data:first (data:reverse batch)) :kind)))
+            ((data:get (data:record true op false step:keep) (data:callable? op)) tasks b)))
+        ((data:get (data:record true (network [xs] tasks) false dispatch)
+           (data:empty? answers)) answers)))))
+
+;; Work in columns. A changed target is withheld from the old offer once.
+;; The ledger fences it until the withdrawn turn has actually retired.
+(define step:attention
+  (network [rows]
+    (define kinds (data:column rows :kind))
+    (not (= kinds (data:exclude kinds (data:vector
+      "invalid-action" "cut-action" "refutation" "rejected-plan" "pruned" "signal-review" "signal-progress"))))))
+
+;; Re-evaluate the agenda on every receipt. A clock alarm asks for the
+;; next small decision even when a worker has not sent a voluntary note.
+(define step:tick
+  (network [prior jobs rows board check end interval limit question earlier]
+    (let-cell [roster running now remaining span names open past due-times current active live expired room funds cut states targets
+               pending retain due wants invite extra eligible credits team next review wake
+               summary hints result wait]
+      (define roster (data:get board :roster))
+      (define running (data:concat (data:get roster :running)
+        (data:get (data:merge (data:record :retained (data:vector)) roster) :retained)))
+      (define now (step:now board))
+      (define remaining (data:get (data:get board :clock) :remaining-ms))
+      (define span (step:min remaining step:limit))
+      (define names (data:column jobs :role))
+      (define open (data:where-in jobs (data:vector :state) (data:vector "active" "paused")))
+      (define past (data:where-in open (data:vector :due) (data:at-most (data:column open :due) now)))
+      (define current (data:exclude open past))
+      (define due-times (data:sort-by (data:add current (data:record :due (+ now span))) :due))
+      (define live (or (not (data:empty? current)) (or pending expired)))
+      (define expired (not (= (data:column past :due) (data:at-most (data:column past :due) earlier))))
+      (define states (data:merge (data:zipmap names (data:column jobs :state))
+         (data:zipmap (data:column past :role) (data:vector "expired" "expired" "expired" "expired"
+           "expired" "expired" "expired" "expired" "expired" "expired" "expired" "expired"))))
+      (define targets (data:column (data:supersets current (data:record :state "active")) :role))
+      (define cut (data:where-in jobs (data:vector :fence)
+        (data:exclude (data:column jobs :fence) (data:column prior :fence))))
+      (define active (data:exclude targets (allocation:among running (data:column cut :role))))
+      (define room (- (data:get board :capacity) (data:get board :busy)))
+      (define funds (step:min (data:get board :remaining) (data:get board :calls-free)))
+      (define pending (step:member "architect" running))
+      (define retain (and pending (and live (< now end))))
+      (define due (not (< now check)))
+      (define wants (or due (or (step:attention rows) expired)))
+      (define invite (and (and wants (and live (< 0 remaining)))
+                       (and (and (not pending) (< 0 (step:min room funds)))
+                            (= (data:get roster :consultants) (data:vector "architect")))))
+      (define extra (data:get (data:record true (data:vector "architect") false (data:vector)) invite))
+      (define eligible (allocation:among active (portfolio:ready board)))
+      (define credits (data:concat extra (data:take eligible (- (step:min room funds) (data:count extra)))))
+      (define team (data:get (data:record true (data:add active "architect") false active) (or invite retain)))
+      ;; Keep an unanswered request due until the first slot opens.
+      (define next (data:pick (or invite (and due pending)) (step:due board interval)
+                     (data:pick (and wants (not pending)) now check)))
+      (define review (data:get (data:record true (step:due board limit) false end) invite))
+      (define wake (step:min (data:get (data:first due-times) :due)
+                     (data:pick (or invite retain) review (data:pick (< now next) next (step:due board interval)))))
+      (define summary (data:record :owners (data:column jobs :role)
+          :milestones (data:column jobs :milestone) :states (data:values states names)
+          :save-due-ms (data:column jobs :due) :replies (data:column jobs :reply)
+          :plan-readers (data:vector "architect") :planner-until-ms review))
+      (define hints (data:get (data:record true (data:put summary :question question) false summary) invite))
+      (define result (data:record :team team :credits credits :wake-ms (- wake now)
+                         :brief hints :feedback-first true))
+      (define wait (and live (and (< now wake) (or (< 0 funds) (not (data:empty? running))))))
+      (data:record :tasks jobs :past now :check next :end review
+        :offer (data:get (data:record true (data:put (data:put result :alarm :sample) :await-idle true)
+                         false result) wait)))))
+
+;; A long-running listener can re-read the most recent *accepted* public
+;; registers. It never saves a network, command, secret or grant. A fresh
+;; decision is still required for every board, even with no new events.
+(define step:save
+  (network [result through goals notes]
+    (define tasks (data:get result :tasks))
+    (define offer (data:get result :offer))
+    (define brief (data:get offer :brief))
+    (define memory (data:record
+      :save-state (data:values (data:get step:states :encode) (data:column tasks :state))
+      :save-task (data:values (data:get goals :encode) (data:column tasks :milestone))
+      :save-note (data:values (data:get notes :encode) (data:column tasks :reply))
+      :save-clock (data:vector through (data:get result :past) (data:get result :check) (data:get result :end))))
+    (allocation:resample (data:put offer :brief (data:merge brief memory)))))
+(define step:restore
+  (network [columns goals notes]
+    (network [role i]
+      (data:record :role role :fence (data:vector role 0)
+        :state (data:get (data:get step:states :decode) (data:at (data:get columns :save-state) i))
+        :milestone (data:get (data:get goals :decode) (data:at (data:get columns :save-task) i))
+        :reply (data:get (data:get notes :decode) (data:at (data:get columns :save-note) i))
+        :due (data:at (data:get columns :save-due-ms) i)))))
+(define step:poll
+  (network [read control goals notes interval limit question rows b]
+    (let-cell [columns clocks ids fresh prior changed result]
+      (define columns (data:get b :measurements))
+      (define clocks (data:get columns :save-clock))
+      (define ids (data:column rows :id))
+      (define fresh (data:exclude rows
+        (data:where-in rows (data:vector :id) (data:at-most ids (data:first clocks)))))
+      (define prior (read (step:restore columns goals notes)))
+      (define changed (control prior fresh b))
+      (define result (step:tick prior changed fresh b (data:at clocks 2) (data:at clocks 3)
+                             interval limit question (data:at clocks 1)))
+      (step:save result (scan:through rows) goals notes))))
+
+;; Each application declares its own stable row order and vocabulary.
+;; The same entry works after direct commands or as an authored plan.
+(define step:watch
+  (network [create read control goals notes interval limit question]
+    (define begin
+      (network [rows b]
+        (define tasks (create b))
+        (step:save (step:tick tasks tasks (data:vector) b (step:due b interval)
+                    0 interval limit question 0) (scan:through rows) goals notes)))
+    (define poll
+      (network [rows b]
+        (step:poll read control goals notes interval limit question rows b)))
+    (network [rows b]
+      ((data:pick (data:has? b :measurements) poll begin) rows b))))
+(define plan:supervise
+  (network [watch]
+    (plan:run (network [b] (data:get (watch strategy:events b) :plan)) watch)))

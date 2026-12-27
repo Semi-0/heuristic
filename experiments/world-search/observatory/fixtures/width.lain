@@ -1,0 +1,17 @@
+;; An example author's choice, independent of role names. One signal opens
+;; the search, another narrows it. Running peers keep their existing turns.
+(define plan
+  (let-cell [branch limit narrow wide split join]
+    (define branch (strategy:fork strategy:prior
+      "(define spare (strategy:instrument (network [capacity] (- capacity 1))))"))
+    (define limit
+      (network [width]
+        (network [rows board]
+          (data:take (portfolio:ready board) (- (width board) (data:get board :busy))))))
+    (define narrow (limit (network [board] 1)))
+    (define wide
+      (limit (network [board]
+        (data:get (strategy:trial branch "spare" (data:get board :capacity)) :value))))
+    (define split (plan:seen (data:record :kind "signal-split")))
+    (define join (plan:seen (data:record :kind "signal-join")))
+    (plan:select (plan:when join narrow (plan:when split wide narrow)))))

@@ -1,0 +1,2 @@
+(define supervise:question
+  "{\"action\":\"signal\",\"name\":\"VERB-WORKER\"} pause/resume/focus/hint/interrupt/stop or note. {\"action\":\"yield\"} {\"action\":\"revise\",\"source\":\"<full Lain>\"}")

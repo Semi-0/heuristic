@@ -1,0 +1,164 @@
+;; Keep the checked TTMS conflicts apart from conclusions obtained by
+;; exhausting a particular domain. Only the former survive a domain edit.
+(define study:explain
+  (network [s]
+    (define next (ddb s))
+    (flow:next next :direct-evidence
+      (ddb:learn (data:get s :direct-evidence) (data:get next :proof)))))
+
+(define study:permutation?
+  (network [choices indices]
+    (define n (data:count choices))
+    (and (< 0 n) (and (= (data:count indices) n)
+                      (data:empty? (data:exclude (range 0 (- n 1)) indices))))))
+
+;; Search just one disjoint slice of the original question. A resolved
+;; empty clause does not enter direct-evidence. A directly observed failure
+;; with no choices in its support does rule out the entire question.
+(define study:slice
+  (network [question choices indices known]
+    (let-cell [problem initial]
+      (define problem (data:get question :value))
+      (define initial
+        (search:initial study:explain (world-of (data:get question :situation))
+          (data:values choices indices) (data:get problem :test) (data:get problem :outputs)))
+      (flow:iterate (data:put initial :knowledge known :direct-evidence known)))))
+
+(define study:skip
+  (network [question choices indices known]
+    (data:record :status :unsatisfiable :answers (data:vector) :direct-evidence known
+                 :tells 0 :recoveries 0 :pruned 0 :jumps 0 :resolutions 0)))
+
+;; The live continuation captures the precise problem, including the test,
+;; output order and root. Its only inputs are one replacement domain and a
+;; permutation. Old successes in that domain survive. New values are the
+;; only ones for which new witnesses or new failures can arise.
+(define study:collect
+  (network [question choices kept result]
+    (let-cell [status answers known replace]
+      (define status (data:get result :status))
+      (define answers (data:concat kept (data:get result :answers)))
+      (define known (data:get result :direct-evidence))
+      (define replace
+        (network [axis values order]
+          (let-cell [valid revise reject]
+            (define valid (and (data:has? choices axis)
+                               (and (study:permutation? choices order)
+                                    (data:equal? values (data:distinct values)))))
+            (define revise (network [position]
+              (let-cell [source column fresh current retained skip slice]
+                (define source (data:get choices position))
+                (define column (data:get source :cell))
+                (define current (data:put choices position (domain column values)))
+                (define retained (data:where-in answers (data:vector position) values))
+                (define fresh (data:exclude values (data:get source :values)))
+                (define slice (data:put choices position (domain column fresh)))
+                (define skip (or (data:empty? fresh) (data:has? (data:get known :entries) (data:record))))
+                (study:collect question current retained
+                  ((data:pick skip study:skip study:slice) question slice order known)))))
+            (define reject (network [position] (data:record :status :invalid)))
+            ((data:pick valid revise reject) axis))))
+      (data:pick (data:includes? (data:vector :completed :unsatisfiable) status)
+        (data:put (data:select result (data:vector :tells :recoveries :pruned :jumps :resolutions))
+          :answers answers :status (data:pick (data:empty? answers) :unsatisfiable :completed)
+          :retained (data:count kept) :conflicts (data:count (data:keys (data:get known :entries)))
+          :replace replace)
+        (data:record :status status)))))
+
+;; Full tuples make it possible to preserve successes without rechecking.
+;; Projection and other recovery policies remain available via study:run.
+(define study:explore
+  (network [question indices]
+    (let-cell [problem choices columns valid run reject]
+      (define problem (data:get question :value))
+      (define choices (data:get problem :choices))
+      (define columns (data:column choices :cell))
+      (define valid (and (study:permutation? choices indices)
+                         (and (data:equal? columns (data:distinct columns))
+                              (data:equal? columns (data:get problem :outputs)))))
+      (define run (network [order]
+        (let-cell [known]
+          (define known (data:record :root-id
+            (situation:root-id (initial-situation (world-of (data:get question :situation))))
+            :entries (data:record)))
+          (study:collect question choices (data:vector)
+            (study:slice question choices order known)))))
+      (define reject (network [order] (data:record :status :invalid)))
+      ((data:pick valid run reject) indices))))
+
+;; Optional finite search in the isolated author. A question is the result
+;; of a strategy:trial. Keep its references in the Situation that owns them.
+(define study:run
+  (network [policy question indices]
+    (let-cell [problem choices valid run reject]
+      (define problem (data:get question :value))
+      (define choices (data:get problem :choices))
+      ;; Reordering may neither drop nor repeat a domain.
+      (define valid (study:permutation? choices indices))
+      (define run (network [order]
+        (solve policy (world-of (data:get question :situation))
+          (data:values choices order) (data:get problem :test) (data:get problem :outputs))))
+      (define reject (network [order] (data:record :status :invalid)))
+      ((data:pick valid run reject) indices))))
+
+;; Compare complete answer sets independently of enumeration order.
+(define study:equivalent?
+  (network [a b]
+    (let-cell [xs ys complete same]
+      (define complete (and (= :completed (data:get a :status)) (= :completed (data:get b :status))))
+      (define xs (data:get (data:merge (data:record :answers (data:vector)) a) :answers))
+      (define ys (data:get (data:merge (data:record :answers (data:vector)) b) :answers))
+      (define same (and (data:empty? (data:exclude xs ys)) (data:empty? (data:exclude ys xs))))
+      (and complete (and same (not (data:empty? xs)))))))
+
+;; Compare the challenger b to incumbent a. Give the author both results
+;; only for a complete match. A strict comparison preserves ties.
+(define study:prefer
+  (network [better? a b]
+    (let-cell [equivalent]
+      (define equivalent (study:equivalent? a b))
+      ((data:pick equivalent better? (network [x y] false)) b a))))
+
+;; Memoize executable rules by the names of their define actions. A
+;; revision keeps the name. A library binding is never a learned rule.
+;; The author must change the key when a rule's assumptions change.
+(define study:known?
+  (network [branch key]
+    (data:includes?
+      (data:column
+        (data:supersets (world:diff (world-of strategy:root) (world-of branch))
+                        (data:record :op :define)) :name) key)))
+(define study:reuse (network [branch key] branch))
+(define study:remember
+  (network [learn]
+    (network [branch key]
+      ((data:pick (study:known? branch key) study:reuse learn) branch key))))
+
+;; A support projection selects a rule. The policy still sees the whole
+;; board. On a new support value, update may return the same source
+;; Situation. A new source world requires a new checkpoint. The lineage
+;; comparison is local to this invocation and never enters a receipt.
+(define study:follow
+  (network [support update policy]
+    (network [initial prior label save?]
+      (let-cell [key branch open resume saved]
+        (define key (support initial))
+        (define branch (update prior key))
+        (define saved (data:matches? (data:record :resume-at label) initial))
+        (define open (network [board] (policy branch key board)))
+        (define resume
+          (network [rows board]
+            (let-cell [request current unchanged checkpoint offer publish stay]
+              (define request (support board))
+              (define current
+                ((data:pick (data:equal? key request) study:reuse update) branch request))
+              (define unchanged
+                (data:equal? (data:get (world:lineage (world-of current)) :id)
+                             (data:get (world:lineage (world-of branch)) :id)))
+              (define checkpoint (or (not unchanged) (and (not saved) (save? rows board))))
+              (define offer (policy current request board))
+              (define publish (data:record :plan offer :wake (data:vector)
+                :retain current :then (data:record :resume-at label)))
+              (define stay (data:record :plan offer :wake (data:vector) :then :resample))
+              (data:pick checkpoint publish stay))))
+        (data:record :open open :resume resume :branch branch)))))

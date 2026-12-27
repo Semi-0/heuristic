@@ -1,0 +1,5 @@
+# Solver effects and verification stay on the portfolio endpoint.
+program = ["deepswe/experiment.lain"]
+library = ["flash/portfolio.lain", "allowance.lain", "front.lain", "agenda.lain", "experiment.lain"]
+initial = "deepswe/dialogue_initial.lain"
+author = "deepswe/experiment_prompt.txt"

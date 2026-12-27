@@ -1,6 +1,322 @@
 # Heuristic documentation
 
-[Flash DDB with four and eight available slots](2026-12-25-flash-slots.md#final-results) · [Private final audit](/home/lain/reports/lain-flash-slots-20261225-finish/summary.json)
+[December 27 · Composing archived Flash plans](2026-12-27-parallel-plans.md) records the joint grant, failed wake and pause.
+
+[December 27 · Custom continuation cost](2026-12-27-isolated-cost.md) compares six matched observations and verifies both input orders in independent child worlds.
+
+[December 27 · A refutation during planner inference](2026-12-27-review-backlog.md) follows a rejection through planner release, a new grant and scoped context selection.
+
+[December 27 · A delayed deadline review](2026-12-27-deferred-review.md) follows withdrawal, retirement and a new review while an independent job keeps its grant.
+
+[December 27 · Scheduling costs](2026-12-27-offer-cost.md) compares 14 validated offers and links two private replays with the measured time spent in the Lain policy.
+
+[December 27 · Reopening completed searches](2026-12-27-revisit.md) covers witness reuse, disjoint search regions and a guarded two-slot decision.
+
+[December 27 · First receipt on Flash](2026-12-27-live-first-receipt.md) compares two real sessions and links a private graph of the late planner reply.
+
+[December 27 · First command receipt](2026-12-27-first-receipt.md) measures when a planner can share a grant with a worker, using saved boards.
+
+[December 27 · Private completion worker](2026-12-27-private-wake.md) covers identity checks, warnings and a single submission per watchdog job.
+
+[December 27 · Paired observer](2026-12-27-paired-observer.md) covers planner feedback, worker receipt timing and outstanding completion delivery.
+
+[Selective interruption](2026-12-27-interrupt.md) documents an optional private planner message, withdrawal, retirement and a new turn with the original history.
+
+[A smaller first planning decision](2026-12-27-early-opening.md) tests the opening allowance and recovery window with Flash.
+
+[Planner feedback for a failed command](2026-12-27-dispatch-outcome.md) follows a recorded Flash handoff through verification and the private goal graph.
+
+[December 27 live Flash opening and worker session](2026-12-27-live-pace.md)
+
+[December 27 paired settlement and timeout checks](2026-12-27-paired-settlement.md)
+
+[December 27 DeepSWE preflight and opening budgets](2026-12-27-paced.md)
+
+[Live DDB recovery, Flash-authored policy and matched board replay](2026-12-27-refutation-review.md) includes the private graph, provider accounting and evidence bounds.
+
+[Live planner redirection and worker receipt](2026-12-27-live-reviews.md) includes the private graph and the browser check on a growing journal.
+
+[Flash planner feedback, rejected JSON and paired grant settings](2026-12-27-structured.md) includes the private graph and the offline action prompt check.
+
+[December 27 · A bounded review](2026-12-27-deliberation.md) follows the thinking budget from Lain to the live request and shows the gap between timely service and a usable answer.
+
+[December 27 · A planner review expires](2026-12-27-questioned.md) measures worker verification, late release of the planner slot and the cost of replaying six orders through a reusable Lain query.
+
+[December 27 · Live review during a worker command](2026-12-27-dispatch-history.md) shows what the planner knew, which action was rejected and how the worker completed the repair.
+
+[December 27 · Flash chooses the opening](2026-12-27-open-choice.md) follows the live one-worker decision and a separate controlled planner review before the first command returns.
+
+[December 27 · Planner context on a live review](2026-12-27-planner-context.md) traces one consultation after DDB rejects a candidate.
+
+[December 27 · Reusing a Lain supervisor](2026-12-27-offer-session.md) compares nine scheduler decisions and three replays of a recorded Flash revision.
+
+[December 27 · Planner control through a strategy revision](2026-12-27-portfolio-guard.md) traces worker deadlines, the isolated process lifetime and reconstruction of accepted continuations.
+
+[December 27 · Milestones through the standard portfolio client](2026-12-27-portfolio-session.md) covers the preserved benchmark inputs, planner revision and [private goal graph](/home/lain/reports/lain-deepswe-20261225/portfolio-session-20261227/replay.html).
+
+[December 27 · Live standby dispatch](2026-12-27-supervised-flash.md) traces the first verified patch after a review timeout and explains the four-minute wait for the other model calls.
+
+[December 27 · Supervisory transfer](2026-12-27-supervised-transfer.md) follows two late Flash replies, a replayed standby decision and the queued command that survived a stop.
+
+[December 27 · Worker supervision](2026-12-27-supervision.md) documents the Lain control loop, deadlines, prompt delivery and lease retirement tests.
+
+[December 27 · Short answer handoff](2026-12-27-answer-handoff.md) traces a live planner decision through a new worker grant to a verified patch and eventual slot release.
+
+[December 27 · Worker feedback and planner response](2026-12-27-policy-prefix.md) traces all nine SCC invalid actions through the provider and separates observed delays from policy proposals.
+
+[December 27 · Effects of planner feedback](2026-12-27-feedback-effects.md) compares the active and revised Lain policies, tests a live review during a pending tool and replays both sides of a fallback timer.
+
+[December 27 · Planner and worker feedback](2026-12-27-review-choice.md) measures the delay from a failed check to action and the cost of deciding when to consult the planner.
+
+[December 27 · Concurrent feedback](2026-12-27-concurrent-feedback.md) follows one rejection into both a live worker and a planner review.
+
+[December 27 · Transferring saved plans](2026-12-27-plan-transfer.md) compares Flash programs with optional Lain recovery and follows the planner feedback loop.
+
+[December 27 · Delayed reviews](2026-12-27-review-delay.md) covers author-approved alternatives that proceed while the planner is thinking.
+
+[December 27 · Automatic planner reviews](2026-12-27-checkpoints.md) covers the SCC replay, four scripted checks, five local Flash reviews and the handoff failures.
+
+[December 27 · DeepSWE SCC pair](2026-12-27-scc-pair.md) records the fresh DDB and Autolith comparison.
+
+[December 27 · GX10 checks and the hosted comparison](2026-12-27-autolith-host.md) covers the four-slot model, local images, Autolith mounts and private dashboard.
+
+[December 27 · Worker review option](2026-12-27-worker-review.md) records how partial evidence can reach the planner and which requests received the hint.
+
+[December 27 · DDB and Autolith on DeepSWE](2026-12-27-autolith-comparison.md) covers the single-assignment caller, the staged comparison view and current input checks.
+
+[Current DDB research goal](DDB-GOAL.md) compares DDB with Autolith on ten DeepSWE tasks. [Archived SWE request timing](2026-12-27-request-timing.md) covers the earlier Heuristic comparison separately.
+
+[December 27 · Giving the planner its own clock](2026-12-27-participant-clock.md) reconstructs 169 decision samples and compares Lain proposals on archived observations.
+
+[December 27 · Planner feedback clocks](2026-12-27-feedback-clocks.md) measures delivery, overlap and dispatch on saved traces, including the interrupted SCC task.
+
+[December 26 · Direct work and optional planner review](2026-12-26-responsive-entry.md) covers three scripted handoffs, the private goal graph and an offline check of ten DeepSWE pairs.
+
+[December 26 · Opening measurements and local session inventory](2026-12-26-measured-opening.md) records five unverified planner calls, the separate scripted controls and the accumulated cost of the local diagnostics.
+
+[December 26 · Flash deciding whether to review](2026-12-26-review-decision.md) compares five pairs with and without timing evidence. All ten verified. Seven decisions reached the token limit and no worker order changed.
+
+[Model slot withdrawal and replacement](2026-12-26-slot-release.md) shows two controlled handoffs and explains the provider capability needed to test them with live inference.
+
+[When Flash reviews a failed candidate](2026-12-26-live-review.md) compares working during review, waiting and skipping review on five matched repairs. It separates proof from provider release.
+
+[Working during review](2026-12-26-author-context.md#working-during-the-review) shows how a verified repair can precede the retirement of an obsolete reply.
+
+[Returning planner context](2026-12-26-author-context.md) found one accepted Flash revision and nine fallback repairs. The [private paired replay](/home/lain/reports/lain-deepswe-20261225/author-context/review.html#event-27) opens on the decision that changed the first worker.
+
+[Review after the final grant](2026-12-26-review-at-zero.md) follows a real missed deadline into two scripted decisions and their verified patches.
+
+[Reassignment with competing workers](2026-12-26-arrival-review.md) covers all five Flash pairs, the single matched success, duplicate effort and the case where a correct proposed edit arrived too late.
+
+[Review a single assignment on fresh evidence](2026-12-26-selective-review.md) covers an author-defined trigger, preserved peer work, timer drift and a verified scripted pair.
+
+[Which worker received the rejection?](2026-12-26-refutation-feedback.md) follows the actual messages in ten live sessions and verifies delivery to a replacement worker with fixed replies.
+
+[Recovery after a failed decision](2026-12-26-policy-recovery.md) covers Lain plan alternates, independent work, preserved DDB knowledge and replay.
+
+[Acting on a cut reply](2026-12-26-generation-feedback.md) covers the allowance visible to each worker, a single-use Lain response to a cutoff, and five paired Flash diagnostics.
+
+[Live Flash command continuations](2026-12-26-command-continuations.md) covers two voluntary uses, the one matched repair, the incomplete fourth session and the logging fix.
+
+[Flash worker choices and queued verification](2026-12-26-worker-choices.md) covers five paired live decisions, the repeated edit, matched timing and the local replay.
+
+[Checking a queued submission before scheduling more work](2026-12-26-verification-priority.md) compares two scripted sessions on the DDB endpoint and documents the Lain continuation that preserves other worker actions.
+
+[Starting work during a planner consultation](2026-12-26-reactive-plans.md) covers a live handoff, the interrupted comparison, a corrected scripted check and a 16 s wait between a worker reply and its submission.
+
+[Short answers to a running Lain plan](2026-12-26-planner-questions.md) follows five pairs of live Flash decisions. It includes a DDB recovery, a missed repair, a phase breakdown and two alternative decisions on the missed repair’s journal.
+
+[Per-grant generation limits](2026-12-26-turn-limits.md) follows five pairs of concurrent Flash policy authors from the Lain allocation to the provider receipt. Both tested limits exhausted the reasoning budget before any code appeared.
+
+[Planner review during a pending tool](2026-12-26-planner-review.md) records an interrupted local Flash diagnostic. It separates worker verification, logical withdrawal, retirement timeout and provider settlement.
+
+[Acting on partial test evidence](2026-12-26-partial-progress.md) compares five pairs of real Flash decisions on a delayed stream of examples. It includes a local replay, checks before the final observation and timings on matched successes.
+
+[Evidence cited by a teammate](2026-12-26-citations.md) records five Flash writers choosing evidence for parallel readers. Includes a private interactive replay, verified answer times and the cost of the writing step.
+
+[Finding evidence after compaction](2026-12-26-journal-index.md) covers recursive journal lookup, five paired Flash handoffs and a private interactive replay. The later Lain preference for known labels has scripted coverage.
+
+[Recursive journals and timed handoffs](2026-12-26-delegation.md) covers the five paired Flash retrieval probes and scripted nesting, privacy and expiry checks.
+
+[Open DeepSWE on Blazux](2026-12-26-open-blazux.md) records the first live request and the shared 32,768-token protocol.
+
+[Paired timing and repository sensitivity](2026-12-26-paired-clocks.md) explains the two historical SWE matches and the absence of a DeepSWE comparison.
+
+[Feedback after an invalid reply](2026-12-26-response-feedback.md) covers the interrupted trace, optional recovery, diagnostics, private replay and live readiness checks.
+
+[Editing a search without repeating it](2026-12-26-expansion.md) covers two branches from one continuation, direct conflict reuse and a scripted rule change that selects a different worker.
+
+[Reporting a discovery while work continues](2026-12-26-action-signals.md) follows the same worker signal through a peer handoff, a single-worker decision and recovery from stale evidence.
+
+[Commands and a plan in one reply](2026-12-26-mixed-opening.md) shows how a tool can finish while a model request is pending, how the reverse works and how the author can choose either action alone.
+
+[Startup and continuation timing](2026-12-26-startup.md) compares six paired controls and links to the interrupted SCC timeline with reservation and receipt costs.
+
+[Private instructions on the first command](2026-12-26-assignments.md) traces optional guidance, cancellation and recovery from a wrong suggestion.
+
+[Selecting several workers in one receipt](2026-12-26-ordered-selection.md) compares dispatch with one, two or four workers and checks both protocols through physical release.
+
+[Following a tool from dispatch to release](2026-12-26-tool-release.md) measures four overlapping Docker commands, one accepted result and three withdrawals. Follow cleanup through the graph and timeline.
+
+[Starting work with commands or Lain](2026-12-26-direct-work.md) follows the first assignment to four tool tickets. Inspect the winner, withdrawn results and a separate repair after rejection.
+
+[Notes to selected teammates](2026-12-26-peer-notes.md) shows how a signal can carry a private finding. Compare its delivery with a repeated probe in the same fixture.
+
+[Private context at startup](2026-12-26-turn-setup.md) compares eight paired offline repairs. Follow the first grant to see which setup costs overlap and where time was lost later.
+
+[The default DeepSWE endpoint](2026-12-26-endpoint.md) checks all 20 prepared bindings and shows how an author can assign one or four workers. Follow private replay links from a worker revision to a signal and the two decisions that received it.
+
+[Reconstructing a continuation early](2026-12-26-prefetch.md) compares prompt, nine-second and eighteen-second scripted replies. The replay separates evaluator startup, restoration and the time the next decision actually waited.
+
+[Changing a graph during repair](2026-12-26-evolving.md) compares two responses to the same rejected patch. Follow the goal graph before and after the edit, including when the original reports have already left the visible event window.
+
+[Reusing a Lain callback](2026-12-26-wake-cost.md) compares repeated decisions across three policies. The private replay traces a grant to the first callback setup and separately to the last strategy change.
+
+[Sharing a decision with workers](2026-12-26-brief.md) compares a direct plan, the same plan with worker briefs and an author sharing its own search measurements. The replay links each brief to its recipients.
+
+[Choosing how much to search](2026-12-26-author-source.md) follows two plans through the same solve port. The agent has its own source budget. The private replay shows where the exploratory plan spent extra time.
+
+[Recovering dependent subgoals](2026-12-26-tracked-goals.md) follows the loss and restoration of support across eight unrelated signals. The replay links the prior graph to a failed check and its backjump.
+
+[Choosing when to invite help](2026-12-26-time-view.md) uses one Lain plan across five scripted solves and reconstructs model and tool durations from the interrupted SCC attempt.
+
+[Reassigning an occupied slot](2026-12-26-focus.md) follows a withdrawal, release and new grant on the same solve endpoint and checks that independent work can survive a contradiction.
+
+[While a tool is pending](2026-12-26-tool-clock.md) compares waiting with inviting a peer and shows a worker replacing a timer without a model grant.
+
+[Optional policy timers](2026-12-26-author-timer.md) let a plan revisit a slow request, invite a peer or keep waiting. Follow the timer, the original lease and DDB recovery through five scripted cases.
+
+[Preparing a replacement evaluator](2026-12-26-renewal.md) measures startup during a grant, the cost of skipping preparation and the share of SCC time spent on allocation.
+
+[Refining an existing task](2026-12-26-goal-refinement.md) connects two actual Flash programs, follows the seven-task graph and checks a worker revision in a scripted solve.
+
+[Faster follow-up decisions](2026-12-26-goal-batches.md) compares two ways of resolving the same agent-defined dependencies in four scripted controls.
+
+[Optional subgoals and worker choice](2026-12-26-goal-trees.md) follows three saved Flash programs and a separate scripted task through dispatch and verification.
+
+[Commands and policy changes in one turn](2026-12-26-alongside.md) follows independent shell and allocation tickets, a rejected revision, private feedback and the time saved when a slow tool leaves the critical path.
+
+[Optional memory for an author’s plan](2026-12-26-scan.md) follows one rejected patch as it leaves the feedback window. Remembering the rejection saved a turn and added wall time in a scripted comparison.
+
+[Choosing a team on each decision](2026-12-26-select.md) uses one optional Lain function to adjust concurrency, change workers after refutations and keep independent work running.
+
+[Rule history in the Observatory](2026-12-26-rule-view.md) follows the same grants through two different policies and separates retained definitions from evaluator state.
+
+[Reusing learned rules](2026-12-26-rule-reuse.md) compares repeated search with retaining executable strategies under changing constraints and worker availability.
+
+[Late-bound teams and handoff](2026-12-26-late-binding.md) checks fixed and computed worker lists, changed availability, cold replay and recovery after a matching refutation.
+
+[Optional DDB inside a plan](2026-12-26-study.md) follows the same Lain author through a strategy change, reuse and a second change when a scheduling constraint moves.
+
+[Open plans and worker-defined signals](2026-12-26-open.md) covers direct work, a live continuation, new Lain routing code and verified DDB recovery in seven offline cases.
+
+[Continuation checkpoints](2026-12-26-restart.md) compares retaining and discarding an exhausted policy's history. It separates the scripted recovery checks from the outstanding question of whether Flash would choose to revise.
+
+[Recovery after a successful probe](2026-12-26-reserve.md) follows five controlled solves through a patch rejection, strategy rewrite and duplicate pruning.
+
+[Incremental worker selection](2026-12-26-incremental.md) shows a one-declaration start, an optional race and a reusable fallback in four offline solves.
+
+[Learning a worker assignment from evidence](2026-12-26-experiments.md) covers the guided Flash turn that exhausted its budget and the separate scripted comparisons, backjump and retained source in offline replay.
+
+[Scheduling costs and the limits of policy learning](2026-12-26-agenda.md#matched-scheduling-cost) compares four complete offline solver traces.
+
+[The agent decides the team](2026-12-26-agenda.md) records the first grants, distinct subgoals, failed proposal handling and a verified local replay. [SCC stop receipts](2026-12-26-pilot.md#scc-interrupted-by-request) supersede earlier live checkpoints.
+
+[Who chooses the team](2026-12-26-adaptive.md) covers the SCC grants, the [private goal graph](https://100.83.165.122:8451/#deepswe), revisable Lain allocation and timing controls.
+
+[DeepSWE live view](https://100.83.165.122:8451/#deepswe) · [SCC author timing and event links](2026-12-26-pilot.md#live-observation-and-the-first-author-result)
+
+[Named Lain portfolios](2026-12-26-assembly.md) · Follow the first worker, strategy revision, private tool feedback, cancellation and independent grade in one shared task session.
+
+[Worker-first opening](2026-12-26-foreground.md) compares scripted timing, selective repair and live ticket ownership through a Lain policy revision.
+
+[GX10 pilot entry point](2026-12-26-pilot.md) records the shared inference limits, measured timing boundary and twenty offline checks.
+
+[Offline project tools](2026-12-25-toolchains.md) covers the nine image pairs, cached Go, shared task text and per-layout costs.
+
+[Checked promotion](2026-12-25-promotion.md) follows Lain rejection, a temporary resource grant, cancellation, a known positive grade and forced retirement.
+
+[Reusing pristine workspaces](2026-12-25-forks.md) measures first use and prepared setup, records two interruptions and reconciles the original clean grade.
+
+[Disk-backed workspaces](2026-12-25-volume.md) checks host limits, isolated file writes, synthetic patch delivery and image compatibility.
+
+[Concurrent review](2026-12-25-concurrent.md) compares serial, parallel and declined review, plus an early proof with an outstanding charge.
+
+[Live ranking and withdrawal](2026-12-25-transfer.md) compares a failed agent proposal with two edited controls and shows when evidence can be recovered independently of the rule.
+
+[Workspace storage](2026-12-25-storage.md) measures the limits and cost of memory-backed grants. The [private replay](/home/lain/reports/lain-deepswe-20261225/storage/replay.html#event-8) follows the collector, branches and native mounts.
+
+[Two clients through one supervisor](2026-12-25-delivery.md) follows the binary patch into two fresh verifiers. Choose Task clocks in the [private replay](/home/lain/reports/lain-deepswe-20261225/delivery/replay.html#event-10) to inspect the timing gap.
+
+[Time to the first allocation](2026-12-25-opening.md) compares cold and reused interpreters. The [private replay](/home/lain/reports/lain-deepswe-20261225/opening/replay.html#event-6) links each phase to its Lain policy and slot count.
+
+[Task ownership, forced exits and measured cold startup](2026-12-25-lifetime.md) · [Private audit](/home/lain/reports/lain-deepswe-20261225/lifetime/audit.json)
+
+[One task adapter for DDB and Autolith](2026-12-25-adapter.md) · [Watch the allocation and handoff](/home/lain/reports/lain-deepswe-20261225/adapter/replay.html#event-10)
+
+[Live Flash accounting and a rejected ranking revision](2026-12-25-provider.md) · [Watch the rejection](/home/lain/reports/lain-deepswe-20261225/provider/local/ddb/replay/fca59b37-d14d-4584-a57c-f5fab3b7bcf4/replay.html#event-8)
+
+[Long histories and support-aware selection](2026-12-25-history.md) · [Watch recovery after withdrawal](/home/lain/reports/lain-deepswe-20261225/history/replay.html#event-521)
+
+[How a missed diagnostic changed the next prompt](2026-12-25-outcomes.md) · [Watch the rule transfer](/home/lain/reports/lain-deepswe-20261225/outcomes/replay.html#event-42)
+
+[Revising a context policy during a solve](2026-12-25-feedback.md) · [Watch a refutation bring back the earlier rule](/home/lain/reports/lain-deepswe-20261225/feedback/review-dkkj4fey/adaptive/replay/990ccd35-2a96-44cb-aece-12c5f5d14877/replay.html#event-22)
+
+[Cold and warm DDB startup](2026-12-25-warm.md) · [Compare the first model requests](/home/lain/reports/lain-deepswe-20261225/warm/view/replay.html#event-9)
+
+[Hidden bytes in a large log](2026-12-25-retained.md) · [Follow the page and storage balance](/home/lain/reports/lain-deepswe-20261225/retained/view/replay.html#event-29)
+
+[What DDB and Autolith see in a large log](2026-12-25-native-output.md) · [Compare five scripted checks](/home/lain/reports/lain-deepswe-20261225/native-output/view/replay.html#event-7)
+
+[Bounded shell output and private reads](2026-12-25-streams.md) · [Follow a page into a worker prompt](/home/lain/reports/lain-deepswe-20261225/streams/view/replay.html#event-29)
+
+[Provider connections across two solver exits](2026-12-25-supervision.md) · [Watch DDB and Autolith share capacity](/home/lain/reports/lain-deepswe-20261225/supervised/view/replay.html#event-7)
+
+[Recovery after a solver exits](2026-12-25-recovery.md) · [Watch a waiting peer regain a slot](/home/lain/reports/lain-deepswe-20261225/recovery/view/replay.html#event-6)
+
+[Deadline, loss and budget controls](2026-12-25-ownership.md) · [Replay tool removal and outstanding inference](/home/lain/reports/lain-deepswe-20261225/ownership/view/replay.html)
+
+[Time to process worker feedback](2026-12-25-latency.md) · [Matched OpenSession and allocation measurements](/home/lain/reports/lain-deepswe-20261225/latency/summary.log)
+
+[Iterative tools and worker delegation](2026-12-25-dialogue.md) · [Replay the policy handoff](/home/lain/reports/lain-deepswe-20261225/interaction/view/replay.html#event-27)
+
+[Combined metered search and Harbor grading](2026-12-25-combined.md) · [Replay the policy revision and repair](/home/lain/reports/lain-deepswe-20261225/combined/view/replay.html#event-10)
+
+[Matched inference settings and reservation checks](2026-12-25-deepswe.md#shared-inference-budget) · [Replay a decision under budget pressure](/home/lain/reports/lain-deepswe-20261225/meter/view/replay.html#event-9) · [Private usage audit](/home/lain/reports/lain-deepswe-20261225/meter/audit.json)
+
+[Parallel workspaces and ACP cancellation](2026-12-25-deepswe.md#parallel-workspace-controls) · [Replay the backjump](/home/lain/reports/lain-deepswe-20261225/branches/view/replay.html#event-17) · [Private timing audit](/home/lain/reports/lain-deepswe-20261225/branches/audit.json)
+
+[GX10 verifier results for ten known pairs](2026-12-25-deepswe.md#native-verifier-controls) · [Private audit](/home/lain/reports/lain-deepswe-20261225/grading/audit.json) · [Grading checks](../experiments/world-search/observatory/deepswe/audit_grader.py)
+
+[Isolated Lain ranking trials](2026-12-25-context.md#isolated-view-revisions) · [Private comparison replay](/home/lain/reports/lain-view-20261225/views-px_318ui/context-replay/f44eb808-af9e-41b4-813d-71d0ae4f3d1f/replay.html#event-20) · [Support withdrawal](/home/lain/reports/lain-view-20261225/views-px_318ui/context-replay/f44eb808-af9e-41b4-813d-71d0ae4f3d1f/replay.html#event-28)
+
+[Counted context and allocation feedback](2026-12-25-context.md#counted-dispatch-through-opensession) · [GX10 image checks](2026-12-25-deepswe.md#native-gx10-task-images) · [Offline patch transfer](2026-12-25-deepswe.md#common-submission-control) · [Proposed DeepSWE pairs](2026-12-25-deepswe.md)
+
+[Six Flash sessions and matched comparisons](2026-12-25-flash-session.md#final-result) · [What the author did](2026-12-25-flash-session.md#what-the-author-did) · [Constructing a runner in Lain](../experiments/world-search/docs/execution.md#constructing-a-runner-in-lain)
+
+[Interactive submission replay](2026-12-25-flash-session.md#replay-the-submission-interval) · [Time after a public pass](2026-12-25-flash-session.md#where-time-went-after-a-public-pass) · [Clock and receipt controls](2026-12-25-flash-session.md#clock-and-receipt-controls)
+
+[Flash through the shared solve interface](2026-12-25-flash-session.md) · [Strategy interchange controls](2026-12-25-flash-session.md#offline-controls) · [Historical prompt sizes](2026-12-25-flash-session.md#historical-context-pressure) · [Context selection plan](PLAN.md#context-selection-after-the-flash-comparison)
+
+[Reducing reply delays with coverage groups](2026-12-25-allocation.md#waiting-when-active-workers-cover-every-ready-goal) · [Paired timing audit](/home/lain/reports/lain-allocation-20261225/coverage/audit.log) · [Multiple rule citations](/home/lain/reports/lain-allocation-20261225/coverage/view/failure-first.html#event-206)
+
+[Concurrent repairs in either arrival order](2026-12-25-allocation.md#two-simultaneous-repairs-in-either-arrival-order) · [Callback timing](2026-12-25-allocation.md#cost-of-processing-results) · [Pending claims API](../experiments/world-search/observatory/allocation.md#track-concurrent-repairs) · [Matched historical controls](2026-12-25-flash-slots.md#holding-the-baseline-matches-fixed)
+
+[Learning from verified repairs](2026-12-25-allocation.md#using-a-verified-repair-on-a-second-goal) · [Local evidence and lease links](/home/lain/reports/lain-allocation-20261225/outcomes-paired/view/transfer.html#event-177) · [Outcome API](../experiments/world-search/observatory/allocation.md#learn-from-a-repair-outcome)
+
+[Repair choices after a joint failure](2026-12-25-allocation.md#choosing-a-repair-author-after-a-joint-failure) · [Measured policy times](2026-12-25-allocation.md#where-the-callback-time-went) · [Local comparison replay](/home/lain/reports/lain-allocation-20261225/recovery-final/view/recovery.html#event-89) · [Selector API](../experiments/world-search/observatory/allocation.md#compare-repair-strategies-after-a-backjump)
+
+[Verification after a worker disconnects](2026-12-25-allocation.md#worker-disconnection-during-search) · [Local goal graph and ledger](/home/lain/reports/lain-allocation-20261225/loss/view/loss.html#event-19)
+
+[Flash slot study, request and response accounting](2026-12-25-flash-slots.md#issued-requests-and-consumed-replies) · [Time from passing checks to submission](2026-12-25-flash-slots.md#time-from-passing-checks-to-submission) · [Sensitivity to project selection](2026-12-25-flash-slots.md#sensitivity-to-the-projects-included) · [Trial measurements](2026-12-25-flash-slots.csv)
+
+[Shared provider and queued feedback](2026-12-25-allocation.md#shared-provider-and-queued-feedback) · [HTTP team replay](/home/lain/reports/lain-allocation-20261225/feedback/view/shared-team.html#event-17) · [Pool API](../experiments/world-search/observatory/allocation.md#share-provider-capacity-across-solves)
+
+[Allocation during verification](2026-12-25-allocation.md#allocation-during-verification) · [Local goal graph and ledger](/home/lain/reports/lain-allocation-20261225/team/view/index.html) · [Team API](../experiments/world-search/observatory/allocation.md#allocate-workers-on-an-open-goal-graph)
+
+[Revising worker allocation during a solve](2026-12-25-allocation.md) · [Local redacted replay](/home/lain/reports/lain-allocation-20261225/view/index.html#event-7) · [Remote release](/home/lain/reports/lain-allocation-20261225/remote/view/provider.html#event-4) · [Verified goal](/home/lain/reports/lain-allocation-20261225/remote/view/objective.html#event-3)
+
+[Flash DDB with four and eight available slots](2026-12-25-flash-slots.md#final-results) · [Results by pass](2026-12-25-flash-slots.md#original-and-continuation-results) · [Matched time and request counts](2026-12-25-flash-slots.md#what-accounted-for-the-difference) · [Launches and timing](2026-12-25-flash-slots.md#reconciliation-of-the-three-launches) · [Private final audit](/home/lain/reports/lain-flash-slots-20261225-finish/summary.json)
 
 [Flash programming assignments with parallel and adaptive DDB](2026-12-25-flash-ddb.md#final-results) · [Private results](/home/lain/reports/lain-flash-ddb-20261225/run/terminal.json)
 

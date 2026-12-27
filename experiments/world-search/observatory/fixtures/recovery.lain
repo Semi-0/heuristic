@@ -1,0 +1,39 @@
+;; An architect can append this policy to either task graph. The original
+;; strategy offers a repair to the previous producer. Its descendant
+;; excludes that producer. A tie favors the incumbent.
+(define keep-owner (strategy:fork strategy:prior
+  "(define offer-repair (strategy:instrument (network [owner]
+     (data:record :include (data:vector owner) :exclude (data:vector)))))"))
+(define replace-owner (strategy:revise keep-owner "offer-repair"
+  "(strategy:instrument (network [owner]
+     (data:record :include (data:vector) :exclude (data:vector owner))))"))
+(define eligible-repair
+  (network [offer board]
+    (let-cell [roster repair include]
+      (define roster (data:get board :roster))
+      (define repair (allocation:among (data:get roster :repair) (data:get roster :reopened)))
+      (define include (data:get offer :include))
+      (allocation:one-per-goal board
+        (if (data:empty? include) (data:exclude repair (data:get offer :exclude))
+            (allocation:among include repair))))))
+(define compare-repair
+  (allocation:prefer (network [b a] (< (data:count a) (data:count b)))
+    (allocation:trial keep-owner "offer-repair" eligible-repair)
+    (allocation:trial replace-owner "offer-repair" eligible-repair)))
+(define wake-on (data:vector))
+(define on-wake
+  (network [events board]
+    (let-cell [roster open repairs ordinary]
+      (define roster (data:get board :roster))
+      (define open (data:get roster :reopened))
+      (define repairs (allocation:among (data:get roster :repair) open))
+      (define ordinary (allocation:one-per-goal board (data:get roster :ready)))
+      (if (data:empty? repairs)
+        (allocation:resample (allocation:workers board ordinary 30000))
+        (let-cell [decision others order]
+          (define decision (compare-repair (data:first (data:get roster :displaced)) board))
+          (define others (data:exclude ordinary open))
+          (define order (data:concat (data:get decision :order) others))
+          (data:put (data:put (allocation:resample (allocation:workers board order 30000))
+                      :retain (data:get decision :winner))
+            :trials (data:get decision :trials)))))))

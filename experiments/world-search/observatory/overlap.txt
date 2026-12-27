@@ -1,0 +1,8 @@
+An optional plan can start another hypothesis while a review is still in flight.
+Use (plan:overlap jobs control interval-ms wait-ms grace-ms "question" spare).
+Include (step:standby spare) in jobs. The spare is a step:job. The normal
+control runs first. If the review is still pending after wait-ms and the
+spare is idle, it becomes active. The original reviewer has up to grace-ms
+more to answer, subject to the 15-minute and solve limits. Choose positive
+durations that fit. Check the current policy before choosing a signal.
+A new plan supersedes pending answers on the old plan.

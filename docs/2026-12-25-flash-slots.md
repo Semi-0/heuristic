@@ -27,7 +27,33 @@ All times are seconds. Setup ends at the first request. Policy sums the time spe
 | Almanac 2 | 4 | Pass | 0.74 | 3.73 | 264.57 | 264.57 | 18.65 | 283.22 | 283.42 | 22 | 18 | 5 |
 | Almanac 2 | 8 | Pass | 0.74 | 5.45 | 287.19 | 287.19 | 63.59 | 350.79 | 350.97 | 38 | 30 | 5 |
 
+### Original and continuation results
+
+The six new trials in the [completed continuation](/home/lain/reports/lain-flash-slots-20261225-finish/run/terminal.json) all delivered. Four slots won Aplenty and Almanac. Eight won Snailfish. The four-slot lead narrowed from 1.61× in the first pass to **1.06×** in the continuation. The first pass excluded the failed eight-slot Snailfish assignment from matched timing. The second pass included all three projects and reversed the order of the ceilings.
+
+Times below include setup through independent grading on shared deliveries. The speedup is the geometric mean of the paired eight-slot time divided by the four-slot time. Requests include every graded attempt, including the first Snailfish failure.
+
+| Pass | Four-slot deliveries | Eight-slot deliveries | Four-slot wins / matched | Four-slot seconds | Eight-slot seconds | Four-slot speedup | Requests at four / eight |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Original | 3/3 | 2/3 | 2/2 | 567.55 | 942.24 | 1.61× | 95 / 156 |
+| Continuation | 3/3 | 3/3 | 2/3 | 1,311.49 | 1,337.10 | 1.06× | 96 / 152 |
+| Combined | 6/6 | 5/6 | 4/5 | 1,879.04 | 2,279.33 | 1.25× | 191 / 308 |
+
+On the three new pairs, eight slots reached the submitted versions' first public pass **26.13 s earlier in aggregate**. Handoff then took 89.11 s at eight slots versus 37.47 s at four. After grading, four slots finished 25.61 s sooner in total. The identity of the eventual submission was only known in hindsight. The changed mix of matched tasks, order, cooling and small sample preclude attributing the narrower gap to any one factor.
+
 ### What accounted for the difference
+
+The [trial data](2026-12-25-flash-slots.csv) give the following breakdown on the **same five successes**. Each column sums seconds across the five trials. Only the first three rows add up to the total. The setup and policy measurements overlap other intervals.
+
+| Matched interval or count | Four slots | Eight slots |
+| --- | ---: | ---: |
+| Start to first public pass of the submitted files | 1,791.25 | 1,805.71 |
+| That pass to freeze | 86.59 | 472.26 |
+| Freeze to end of grading and cleanup | 1.20 | 1.36 |
+| Total through grading | 1,879.04 | 2,279.33 |
+| Setup through first request | 19.00 | 18.24 |
+| Lain policy time | 26.90 | 36.28 |
+| Model requests issued / replies consumed | 160 / 145 | 270 / 235 |
 
 Across the five shared deliveries, four slots took **1,877.84 s** and eight took **2,277.97 s** through freeze. The corresponding totals including grading were 1,879.04 s and 2,279.33 s. The geometric mean of paired time ratios was 1.2514 through freeze and 1.2517 through grading. Dividing the totals instead gives 1.21×.
 
@@ -42,12 +68,50 @@ The second Snailfish pair went the other way. Eight slots delivered in 203.87 s 
 | Model requests issued / replies consumed | 191 / 173 | 308 / 266 |
 | Feedback messages delivered | 167 / 167 | 260 / 260 |
 | Backjumps | 40 | 51 |
+| Shell commands | 156 | 253 |
 | Distinct public checks launched | 232 | 292 |
 | Consumed response usage, input and output tokens | 989,761 | 1,292,829 |
 | Total policy seconds | 33.09 | 40.99 |
 | Total setup seconds | 19.72 | 18.97 |
 
 All 12 assignments reached their ceilings in both the dispatch journals and server samples. About two seconds separated provider samples. None captured a queue or a preemption. This leaves short waits and bandwidth contention unmeasured. Usage totals exclude unfinished responses. The paired trials used 499 requests. Including the interrupted 70 adds up to 569 requests. The failed environment startup generated none.
+
+### Time from passing checks to submission
+
+The winning workers received the public result. In all 12 assignments the next request after the winning files first passed explicitly asked the worker to reply with the single word `ready`. The [transport traces](/home/lain/reports/lain-flash-slots-20261225-finish/run/model-traces) retained that message in every subsequent request from those workers. This includes the submission that failed held-out Snailfish cases.
+
+On the **five matched deliveries**, the difference from first pass of the winning files to `ready` was **385.50 s**. Only **0.17 s** of the difference came between `ready` and freeze. Each row below sums the winning workers' journal intervals or counts. The request intervals fall inside the first row.
+
+| Winning worker on matched deliveries | Four slots | Eight slots |
+| --- | ---: | ---: |
+| Public pass to explicit `ready`, s | 83.52 | 469.01 |
+| Of that time, request to response, s | 82.50 | 467.87 |
+| Model requests in that interval | 11 | 16 |
+| Shell commands in that interval | 6 | 11 |
+| Changes to the submitted files | 0 | 0 |
+| `ready` to selection, s | 2.22 | 2.41 |
+| Selection to freeze, s | 0.86 | 0.84 |
+
+For each trial, use the [audit's winning pass](/home/lain/reports/lain-flash-slots-20261225-finish/verified.json), then the winning role's `ready` for the frozen digest, the goal's `selection`, and the [freeze duration](2026-12-25-flash-slots.csv). Pair each intervening `model_response.request` with its `model_request.id`. The resulting client intervals include transport and scheduling. They cannot isolate GPU time or establish that a different slot count caused the delay.
+
+The [first eight-slot Almanac winner](/home/lain/reports/lain-flash-slots-20261225-finish/run/1-almanac-slots8/events.jsonl) spent 336.47 of 337.25 s before `ready` on nine model requests. It ran additional checks without changing the submission. In both that trial and [the second eight-slot Almanac trial](/home/lain/reports/lain-flash-slots-20261225-finish/run/2-almanac-slots8/events.jsonl), the worker sent `ready` as a shell command. Both commands exited 127. Each worker received the error and submitted correctly on its next reply. That final correction took under seven seconds in either case. The much longer delay on the first trial preceded the shell error.
+
+The measured time includes extra checking, which might catch defects on other tasks. Public success alone would have accepted the failed Snailfish submission. These observations support testing a clearer submission action while retaining independent checks.
+
+### Sensitivity to the projects included
+
+The five shared successes cover three projects. To see how much each project matters, remove both passes of that project and recompute the geometric mean of eight-slot time divided by four-slot time through grading. A ratio above one favors four slots. The last column sums eight-slot seconds minus four-slot seconds on the same matches.
+
+| Project omitted | Shared successes left | Time ratio | Difference in seconds |
+| --- | ---: | ---: | ---: |
+| None | 5 | 1.252 | +400.29 |
+| Aplenty | 3 | 0.839 | −269.32 |
+| Almanac | 3 | 1.088 | +48.44 |
+| Snailfish | 4 | 1.877 | +1,021.45 |
+
+**Removing Aplenty reverses the timing result.** The one matched Snailfish pair strongly favors eight slots. Its other eight-slot attempt failed held-out grading and stays in the resolution denominator. These are sensitivity checks on the [same twelve trials](2026-12-25-flash-slots.csv). They give no estimate of the best ceiling for unseen projects.
+
+December 25, 11:04 CET. Both read-only audits and the independent summary reproduced the three saved files. All 502 original trace files agreed across the archives. The original model and four-slot configuration served HTTP 200 on loopback with the temporary container stopped. The hosted HTML and JSON matched the private export. Each replay row agreed with its recorded grade, freeze time within 1 ms, admissions, requests, feedback and backjumps.
 
 ### Historical controls
 
@@ -61,13 +125,68 @@ Each speedup is the geometric mean of baseline time divided by time for that slo
 
 Autolith had six correct frozen packages and four clean deliveries. On the four Heuristic matches, historical time totaled 8,983.63 s and four slots totaled 2,158.57 s. Eight slots shared fewer successes with Heuristic. Comparing its 5.59× with 4.41× would therefore mix task sets. On the six matches with the fixed pair, four slots took 2,621.69 s versus 2,301.40 s for the pair. A higher ceiling did not yield a dependable improvement.
 
+#### Holding the baseline matches fixed
+
+For each historical control, keep only the blocks that **all three methods** delivered. The two columns of speedups now use identical blocks within each row. As in the historical comparisons above, the clock runs from assignment start through freeze. It includes setup. The current runs' independent grading is reported separately in the [trial table](#trial-measurements).
+
+| Baseline | Shared blocks | Baseline seconds | Four-slot seconds | Eight-slot seconds | Four-slot speedup | Eight-slot speedup |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fixed pair | 5 | 1,772.11 | 1,877.84 | 2,277.97 | 1.02× | 0.82× |
+| Historical Heuristic | 3 | 6,261.52 | 1,414.71 | 1,145.32 | 4.69× | 5.59× |
+| Historical Autolith | 4 | 1,703.14 | 1,571.45 | 1,687.31 | 1.21× | 1.08× |
+
+Both slot limits beat Heuristic on each shared delivery. Those three blocks were Almanac twice and Snailfish once. Neither Aplenty trial entered that comparison. Eight therefore leads on this subset, consistent with the [project sensitivity check](#sensitivity-to-the-projects-included). The fixed pair won on aggregate time even where four slots narrowly led on the geometric mean. These comparisons condition on delivery and cannot replace the six-block resolution counts.
+
 ### Completion evidence
 
-The [terminal record](/home/lain/reports/lain-flash-slots-20261225-finish/run/terminal.json) includes all 12 results. The [watchdog receipt](/home/lain/.local/state/lain-watchdog/receipts/b655ce6b19ed46acbb04ce9b629dba7b.json) and [launcher](/home/lain/reports/lain-flash-slots-20261225-finish/finished.json) agree on a clean exit. The [audit](/home/lain/reports/lain-flash-slots-20261225-finish/audit_slots.py) checked the original six copies, source and protocol pins, requests, sampling and deadlines, journal dependencies, refutations, feedback, frozen package digests and recorded grades. The [independent summary](/home/lain/reports/lain-flash-slots-20261225-finish/summarize.py) reconstructed the matched ratios from recorded times. [Per-trial evidence](/home/lain/reports/lain-flash-slots-20261225-finish/verified.json) and [totals](/home/lain/reports/lain-flash-slots-20261225-finish/summary.json) remain private. Graders were not rerun.
+The [terminal record](/home/lain/reports/lain-flash-slots-20261225-finish/run/terminal.json) includes all 12 results. The watchdog receipt `b655ce6b19ed46acbb04ce9b629dba7b` (receipt expired) and [launcher](/home/lain/reports/lain-flash-slots-20261225-finish/finished.json) agree on a clean exit. The [audit](/home/lain/reports/lain-flash-slots-20261225-finish/audit_slots.py) checked the original six copies, source and protocol pins, requests, sampling and deadlines, journal dependencies, refutations, feedback, frozen package digests and recorded grades. The [independent summary](/home/lain/reports/lain-flash-slots-20261225-finish/summarize.py) reconstructed the matched ratios from recorded times. [Per-trial evidence](/home/lain/reports/lain-flash-slots-20261225-finish/verified.json) and [totals](/home/lain/reports/lain-flash-slots-20261225-finish/summary.json) remain private. Graders were not rerun.
 
-The first assignment began at 06:59:38 CET. The last grade finished at 08:57:12. The elapsed **1 h 57 min 34 s** includes the interruption, restart and service transitions between passes. The 12 graded assignments occupied **1 h 25 min 38 s**, including setup and independent grading. The second pass took 50 min 57 s including 6 min 48 s of cooling. The remaining 25 min 07 s across the full campaign includes the interrupted trial, environment startup failure, and time outside the scored assignments and cooling. The interval from the first service transition through final restoration was 2 h 04 min 02 s. These campaign times are separate from the per-assignment deadline.
+The first assignment began at 06:59:38 CET. The last grade finished at 08:57:12. The elapsed **1 h 57 min 34 s** includes the interruption, startup failure and service transitions between passes. The 12 graded assignments occupied **1 h 25 min 38 s**, including setup and independent grading. The successful continuation took 50 min 57 s including 6 min 48 s of cooling. Including the earlier failed startup brings total cooling to **7 min 12 s**. The interval from the first service transition through final restoration was 2 h 04 min 02 s. These campaign times are separate from the per-assignment deadline.
 
 The [original service](/home/lain/reports/lain-flash-slots-20261225-finish/restored.json) was restored at 09:00:23 CET. An [independent check](/home/lain/reports/lain-flash-slots-20261225-finish/checked-health.json) verified the original image, model, loopback binding, four sequences and healthy endpoint, with the temporary service stopped. The [private replay](/home/lain/reports/lain-flash-slots-20261225-finish/view/final/index.html#slots) matches the 12 frozen durations, results, admissions and request counts. The [hosted browser test](/home/lain/reports/lain-flash-slots-20261225-finish/view/browser.log) checked all 12 grade labels, worker lanes, mobile width and navigation to the earlier Flash and SWE views.
+
+A read-only check on December 25 at 09:21 CET ran the archive's audit and independent summary with output captured in memory. Both reproduced the saved JSON byte for byte. The six successful cooldowns took 408.29 s and the six new graded assignments took 2,648.58 s. Together they account for all but 0.15 s of the 3,057.02 s continuation. A fresh Firefox check verified all twelve grade labels and worker lane counts on the live private replay, including mobile layout and archive navigation.
+
+December 25, 10:44 CET. The original partial audit, final audit and independent summary again matched the three saved files byte for byte. The original four-slot container served HTTP 200 on loopback with the pinned image and model. The temporary server was stopped. Both live Meshnet files matched the private export. All twelve results agreed on grades, elapsed time within 1 ms, admissions, requests, feedback and backjumps. Firefox verified the lanes, verdicts, mobile layout and archive navigation. This review used existing grades and traces throughout.
+
+### Issued requests and consumed replies
+
+The December 25, 10:14 CET read-only check matched the [finished archive](/home/lain/reports/lain-flash-slots-20261225-finish/run/terminal.json) against the original journals, trace files and [private replay](/home/lain/reports/lain-flash-slots-20261225-finish/view/final/index.html#slots). The live HTML and JSON matched that export byte for byte. All 12 rows matched on verdict, duration within 1 ms, admissions, feedback and calls. The original loopback service returned HTTP 200 with the recorded image, model and four sequences. The temporary container remained stopped.
+
+| Trials | Requests | Response traces | I/O failure traces | Replies consumed |
+| --- | ---: | ---: | ---: | ---: |
+| Original six | 251 | 221 | 30 | 221 |
+| New six | 248 | 219 | 29 | 218 |
+| Graded total | 499 | 440 | 59 | 439 |
+| Thermal stop, excluded | 70 | 63 | 0 | 63 |
+
+The extra response came from the boundaries worker in [Almanac 2 at four slots](/home/lain/reports/lain-flash-slots-20261225-finish/run/2-almanac-slots4/events.jsonl). The winner signalled ready at 282.622 s. The response was recorded at 282.968 s, before selection at 283.059 s, and never entered the solver journal. Its 4,523 tokens bring usage across recorded replies to 2,287,113, compared with 2,282,590 consumed. The other 59 unconsumed requests ended with an I/O exception in the client traces. Neither that exception nor the seven open requests at the thermal stop establish how much work the server performed. These records cannot give a complete inference cost.
+
+### Reconciliation of the three launches
+
+December 25, 09:19 CET. The named `pass2` service failed before inference. The [corrected continuation](/home/lain/reports/lain-flash-slots-20261225-finish/run/provenance.json) records the failed launcher, its watchdog token and the corrected preflight. Only the corrected archive contains all twelve grades. Times below are CET. Restoration refers to the same original four-slot container in every row.
+
+| Archive and watchdog receipt | Exit | Evidence | Original restored |
+| --- | --- | --- | --- |
+| Original · `3797e56e6b22402f92939a4ffec6c191` (receipt expired) | 75 at 07:49:01 | Six grades and an ungraded thermal interruption. No terminal file. | [07:52:14](/home/lain/reports/lain-flash-slots-20261225/restored.json) |
+| pass2 · `7f1c44d81b554d64864ed7369617466b` (receipt expired) | 1 at 07:59:49 | [Interrupted terminal](/home/lain/reports/lain-flash-slots-20261225-pass2/run/terminal.json), six copied grades, zero new calls. | [08:02:59](/home/lain/reports/lain-flash-slots-20261225-pass2/restored.json) |
+| finish · `b655ce6b19ed46acbb04ce9b629dba7b` (receipt expired) | 0 at 08:57:12 | [Complete terminal](/home/lain/reports/lain-flash-slots-20261225-finish/run/terminal.json), six copied grades and six new deliveries. | [09:00:23](/home/lain/reports/lain-flash-slots-20261225-finish/restored.json) |
+
+The [pass2 audit](/home/lain/reports/lain-flash-slots-20261225-pass2/audit_slots.py) verified the six copied grades and then failed its requirement for twelve complete results. It labels the unfinished seventh journal “active” because it treats any terminal file as a completed run and uses the current clock for an ungraded row. The [launcher receipt](/home/lain/reports/lain-flash-slots-20261225-pass2/finished.json) and watchdog agree on exit 1. Its 24.043 s restart interval included 24.036 s of cooling. The [assignment journal](/home/lain/reports/lain-flash-slots-20261225-pass2/run/2-aplenty-slots8/events.jsonl) contains one opening event and no requests. Its elapsed time in the audit output is excluded.
+
+The first six results, frozen records, packages, journals and **502 compressed trace files for 251 requests** match byte for byte across all three archives. The corrected continuation added 496 trace files for 248 new requests. The 70 requests from the thermal stop have distinct IDs and contribute no grade. The original partial audit, final audit and independent summary reproduced the saved evidence. The hosted HTML and JSON matched the private export byte for byte. All 12 replay rows agreed with the grades and freeze durations to within 1 ms.
+
+The [interrupted journal audit](/home/lain/reports/lain-flash-slots-20261225/partial.json) accounts for 70 request and 63 response traces. Seven requests were outstanding at the stop. Its 62 feedback messages and 16 backjumps belong only to the interrupted attempt. A read-only check at 09:42 CET reproduced all three saved audit and summary files, confirmed the original four-slot service was healthy, and matched the live replay to the archived HTML, JSON and all twelve recorded verdicts, durations and request counts.
+
+| Component of first assignment through last grade | Seconds |
+| --- | ---: |
+| Original six assignments including grading | 2,489.85 |
+| New six assignments including grading | 2,648.58 |
+| Ungraded thermal interruption through its watchdog receipt | 472.95 |
+| Failed launcher cooling | 24.04 |
+| Six cooling intervals in the successful continuation | 408.29 |
+| Remaining transitions, startup and gaps | 1,010.17 |
+| Total | **7,053.88** |
 
 ## Second pass started
 
@@ -89,7 +208,7 @@ Before each new assignment the driver checks for about 30 seconds of watchdog sa
 
 December 25, 07:52 CET. The campaign stopped at **07:49:01 CET** after **49 min 23 s**. Six trials were graded, one stopped without a grade and five never opened. There was no retry. The [first pass](#first-pass) is the only complete set of pairs. **Four slots delivered 3/3 and eight delivered 2/3.** All five successful deliveries were within two hours. Four was **1.61× faster** on the two shared successes, by geometric mean of eight-slot time divided by four-slot time. The planned reversed-order replication is missing. This is exploratory evidence from three projects, with no established optimal width.
 
-The [watchdog event](/home/lain/reports/lain-flash-slots-20261225/thermal.json) shows a thermal stop request for this exact unit. Zones 0 and 4 reached 90.9°C at a 90°C critical limit. The GPU measured 82°C and available memory was 19.1 GiB. The [watchdog receipt](/home/lain/.local/state/lain-watchdog/receipts/3797e56e6b22402f92939a4ffec6c191.json) records SIGTERM and exit 75, matching the [wrapper](/home/lain/reports/lain-flash-slots-20261225/finished.json). No campaign terminal file was produced. [Restoration](/home/lain/reports/lain-flash-slots-20261225/restored.json) completed at 07:52:14 CET. An independent Docker and HTTP check confirmed the original container, image, model, four sequences, loopback binding and healthy endpoint. The eight-sequence container was stopped. Neither watchdog limits nor service defaults were changed in response.
+The [watchdog event](/home/lain/reports/lain-flash-slots-20261225/thermal.json) shows a thermal stop request for this exact unit. Zones 0 and 4 reached 90.9°C at a 90°C critical limit. The GPU measured 82°C and available memory was 19.1 GiB. The watchdog receipt `3797e56e6b22402f92939a4ffec6c191` (receipt expired) records SIGTERM and exit 75, matching the [wrapper](/home/lain/reports/lain-flash-slots-20261225/finished.json). No campaign terminal file was produced. [Restoration](/home/lain/reports/lain-flash-slots-20261225/restored.json) completed at 07:52:14 CET. An independent Docker and HTTP check confirmed the original container, image, model, four sequences, loopback binding and healthy endpoint. The eight-sequence container was stopped. Neither watchdog limits nor service defaults were changed in response.
 
 ### Verification and costs
 

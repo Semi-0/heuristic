@@ -1,0 +1,10 @@
+;; Controlled initial rule. Keep the author after one failed proposal.
+;; Pending workers can only be granted by an accepted replacement.
+(define choose
+  (network [b]
+    (portfolio:grant b
+      (if (< (data:get b :rejected) 2) (data:vector "architect") (data:vector "writer"))
+      30000)))
+(define accepted (choose strategy:observations))
+(define wake-on (data:vector))
+(define on-wake (portfolio:repeat choose))

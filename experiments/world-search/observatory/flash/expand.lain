@@ -1,0 +1,14 @@
+;; Use project:width from slots.lain unchanged. Once a public check is
+;; green, continue the existing workers without expanding the portfolio.
+(define choose
+  (network [b]
+    (let-cell [width n delay]
+      (define width (project:width b))
+      (define n (data:get width :count))
+      (define delay (data:get width :wake))
+      (portfolio:width b
+        (if (= n 0) (data:get b :admitted) (if (< (data:get b :capacity) n) (data:get b :capacity) n))
+        (if (= delay 0) 30000 (* 1000 (- delay (data:get b :seconds))))))))
+(define accepted (choose strategy:observations))
+(define wake-on (data:vector))
+(define on-wake (portfolio:repeat choose))

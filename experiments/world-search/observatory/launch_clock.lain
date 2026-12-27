@@ -1,0 +1,8 @@
+;; The first board is sampled while the opening tickets are outstanding.
+;; Charge each workspace from its own launch. Further polls restore the
+;; saved deadline, including across pauses and delivery of the tool result.
+(define step:launched
+  (network [b role milestone duration]
+    (define here (data:get (data:get (data:get b :clock) :workers) role))
+    (define age (data:get (data:merge (data:record :tool-ms 0) here) :tool-ms))
+    (step:direct b role milestone (- duration age))))

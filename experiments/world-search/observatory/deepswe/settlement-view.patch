@@ -1,0 +1,120 @@
+--- a/experiments/world-search/observatory/deepswe/observe_pilot.py
++++ b/experiments/world-search/observatory/deepswe/observe_pilot.py
+@@ -867,6 +867,36 @@
+     return projected_arm(path, number, name, live)[0]
+
+
++def release_status(life, last, finished):
++    """Project only the supervisor clocks and aggregate accounting observations."""
++    exits = [e for e in life if e["kind"]=="exit"]
++    if not exits:
++        return None
++    require(len(exits)==1)
++    result = dict(exitMs=ms(exits[0]["seconds"]), state="unknown" if finished else "closing")
++    receipts = [e for e in life if e["kind"] in ("outstanding","settled")]
++    if not receipts:
++        return result
++    require(len(receipts)==1)
++    receipt, = receipts
++    end = ms(receipt["seconds"])
++    require(result["exitMs"]<=end)
++    balance, charges = receipt["balance"], receipt["charges"]
++    # A live snapshot can straddle two writes. Never report a release until
++    # the meter, owner balance and process-independent charges agree.
++    if (balance["closed"] is not True or balance["preparing"] or
++            any(last.get(k)!=balance[k] for k in ("active","held","used","closed","unresolved")) or
++            any(charges[k]!=balance[k] for k in ("held","used")) or charges["busy"]!=balance["active"]):
++        return result
++    if receipt["kind"]=="outstanding" and balance["held"]>0 and balance["active"]>0:
++        state = "outstanding"
++    elif receipt["kind"]=="settled" and not any(balance[k] for k in ("active","held","unresolved")):
++        state = "settled"
++    else:
++        return result
++    return dict(result, state=state, endMs=end)
++
++
+ def projected_arm(path, number, name, live):
+     """Read the terminal once. Only the displayed event clocks round to milliseconds."""
+     attempt=path/"attempt"
+@@ -886,7 +916,11 @@
+              peak=max((count(x["active"]) for x in meter),default=0))
+     if name=="ddb":
+         row["feedback"]=feedback(events)
+-    for e in records(attempt/"lifecycle.jsonl"):
++    life=list(records(attempt/"lifecycle.jsonl"))
++    release=release_status(life,last,terminal is not None)
++    if release is not None:
++        row["accounting"]=release
++    for e in life:
+         if e["kind"]=="grading":
+             events.append(dict(t=ms(e["seconds"]),k="grading",r="goal"))
+     timing = dict(status="incomplete")
+--- a/experiments/world-search/observatory/deepswe/pilot_view.html
++++ b/experiments/world-search/observatory/deepswe/pilot_view.html
+@@ -210,7 +210,7 @@
+  'inspect+submit':'Inspect privately and submit on success','share+submit':'Share result and submit on success',
+  'inspect+custom':'Inspect with a continuation','share+custom':'Share with a continuation',
+  yield:'Yield turn',signal:'Send unverified signal'}
+-const status=a=>({running:'In progress',unknown:'Unconfirmed',graded:a.grade===1?'Passed':'Did not pass',timeout:'Timed out',interrupted:'Interrupted',unverified:'Unverified'})[a.status]
++const status=a=>({running:a.accounting?.state==='closing'?'Closing provider account':'In progress',unknown:'Unconfirmed',graded:a.grade===1?'Passed':'Did not pass',timeout:'Timed out',interrupted:'Interrupted',unverified:'Unverified'})[a.status]
+ const name=a=>archive?a.label:'Pair '+a.pair+' · '+(a.client==='ddb'?'DDB':'Autolith')
+ const adopted=e=>e.k==='order'&&e.r!=='goal'&&e.status==='scheduled'
+ const side=client=>client==='ddb'?'DDB':'Autolith'
+@@ -528,9 +528,15 @@
+  const tools=events.filter(e=>e.k==='output'||e.k==='native'&&['completed','failed'].includes(e.state))
+  const discarded=events.filter(e=>e.k==='discard').length
+  const failures=tools.filter(e=>e.exit!==undefined&&e.exit!==0||e.state==='failed').length
++ const phase=a.accounting?.state
++ const calls=phase==='outstanding'?['Missing receipts',a.active,num(a.held)+' tokens held']:
++   phase==='closing'?['After solver exit',a.active+' held',num(a.held)+' tokens reserved']:
++   phase==='settled'?['Usage settled',time(a.accounting.endMs-a.accounting.exitMs),'After solver exit · Peak '+a.peak]:
++   phase==='unknown'?['Usage unconfirmed','—',num(a.held)+' tokens held']:
++   ['Active requests',a.active+' / 4','Peak '+a.peak+' · '+num(a.held)+' held']
+  const rows=archive?
+    [['Scripted requests',a.calls+' / 24','Including planning'],['Policy time',time(a.cost),'Included in wall time']]:
+-   [['Model calls',num(a.calls)+' / 512',num(a.used)+' tokens settled'],['Active requests',a.active+' / 4','Peak '+a.peak+' · '+num(a.held)+' held']]
++   [['Model calls',num(a.calls)+' / 512',num(a.used)+' tokens settled'],calls]
+  rows.push(['Tool results',tools.length,failures+' failed'+(discarded?' · '+discarded+' discarded':'')],
+            ['Policy revisions',a.client==='ddb'?n:'—',a.client==='ddb'?bad+' rejected':'Native session'])
+  metrics(rows)
+@@ -697,6 +703,14 @@
+    e.pendingTools.map(j=>actor(events[j].r)).join(', ')+'.'))
+  if(e.pendingModels)$('detail').append(element('p','Result received while waiting for '+
+    e.pendingModels.map(j=>actor(events[j].r)).join(', ')+' to reply.'))
++ if(e.k==='terminal'&&a.accounting){
++   const r=a.accounting
++   const note=r.state==='outstanding'?'Final usage is missing for '+a.active+' request'+(a.active===1?'':'s')+
++      '. The ledger still holds '+num(a.held)+' tokens. It cannot confirm whether inference is running.':
++      r.state==='settled'?'The supervisor confirmed all final usage.':'Final accounting is unconfirmed.'
++   $('detail').append(element('p','Solver exit at '+time(r.exitMs)+'. '+
++      (r.endMs==null?'':'The accounting record followed '+time(r.endMs-r.exitMs)+' later, including cleanup. ')+note))
++ }
+  if(e.k==='terminal'&&a.reservations){
+    const m=a.reservations
+    $('detail').append(element('p','Model slots were reserved for '+time(m.busy)+
+@@ -1675,6 +1689,11 @@
+  const state=finished?(a.grade===1?'ok':'issue'):grading>=0?'active':'waiting'
+  if(archive)level(node('grade','Product fixture',proof>=0?'Verified':'Pending',proof>=0?'ok':'waiting',proof))
+  else level(node('grade','Independent grade',finished?status(a):grading>=0?'Grading patch':'Awaiting submission',state,Math.max(graded,grading)))
++ if(finished&&a.accounting){
++   const r=a.accounting,ok=r.state==='settled'
++   level(node('accounting','Provider usage',ok?'Settled':r.state==='outstanding'?'Missing receipts':'Unconfirmed',
++              ok?'ok':'issue',graded,'grade'))
++ }
+  if(a.client==='autolith'){
+    const prompt=latest('prompt'),tool=latest('native')
+    level(node('commit','Committed patch',submit>=0?'Submitted':'Awaiting handoff',submit>=0?'ok':'waiting',submit,'grade'))
+@@ -1919,6 +1938,12 @@
+  row('Submitted',peers.map(p=>stamp(p?.submitted)))
+  row('Through grade',peers.map(p=>stamp(p?.graded)))
+  row('Full wall',peers.map(p=>stamp(p?.wall)))
++ if(peers.some(p=>p?.accounting)){
++   const phase={closing:'Closing',settled:'Settled',outstanding:'Missing receipts',unknown:'Unconfirmed'}
++   row('Provider usage',peers.map(p=>phase[p?.accounting?.state]??'—'))
++   row('Solver exit',peers.map(p=>stamp(p?.accounting?.exitMs)))
++   row('Accounting record',peers.map(p=>stamp(p?.accounting?.endMs)))
++ }
+  row('Model calls',peers.map(p=>p?num(p.calls):'—'))
+  row('Peak slots',peers.map(p=>p?p.peak:'—'))
+  row('All tasks · '+match.horizon/3600+' h',['DDB','Autolith'],true)

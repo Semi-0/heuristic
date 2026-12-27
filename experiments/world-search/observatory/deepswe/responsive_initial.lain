@@ -1,0 +1,55 @@
+;; Direct openings keep the author's team. A worker may signal review with
+;; a note to architect. The original plan can be replaced at any time.
+(define opening:dispatch
+  (network [board]
+    (define ready (portfolio:ready board))
+    (if (data:matches? (data:record :ready (data:vector "architect")) (data:get board :roster))
+      (let-cell [n offer]
+        (define n (data:get board :rejected))
+        (define offer (allocation:workers board
+          (if (< n 2) (data:vector "architect") (data:vector)) 30000))
+        (if (= n 1)
+          (data:put offer :brief (data:record :correction
+            "An incomplete or invalid plan started no work. You can send a short start object with your chosen commands. You can revise after seeing results."))
+          offer))
+      ((agenda:dispatch ready ready) board))))
+(define opening:continue (portfolio:repeat opening:dispatch))
+(define opening:requested (plan:seen (data:record :kind "signal-review")))
+;; Describe the live option only before the team uses its review. Leave
+;; enough calls after this grant for the next order to invite the planner.
+(define opening:before
+  (network [rows b]
+    (let-cell [offer n available hint]
+      (define offer (opening:dispatch b))
+      (define n (data:count (data:get offer :credits)))
+      (define available
+        (and (= (data:get (data:get b :roster) :consultants) (data:vector "architect"))
+          (and (< 0 n) (and (< (+ n 1) (data:get b :remaining))
+            (and (< (+ n 1) (data:get b :calls-free)) (not (opening:requested rows b)))))))
+      (define hint (data:record :review
+        "Optional team review, once if resources permit. Send partial evidence via {\"action\":\"signal\",\"name\":\"review\",\"to\":[\"architect\"],\"message\":\"...\"}"))
+      (allocation:resample (data:get (data:record true (data:put offer :brief hint) false offer) available)))))
+;; Reserve one available credit for the requested consultation only.
+;; Preserve running peers and return to normal dispatch after this grant.
+(define opening:share
+  (network [rows board]
+    (let-cell [room calls grants ready offer]
+      (define room (- (data:get board :capacity) (data:get board :busy)))
+      (define calls (data:get board :calls-free))
+      (define grants (data:get board :remaining))
+      (define ready (data:take (data:take (data:take (portfolio:ready board)
+                       (- room 1)) (- calls 1)) (- grants 1)))
+      (define offer ((agenda:dispatch ready ready) board))
+      (strategy:then (allocation:resample offer) opening:continue))))
+(define opening:available
+  (network [rows b]
+    (and (opening:requested rows b)
+      (and (< (data:get b :busy) (data:get b :capacity))
+        (and (< 1 (data:get b :remaining))
+          (and (< 1 (data:get b :calls-free))
+            (= (data:get (data:get b :roster) :consultants) (data:vector "architect"))))))))
+(define plan
+  (plan:run opening:dispatch
+    (plan:when opening:available
+      (review:go (plan:always true) 180000 0 opening:share)
+      opening:before)))

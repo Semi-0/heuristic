@@ -1,0 +1,86 @@
+--- a/deepswe/observe_pilot.py
++++ b/deepswe/observe_pilot.py
+@@ -336,6 +336,12 @@
+                 if notices:
+                     row["diagnostics"] = notices
+                 phases = d.get("phases-ns") or {}
++                # A nested part of the order wall. Export only a checked
++                # duration, never the input board or the policy's answer.
++                if "transform" in phases:
++                    duration = count(phases["transform"])
++                    require(duration <= math.ceil(e["elapsed"] * 1e9))
++                    row["offerMs"] = ms(duration / 1e9)
+                 if "extend" in phases:
+                     elapsed = count(phases["extend"])
+                     row["wakeMs"] = ms(elapsed/1e9)
+--- a/deepswe/pilot_view.html
++++ b/deepswe/pilot_view.html
+@@ -14,6 +14,9 @@
+ #ds h1{font-size:clamp(23px,3vw,34px);line-height:1.2;letter-spacing:-1px;margin:6px 0 7px;color:var(--ink)}
+ #ds h2{font-size:17px;letter-spacing:-.3px;margin:0;color:var(--ink)}
+ #ds .dim{color:var(--muted);font-size:13px}
++#ds .offer-time{font-size:13px;margin:12px 0;font-variant-numeric:tabular-nums}
++#ds .offer-time div{background:var(--line);border-radius:4px;overflow:hidden;margin:6px 0}
++#ds .offer-time i{display:block;background:var(--blue);height:7px}
+ #ds .source{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;padding:12px;color:#164e52;background:#eaf5f3;border-radius:8px}
+ #ds .cap{font:650 11px/1.35 system-ui;letter-spacing:1.3px;text-transform:uppercase;color:var(--green)}
+ #ds .push{margin-right:auto}
+@@ -769,6 +772,15 @@
+  else if(e.renewed!=null)$('detail').append(element('p',e.renewed?
+    'Started a replacement evaluator with the trusted library. No model slot used.':
+    'Could not reserve a replacement evaluator. The next request can start one.'))
++ if(Number.isSafeInteger(e.offerMs)&&e.offerMs>=0&&e.offerMs<=e.cost){
++   const box=element('section','Offer policy · '+time(e.offerMs)+' of '+time(e.cost),'offer-time')
++   const bar=element('div',''),filled=element('i','')
++   filled.style.width=(e.cost?100*e.offerMs/e.cost:0)+'%'
++   bar.setAttribute('aria-hidden','true')
++   bar.append(filled)
++   box.append(bar,element('span','Other allocation work · '+time(e.cost-e.offerMs),'dim'))
++   $('detail').append(box)
++ }
+  if(e.wakeMs!=null){
+    const setup=e.connected?'Reused the callback with fresh inputs.':
+      e.connectMs!=null?'Includes '+time(e.connectMs)+' to connect the callback.':''
+--- a/deepswe/test_observe_pilot.py
++++ b/deepswe/test_observe_pilot.py
+@@ -338,6 +338,23 @@
+             with self.assertRaises(ValueError):
+                 project(invalid,0)
+
++    def test_offer_duration_stays_inside_the_order(self):
++        def scheduled(phases):
++            return event("order", "goal", elapsed=0.25,
++                         decision={"status": "scheduled", "phases-ns": phases})
++
++        first = scheduled(dict(transform=123000000, secret="private", extend=4000000))
++        second = scheduled({})
++        rows = project([first, second], 0)
++        self.assertEqual(rows[0], project([first], 0)[0])
++        self.assertEqual((rows[0]["cost"], rows[0]["offerMs"], rows[0]["wakeMs"]), (250, 123, 4))
++        self.assertNotIn("offerMs", rows[1])
++        self.assertNotRegex(json.dumps(rows), "private|secret|never-publish|phases-ns")
++        self.assertEqual(project([scheduled(dict(transform=0))], 0)[0]["offerMs"], 0)
++        for bad in (-1, True, 0.1, "private", 250000001):
++            with self.assertRaises(ValueError):
++                project([scheduled(dict(transform=bad))], 0)
++
+     def test_signal_links_use_receipts_and_expire_with_window(self):
+         def board(rows):
+             return event("order","goal",elapsed=0.1,decision=dict(status="scheduled",
+--- a/web/app.js
++++ b/web/app.js
+@@ -534,11 +534,13 @@
+ function orderCosts(info){
+   // The result phase includes its own subphases. Count it just once.
+   const ns=info['phases-ns'], keys=['world','bindings','source','result']
++  const labels=['World','Bindings','Load source','Evaluate']
++  if(ns?.transform!=null){keys.push('transform');labels.push('Offer policy')}
++  labels.push('Outside evaluator')
+   if(!ns||!keys.every(k=>Number.isSafeInteger(ns[k])&&ns[k]>=0)||
+      !Number.isFinite(info.duration)||info.duration<=0)return ''
+   const ms=keys.map(k=>ns[k]/1e6), other=info.duration-ms.reduce((x,y)=>x+y)
+   if(other<0)return ''
+-  const labels=['World','Bindings','Load source','Evaluate','Outside evaluator']
+   return `<div class="order-cost">${[...ms,other].map((t,i)=>
+     `<span>${labels[i]}</span><span class="meter"><i style="width:${100*t/info.duration}%"></i></span>
+      <span>${t>0&&t<1?'&lt;1':Math.round(t)} ms</span>`).join('')}</div>`

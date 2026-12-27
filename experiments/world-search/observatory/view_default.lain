@@ -1,0 +1,3 @@
+;; Same priority order as context:refutations in the trusted projector.
+(define prioritize
+  (feed:combine (feed:matching (data:record :kind "refutation" :focus true)) feed:all))

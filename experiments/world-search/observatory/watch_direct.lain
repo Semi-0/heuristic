@@ -1,0 +1,28 @@
+;; The opening interface removes each destination before launching its
+;; ticket. Ask for the first observation only after posting the last tool.
+;; An accompanying proposal is itself the final destination and already
+;; requests a scheduling decision. Neither path waits for tool output.
+(define dialogue:watch-opening
+  (network [roles author shell entry]
+    (let-cell [observe issue opened]
+      ;; Register one continuation in the opening's lexical scope. Only
+      ;; the existing effect ticket needs a per-destination argument.
+      (define observe
+        (network [s]
+          (flow:next s :next (data:pick (data:empty? (data:get s :destinations))
+                                 (data:get entry :after) flow:id))))
+      (define issue
+        (network [name]
+          (if (data:equal? name author)
+            (data:get entry :revise)
+            (then (shell name) observe))))
+      (define opened (dialogue:opening (data:add roles author) issue (data:get entry :propose)))
+      (data:put opened :steps (data:add (data:get opened :steps) observe)))))
+
+(define start-work
+  (network [entry]
+    (dialogue:watch-opening (data:get entry :roles) "architect"
+      (network [name]
+        (effect:call name (data:record :op "shell" :type "exit" :readers (data:vector name))
+                     (data:get entry :after)))
+      entry)))

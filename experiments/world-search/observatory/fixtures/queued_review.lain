@@ -1,0 +1,33 @@
+;; Isolated example for the archived four-role direct dispatch. Its accepted
+;; register table has two milestone labels, then the empty label. Preserve
+;; that vocabulary when a custom controller takes over the running jobs.
+(define probe "Test one hypothesis and share evidence")
+(define narrow "Narrow to a reproducer and share one finding")
+(define work
+  (data:vector (step:standby (step:job "left" probe 900000))
+               (step:job "right" probe 900000)
+               (step:standby (step:job "tool" narrow 300000))
+               (step:standby (step:job "late" probe 900000))))
+(define commands
+  (step:read (data:record "signal-focus-right" (step:redirect "right" narrow 300000)
+                          "signal-stop-right" (step:stop "right"))))
+(define reconsider
+  (step:on-evidence (data:vector "refutation") step:pause commands))
+(define follow
+  (plan:milestones work reconsider 45000 90000
+    "Review the rejection. Signal focus-right for a smaller check or stop-right to retire it."))
+
+;; Let the installed first-receipt rule choose the first consultation.
+;; Thereafter use the author's own cadence, controls and review question.
+(define direct
+  (network [rows board]
+    (allocation:resample
+      (data:put (allocation:offer (data:vector) (data:vector) 0)
+                :brief (data:record :watch-direct true)))))
+(define resume
+  (network [rows board]
+    (define saved (data:get board :measurements))
+    (define begun (if (data:has? board :measurements)
+                      (< 0 (data:at (data:get saved :save-clock) 3)) false))
+    ((data:pick begun (data:get follow :resume) direct) rows board)))
+(define plan (plan:run (data:get follow :open) resume))

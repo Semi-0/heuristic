@@ -1,0 +1,17 @@
+;; A sampled deadline stays outstanding until the supervisor can ask
+;; about it. The second clock register tracks consumed deadlines. The
+;; timeline cursor, live sample clock and individual task clocks advance
+;; independently. Never carry a grant or replay a command.
+(define review:delivery
+  (network [earlier now expired invited pending room funds remaining board current]
+    (let-cell [roster consultants waiting settling blocked possible owed]
+      (define roster (data:get board :roster))
+      (define consultants (data:get (data:merge (data:record :consultants (data:vector)) roster) :consultants))
+      (define waiting (and (= room 0) (not (data:empty? consultants))))
+      (define settling (and (data:has? roster :consultants)
+        (< 0 (data:get (data:merge (data:record :draining 0) board) :draining))))
+      (define blocked (or pending (or waiting settling)))
+      (define possible (and (< 0 remaining) (< 0 funds)))
+      (define owed (and expired (and (not invited) (and possible blocked))))
+      (data:record :through (data:pick owed earlier now)
+        :listen (or (not (data:empty? current)) (or pending (or invited owed)))))))

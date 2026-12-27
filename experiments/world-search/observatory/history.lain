@@ -237,3 +237,449 @@
       (data:record :remaining (data:get result :remaining)
         :basis (data:concat (data:get prior :basis) (data:get result :basis))
         :screen (data:concat (data:get prior :screen) (data:get result :screen))))))
+
+;; A job tree stays in its Situation. Choose a worker at each leaf while
+;; keeping the declared dependencies, responsibilities and brief intact.
+(define goals:assign
+  (network [tree assign]
+    (if (= (data:get tree :id) :none)
+      (if (= (data:get tree 1) :none) :invalid
+        (if (= (data:count tree) 2)
+          (data:concat (goals:assign (data:get tree 0) assign)
+                       (goals:assign (data:get tree 1) assign))
+          :invalid))
+      (data:vector (data:put tree :worker (assign tree))))))
+(define goals:from
+  (network [branch assign]
+    (goals:assign (data:get (observe branch "accepted") :value) assign)))
+
+;; Validate topological order while leaving late-bound task vectors in
+;; their owning Situation. Consume a row only after it becomes available.
+(define goals:check-rows
+  (network [rows seen valid]
+    (let-cell [finish visit]
+      (define finish (network [xs] valid))
+      (define visit
+        (network [xs]
+          (define row (data:first xs))
+          (define ready (data:empty? (data:exclude (data:get row :needs) seen)))
+          (goals:check-rows (data:rest xs) (data:add seen (data:get row :id)) (and ready valid))))
+      ((data:get (data:record true finish false visit) (data:empty? rows)) rows))))
+(define goals:check
+  (network [tasks empty]
+    (define ids (data:column tasks :id))
+    (data:get (data:record true :valid false :invalid)
+              (goals:check-rows tasks empty (= ids (data:distinct ids))))))
+
+;; Select a callable after the report set settles. Only the admission
+;; path asks the author to rank open rows on the current board.
+(define goals:offer
+  (network [tasks resolved rank dispatch b]
+    (let-cell [reject admit]
+      (define reject (network [result] :invalid))
+      (define admit
+        (network [result]
+          (define open (data:get result :open))
+          (define workers (data:distinct (data:column tasks :worker)))
+          (define eligible (data:distinct (data:column open :worker)))
+          (define selected (rank open b))
+          (define offer ((dispatch workers selected) b))
+          (define advice (data:record :tasks tasks :reported (data:get result :met)
+                                      :open (data:column open :id)))
+          (data:get (data:record true (data:put offer :agenda advice) false :invalid)
+            (and (= selected (data:distinct selected))
+                 (data:empty? (data:exclude selected eligible))))))
+      ((data:get (data:record true reject false admit) (= resolved :invalid)) resolved))))
+(define goals:in-order
+  (network [open b] (data:distinct (data:column open :worker))))
+
+;; Withdraw unsupported claims together. Every further pass removes
+;; at least one entry. Independent reports survive in declaration order.
+(define goals:available
+  (network [tasks needs reports]
+    (let-cell [ready accepted met finish again]
+      (define ready (data:where-in tasks (data:vector :needs) (data:subsets needs reports)))
+      (define accepted (data:where-in ready (data:vector :id) reports))
+      (define met (data:column accepted :id))
+      (define finish (network [ids] (data:record :open (data:exclude ready accepted) :met ids)))
+      (define again (network [ids] (goals:available tasks needs ids)))
+      ((data:get (data:record true finish false again) (= (data:count reports) (data:count met))) met))))
+
+;; Check static tasks once and consult fresh claims on each wake.
+(define goals:resolve
+  (network [tasks validate]
+    (let-cell [ids needs valid resolve reject]
+      (define ids (data:column tasks :id))
+      (define needs (data:column tasks :needs))
+      (define valid (not (= (validate tasks (data:vector)) :invalid)))
+      (define resolve (network [reports] (goals:available tasks needs reports)))
+      (define reject (network [reports] :invalid))
+      (network [reports]
+        ((data:get (data:record true resolve false reject)
+                   (and valid (data:empty? (data:exclude reports ids)))) reports)))))
+
+;; A refinement keeps the owner's step as the join. Keep any inner
+;; parent on an already refined child. Neither input graph is changed.
+(define goals:inherit
+  (network [rows owner prior result]
+    (let-cell [finish attach]
+      (define finish (network [xs] result))
+      (define attach
+        (network [xs]
+          (define row (data:first xs))
+          (define linked (data:get (data:record true (data:put row :parent owner) false row)
+                                   (= (data:get row :parent) :none)))
+          (define needs (data:distinct (data:concat prior (data:get row :needs))))
+          (goals:inherit (data:rest xs) owner prior
+            (data:add result (data:put linked :needs needs)))))
+      ((data:get (data:record true finish false attach) (data:empty? rows)) rows))))
+
+(define goals:insert
+  (network [before rows owner children]
+    (let-cell [missing append visit advance]
+      (define missing (network [xs] :invalid))
+      (define append
+        (network [xs]
+          (define step (data:first xs))
+          (define prior (data:get step :needs))
+          (define added (goals:inherit children owner prior before))
+          (define join (data:put step :needs (data:concat prior (data:column children :id))))
+          (data:concat (data:add added join) (data:rest xs))))
+      (define advance
+        (network [xs]
+          (goals:insert (data:add before (data:first xs)) (data:rest xs) owner children)))
+      (define visit
+        (network [xs]
+          ((data:get (data:record true append false advance)
+                     (= (data:get (data:first xs) :id) owner)) xs)))
+      ((data:get (data:record true missing false visit) (data:empty? rows)) rows))))
+
+;; Use fresh child IDs. The ordinary goal resolver checks dependency
+;; order on the composed graph, including references to earlier peers.
+(define goals:refine
+  (network [tasks owner children]
+    (let-cell [ids allowed]
+      (define ids (data:concat (data:column tasks :id) (data:column children :id)))
+      (define allowed (and (not (data:empty? children)) (= ids (data:distinct ids))))
+      (data:get (data:record true (goals:insert (data:vector) tasks owner children) false :invalid)
+                allowed))))
+
+;; Conditions can be combined independently of any signal vocabulary.
+(define plan:when
+  (network [test yes no]
+    (network [rows board]
+      ((data:get (data:record true yes false no) (test rows board)) rows board))))
+
+(define plan:seen
+  (network [pattern]
+    (network [rows board] (not (data:empty? (data:supersets rows pattern))))))
+
+(define plan:always
+  (network [next] (network [rows board] next)))
+
+(define brief:describe
+  (network [field view]
+    (network [rows board offer]
+      (let-cell [prior hints]
+        (define prior (data:get offer :brief))
+        (define hints (data:get (data:record true (data:record) false prior) (= prior :none)))
+        (data:put offer :brief (data:put hints field (view rows board)))))))
+
+;; Amend only a real credit. The question and the plan that interprets
+;; its answer can both depend on evidence available at dispatch.
+(define review:question
+  (network [ask]
+    (network [rows board offer]
+      (let-cell [keep send missing]
+        (define keep (network [batch b out] out))
+        (define send (brief:describe :question ask))
+        (define missing (data:exclude (data:vector "architect") (data:get offer :credits)))
+        ((data:get (data:record true send false keep) (data:empty? missing)) rows board offer)))))
+
+(define review:at
+  (network [out left]
+    (let-cell [old alarm prior]
+      (define old (data:get out :wake-ms))
+      (define alarm (data:get out :alarm))
+      (define prior (and (or (= alarm true) (= alarm :sample)) (< old left)))
+      (data:put (data:put out :wake-ms (data:get (data:record true old false left) prior)) :alarm :sample))))
+
+;; The clock is sampled just before the decision. Keep zero distinct
+;; from a missing measurement and let the author supply the fallback.
+(define plan:time
+  (network [b role field fallback]
+    (let-cell [workers value]
+      (define workers (data:get (data:get b :clock) :workers))
+      (define value (data:get (data:get workers role) field))
+      (if (= value :none) fallback value))))
+
+;; The author supplies the forecast network and the time to leave for
+;; later work. Sample the live board on each decision, including resumes.
+(define plan:within-time
+  (network [estimate reserve-ms]
+    (network [rows board]
+      (let-cell [remaining cost]
+        (define remaining (data:get (data:get board :clock) :remaining-ms))
+        (define cost (estimate rows board))
+        (and (not (< cost 0)) (and (not (< reserve-ms 0))
+          (not (< remaining (+ cost reserve-ms)))))))))
+
+;; Compute the nearest wake.
+(define jobs:partition
+  (network [jobs now live expired delay]
+    (let-cell [finish visit]
+      (define finish (network [xs] (data:record :live live :expired expired :delay delay)))
+      (define visit
+        (network [xs]
+          (let-cell [row left active pending missed nearest]
+            (define row (data:first xs))
+            (define left (- (data:get row :due) now))
+            (define active (< 0 left))
+            (define pending (data:get (data:record true (data:add live row) false live) active))
+            (define missed (data:get (data:record true expired false (data:add expired row)) active))
+            (define nearest (data:get (data:record true left false delay) (and active (< left delay))))
+            (jobs:partition (data:rest xs) now pending missed nearest))))
+      ((data:get (data:record true finish false visit) (data:empty? jobs)) jobs))))
+
+;; A timely signal can select an assignment before its deadline. Pick
+;; from the remaining live jobs so simultaneous expiry wins exactly once.
+;; The selector and reviewer stay behind separate activation gates.
+(define jobs:reconsider
+  (network [select-jobs review]
+    (network [split fresh memory board]
+      (let-cell [live expired quiet choose selected due keep change]
+        (define live (data:get split :live))
+        (define expired (data:get split :expired))
+        (define quiet (or (data:empty? live) (data:empty? fresh)))
+        (define choose
+          (network [rows]
+            (data:where-in live (data:vector :worker) (select-jobs live rows memory board))))
+        (define selected
+          ((data:get (data:record true (network [rows] (data:vector)) false choose) quiet) fresh))
+        (define due (data:concat expired selected))
+        (define keep (network [jobs] live))
+        (define change
+          (network [jobs]
+            (data:concat (data:exclude live selected) (review jobs memory board))))
+        ((data:get (data:record true keep false change) (data:empty? due)) due)))))
+
+;; Guard the accepted continuation, not just its first wake. A resample
+;; re-enters this same guard. A switch consumes the rows before opening
+;; the successor, which owns all subsequent decisions.
+(define handoff:watch
+  (network [since test build resume switch]
+    (network [rows board]
+      (let-cell [seen changed keep]
+        (define seen (data:exclude rows since))
+        (define changed (network [xs] (switch (build xs board) rows board)))
+        (define keep
+          (network [xs]
+            (let-cell [reply tail]
+              (define reply (resume rows board))
+              (define tail (data:get reply :then))
+              (data:get
+                (data:record false reply
+                  true (data:put reply :then (handoff:watch rows test build tail switch)))
+                (data:callable? tail)))))
+        ((data:get (data:record true changed false keep) (test seen board)) seen)))))
+
+;; Suitable for fixed alternatives, where a role denotes a single candidate.
+(define attempts:failed
+  (network [rows]
+    (data:supersets rows (data:record :kind "refutation"))))
+(define attempts:remove
+  (network [names rows board]
+    (data:exclude names (data:column rows :source))))
+
+;; A scan owns the event cursor. Its state can itself be a Lain network.
+;; Rank against every board, even when no new events require an update.
+(define scan:through
+  (network [rows] (data:get (data:first (data:reverse rows)) :id)))
+(define scan:resume
+  (network [through state view update offer resample]
+    (network [rows board]
+      (let-cell [fresh]
+        (define fresh (event:after through (view rows)))
+        (if (data:empty? fresh)
+          (resample (offer state board))
+          (let-cell [revised]
+            (define revised (update state fresh board))
+            (strategy:then
+              (strategy:continue (offer revised board) (data:vector))
+              (scan:resume (scan:through fresh) revised view update offer resample))))))))
+
+;; Fold a batch in observation order. Only supported reports enter the
+;; next step. Withdrawing and restoring a prerequisite in the same batch
+;; must not silently restore a dependent report.
+(define goals:fold
+  (network [step state rows b]
+    (let-cell [finish visit]
+      (define finish (network [xs] state))
+      (define visit
+        (network [xs]
+          (goals:fold step (step state (data:first xs) b) (data:rest xs) b)))
+      ((data:get (data:record true finish false visit)
+                 (or (data:empty? rows) (= state :invalid))) rows))))
+(define goals:advance
+  (network [resolve revise state rows b]
+    (goals:fold
+      (network [old row board] (resolve (revise (data:get old :met) row board)))
+      state rows b)))
+
+;; The resolver stays with its task definitions inside the continuation.
+;; Only the public agenda in the offer crosses the observation boundary.
+(define goals:graph
+  (network [tasks reports]
+    (let-cell [resolve result]
+      (define resolve (goals:resolve tasks goals:check))
+      (define result (resolve reports))
+      (data:get (data:record true :invalid
+                             false (data:record :tasks tasks :resolve resolve :result result))
+                (= result :invalid)))))
+
+;; Preserve claims for complete, unchanged rows, even after reordering.
+;; A changed prerequisite withdraws downstream claims through the resolver.
+(define goals:rebase
+  (network [old met tasks]
+    (let-cell [same ids]
+      (define same (data:exclude tasks (data:exclude tasks old)))
+      (define ids (data:column same :id))
+      (goals:graph tasks (data:exclude met (data:exclude met ids))))))
+
+;; The author's event handler can change the graph OR the report set.
+;; Separate the two so a graph edit alone cannot restore a previous claim.
+(define goals:evolve
+  (network [revise]
+    (network [state row b]
+      (let-cell [tasks met edit next reports replace report reject choose]
+        (define tasks (data:get state :tasks))
+        (define met (data:get (data:get state :result) :met))
+        (define edit (revise tasks met row b))
+        (define next (data:get edit :tasks))
+        (define reports (data:get edit :reported))
+        (define replace (network [xs] (goals:rebase tasks met xs)))
+        (define report
+          (network [xs]
+            (define result ((data:get state :resolve) reports))
+            (data:get (data:record true :invalid false (data:put state :result result))
+                      (= result :invalid))))
+        (define reject (network [xs] :invalid))
+        (define choose (data:get (data:record true report false replace) (= next :none)))
+        ((data:get (data:record true reject false choose)
+                   (= (= next :none) (= reports :none))) next)))))
+
+;; Compose with the session's scan and dispatcher. The graph lives in
+;; the scan, so replacing it never restarts the author's event cursor.
+(define goals:changing
+  (network [scan dispatch]
+    (network [tasks seed view revise rank]
+      (let-cell [step update offer]
+        (define step (goals:evolve revise))
+        (define update (network [state rows b] (goals:fold step state rows b)))
+        (define offer
+          (network [state b]
+            (let-cell [reject admit]
+              (define reject (network [s] :invalid))
+              (define admit
+                (network [s] (goals:offer (data:get s :tasks) (data:get s :result)
+                                        rank dispatch b)))
+              ((data:get (data:record true reject false admit) (= state :invalid)) state))))
+        (scan view (goals:graph tasks seed) update offer)))))
+
+;; An offer transformer. Only the current credit for this role gets a
+;; generation bound. Compute it from the fresh board and rows at grant time.
+;; The outermost transformer for a role takes precedence.
+(define generation:for
+  (network [role choose]
+    (network [rows board offer]
+      (define credits (data:get offer :credits))
+      (define selected (data:empty? (data:exclude (data:vector role) credits)))
+      (define keep (network [out] out))
+      (define change
+        (network [out]
+          (define limits (data:get out :outputs))
+          (define prior (data:get (data:record true (data:vector) false limits) (= limits :none)))
+          (define match (data:supersets prior (data:record :role role)))
+          (define new (data:record :role role :tokens (choose rows board)))
+          (data:put out :outputs (data:add (data:exclude prior match) new))))
+      ((data:get (data:record true change false keep) selected) offer))))
+
+;; Remember the latest matching receipt until the named role next has a
+;; credit. Repeated windows must not consume it twice. Keep the underlying
+;; continuation, including a resampling policy with no state of its own.
+(define offer:pending
+  (network [role view change through saved resume]
+    (network [rows b]
+      (let-cell [reply tail out fresh pending marker selected keep step
+                 repeat next changed advance]
+        (define reply (resume rows b))
+        (define tail (data:get reply :then))
+        (define out (data:get reply :plan))
+        (define fresh (event:after through (view rows)))
+        (define pending (data:take (data:concat (data:reverse fresh) saved) 1))
+        (define marker (data:get (data:record true through false (scan:through fresh))
+                                 (data:empty? fresh)))
+        (define selected
+          (and (not (data:empty? pending))
+               (data:empty? (data:exclude (data:vector role) (data:get out :credits)))))
+        (define keep (network [o] o))
+        (define step (data:put reply :plan
+          ((data:get (data:record true change false (network [r board o] o)) selected)
+            (data:first pending) b out)))
+        (define repeat (= tail :resample))
+        (define next (data:get (data:record true resume false tail) repeat))
+        (define changed (or selected (not (data:empty? fresh))))
+        (define advance
+          (network [s]
+            (strategy:then s
+              (offer:pending role view change marker
+                (data:get (data:record true (data:vector) false pending) selected) next))))
+        ((data:get (data:record true advance false keep)
+                   (or (data:callable? tail) (and repeat changed))) step)))))
+
+;; view selects ordered events. change receives the most recent matching
+;; row, current board and next offer with a credit for role. No new credit.
+(define offer:bind
+  (network [run events]
+    (network [role view change plan]
+      (run (data:get plan :open)
+        (offer:pending role view change (scan:through events) (data:vector)
+                       (data:get plan :resume))))))
+
+;; Only an adjustable profile can change a generation bound. The author
+;; decides the allowance, and the original policy still decides who runs.
+(define generation:bind
+  (network [next-offer]
+    (network [role choose plan]
+      (let-cell [cuts change]
+        (define cuts
+          (network [rows]
+            (data:supersets rows (data:record :source role :kind "cut-action"))))
+        (define change
+          (network [row b offer]
+            (let-cell [keep apply-limit]
+              (define keep (network [r board o] o))
+              (define apply-limit (generation:for role choose))
+              ((data:get (data:record true keep false apply-limit)
+                         (= (data:get b :output-max) :none)) row b offer))))
+        (next-offer role cuts change plan)))))
+
+;; The predicate chooses a network, so the unused branch sees no offer.
+;; Applying the selected transformation preserves the plan's continuation.
+(define offer:when
+  (network [test edit]
+    (network [rows board offer]
+      (let-cell [unchanged apply-choice]
+        (define unchanged (network [events b value] value))
+        (define apply-choice (data:get (data:record true edit false unchanged)
+                               (test rows board offer)))
+        (apply-choice rows board offer)))))
+
+(define offer:at-limit
+  (network [rows board offer] (= (data:get board :remaining) 0)))
+
+;; Optional policy. Accept outstanding results and request no further alarm.
+(define finish:keep-running
+  (network [rows board offer]
+    (data:record :team (data:get (data:get board :roster) :running)
+                 :credits (data:vector) :wake-ms 0)))

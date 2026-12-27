@@ -1,0 +1,20 @@
+;; A decision can release work, defer it, or replace the entire plan.
+(define history MEASUREMENTS)
+(define failed (plan:seen (data:record :kind "refutation" :source "right")))
+(define choice (network [kind] (plan:seen (data:record :source "architect" :kind kind))))
+(define wait (choice "signal-wait"))
+(define during (choice "signal-during"))
+(define invited (network [rows b] (or (wait rows b) (during rows b))))
+(define workers (plan:attempt 1 (data:vector "tool" "late")))
+(define defer
+  (network [select]
+    (plan:run (plan:dispatch (data:vector))
+      (network [rows board] (plan:switch (select rows board) rows board)))))
+(define choose
+  (plan:when wait (plan:always (defer (plan:always workers))) (plan:always workers)))
+(define schedule
+  (plan:handoff failed (plan:always (defer choose)) (plan:team (data:vector "right"))))
+(define plan
+  (plan:consult-once invited 180000
+    (plan:ask-once failed 180000 (plan:always "QUESTION")
+      (plan:brief (plan:always history) schedule))))

@@ -1,0 +1,16 @@
+;; Optional replacements for rank in the short-question fixture.
+;; Each reads the same public history. Neither needs the private examples.
+(define alternatives:on
+  (network [test peers original]
+    (plan:when test
+      (network [rows board]
+        (let-cell [refuted]
+          (define refuted (data:supersets rows (data:record :kind "refutation")))
+          (data:exclude peers (data:column refuted :source))))
+      original)))
+
+(define peers (data:vector "right" "tool" "late"))
+(define after-report
+  (alternatives:on (plan:seen (data:record :source "left" :kind "signal-full")) peers rank))
+(define after-cut
+  (alternatives:on (plan:seen (data:record :source "architect" :kind "cut-action")) peers rank))

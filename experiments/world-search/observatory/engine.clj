@@ -2,6 +2,10 @@
   "Single-owner continuation pump. Pure verifier expectations never cross into the worker."
   (:require [clojure.set :as set]
             [observatory.agents :as agents]
+            [observatory.allocated-team :as allocated-team]
+            [observatory.allocation-remote :as remote]
+            [observatory.allocation :as allocation]
+            [observatory.allocation-runtime :as runtime]
             [observatory.controller :as controller]
             [observatory.isolate :as isolate]
             [observatory.scene :as scene]
@@ -34,7 +38,7 @@
 
 (def ^:private role-limit 3)
 
-(defn- start! [{:keys [invoke emit metrics elapsed notify]} id kind checkpoint data]
+(defn- start! [{:keys [invoke emit metrics elapsed notify allocator] :as ctx} id kind checkpoint data]
   (let [revision (inc (get-in @metrics [:revisions id] 0))
         meta {:id id :revision revision :kind kind :parent checkpoint}]
     (when (or (> revision role-limit) (>= (:calls @metrics) 24)
@@ -42,12 +46,17 @@
       (stop! :budget))
     (vswap! metrics #(-> % (update :calls inc) (assoc-in [:revisions id] revision)))
     (emit :dispatch meta)
-    [meta (agents/submit invoke (merge data meta) notify) (+ (elapsed) 121000)]))
+    (let [payload (merge data meta)
+          deadline (min 600000 (+ (elapsed) 121000))]
+      [meta (cond allocator payload
+                  (remote/remote? invoke) (allocated-team/initial-call! ctx payload deadline)
+                  :else (agents/submit invoke payload notify))
+       deadline])))
 
 (defn- response! [{:keys [emit metrics elapsed finished-at]} [meta pending]]
-  (let [reply (deref pending 121000 {:error :timeout})]
+  (let [reply (if (map? pending) pending (deref pending 121000 {:error :timeout}))]
     (when-let [error (:error reply)]
-      (future-cancel pending)
+      (when (future? pending) (future-cancel pending))
       (throw (ex-info "No implementation received" {:reason error :request-error true})))
     (vswap! metrics update :tokens + (or (:tokens reply) 0))
     (when (or (> (:tokens @metrics) 160000) (> (elapsed) 600000)) (stop! :budget))
@@ -77,11 +86,11 @@
               (assoc check :needs (filterv required (map :id ordered)))))
           (:relations task))))
 
-(defn- plan! [{:keys [worker task emit layout mode legacy? team] :as ctx}]
-  (loop [prompt (tasks/architect task)]
+(defn- plan! [{:keys [worker task emit layout mode legacy? team allocation] :as ctx}]
+  (loop [prompt (str (tasks/architect task) (when allocation allocated-team/instructions))]
     (let [call (start! ctx "architect" :decompose "root" {:prompt prompt})
           source (response! ctx call)
-          result (isolate/query! worker {:plan source})
+          result (if allocation (allocated-team/plan! ctx source) (isolate/query! worker {:plan source}))
           waves (try ((if legacy? tasks/jobs tasks/teams) task (:plan result)) (catch Exception _ nil))
           parallel? (and (= :live mode) (> (count (:ports task)) 1))]
       (if (and waves (or (not parallel?) (some #(> (count (mapcat tasks/authors %)) 1) waves)))
@@ -91,12 +100,15 @@
                             :else (controller/open-source waves))]
           (emit :plan (cond-> {:id "accepted" :source source :controller program :waves waves :layout layout}
                         checks (assoc :obligations (mapv #(select-keys % [:id :needs]) checks))
-                        (not legacy?) (assoc :policy (:source @team))))
-          [waves program checks])
+                        (not legacy?) (assoc :policy (str (:source @team)
+                                                          (when allocation
+                                                            (str "\n" (get-in allocation [:prepared :author])))))))
+          [waves program checks (:callback result)])
         (let [reason (or (:error result) "Invalid job graph, port ownership or parallel decomposition.")]
           (emit :rejected (assoc (first call) :reason reason))
           (if (< (:revision (first call)) role-limit)
-            (recur (str (tasks/architect task) "\nCorrect this plan:\n" source "\n" reason))
+            (recur (str (tasks/architect task) (when allocation allocated-team/instructions)
+                        "\nCorrect this plan:\n" source "\n" reason))
             (stop! :invalid-plan)))))))
 
 (defn- check! [{:keys [worker trace? metrics]} sources cases]
@@ -117,7 +129,7 @@
                       {:id (get mapping source "context") :version timestamp :status premises-status}))))
 
 (defn- launch [{:keys [task jobs authors order emit metrics elapsed] :as ctx}
-               {:keys [cursor prior accepted corrections]} req]
+               {:keys [cursor prior accepted corrections unavailable]} req]
   (let [{:keys [target kind owner]} (get-in cursor [:machine :waiting (:ticket req) :state :request])
         id (:role owner)
         job (authors id)
@@ -127,7 +139,7 @@
         parent (str (:checkpoint req))
         correction (get corrections id)
         facts (when (:alternatives goal)
-                {:goal (:id goal) :prior prior :calls-left (- 24 (:calls @metrics))
+                {:goal (:id goal) :prior prior :unavailable unavailable :calls-left (- 24 (:calls @metrics))
                  :revisions-left (- role-limit (get-in @metrics [:revisions id] 0))
                  :tokens-left (- 160000 (:tokens @metrics)) :ms-left (- 600000 (elapsed))})]
     (when-not (and job (some #{job} (tasks/authors goal)) (every? string? deps))
@@ -221,24 +233,27 @@
           pass (assoc-in [:accepted goal] source)
           version (assoc-in [:versions [goal source]] version)
           version (update :saved dissoc goal)
-          version (assoc-in [:owners goal] {:id id :revision (:revision meta) :source source
+          version (assoc-in [:owners goal] {:id id :revision (:revision meta) :source source :turn (first (:lease item))
                                              :artifact version :port (:port target)})
           (and (or (:contracts ctx) (and contest? (not pass))) (not cached))
           (assoc-in [:local-checks key] (assoc result :reused (select-keys meta [:id :revision])))
           (not pass) (assoc-in [:prior id] (assoc checked :source source)))))))
 
 (defn- consume [{:keys [emit] :as ctx} state {:keys [call contest?] :as item}]
-  (let [reply (try (response! ctx call)
-                   (catch clojure.lang.ExceptionInfo e
-                     (if (and contest? (:request-error (ex-data e)))
-                       (select-keys (ex-data e) [:reason])
-                       (throw e))))]
+  (let [reply (if (:transport-loss item)
+                {:reason :provider-unconfirmed}
+                (try (response! ctx call)
+                     (catch clojure.lang.ExceptionInfo e
+                       (if (and contest? (:request-error (ex-data e)))
+                         (select-keys (ex-data e) [:reason])
+                         (throw e)))))]
     (if (string? reply)
       (consume-source ctx state item reply)
       ;; An unavailable author supplied no logical observation. The search
       ;; can still have other outstanding tickets for this very port.
       (let [meta (first call)]
-        (emit :unavailable (assoc meta :reason (name (:reason reply))))
+        (emit :unavailable (cond-> (assoc meta :reason (name (:reason reply)))
+                             (:transport-loss item) (assoc :transport-loss true :request (:lease item))))
         (update state :unavailable (fnil conj #{}) (:id meta))))))
 
 (defn- integrate! [{:keys [task order emit metrics trace?] :as ctx} {:keys [cursor accepted mapping]}]
@@ -278,7 +293,7 @@
             (recur next-state))
           (stop! (or (get-in cursor [:machine :failures 0 :status]) :search-failed))))))
 
-(defn- notifications [{:keys [recorded queue expected]} pending]
+(defn- notifications [{:keys [recorded queue expected allocator]} pending]
   ;; Snapshot arrived workers in FIFO order. Drop notifications from closed
   ;; tickets without confusing them with the next revision of the same role.
   (if recorded
@@ -291,11 +306,12 @@
       (vreset! expected queued)
       (vswap! recorded rest)
       queued)
-    (vec (for [[[id revision]] (.toArray ^LinkedBlockingQueue queue)
-               :when (= revision (get-in pending [id :call 0 :revision]))] id))))
+    (if allocator (allocated-team/queued allocator pending)
+      (vec (for [[[id revision]] (.toArray ^LinkedBlockingQueue queue)
+                 :when (= revision (get-in pending [id :call 0 :revision]))] id)))))
 
 (defn- admission [{:keys [authors roles order team capacity emit metrics schema goals] :as ctx}
-                  {:keys [cursor accepted corrections unavailable]} pending]
+                  {:keys [cursor accepted corrections unavailable] :as state} pending]
   (let [waiting (get-in cursor [:machine :waiting])
         request #(get-in waiting [(:ticket %) :state :request])
         tickets (into {} (for [r (search/requests cursor)] [(get-in (request r) [:owner :role]) r]))
@@ -310,7 +326,10 @@
                :goals goals :queued queued :unavailable (filterv (or unavailable #{}) roles)
                :role-limit role-limit :calls-left (- 24 (:calls @metrics))
                :capacity capacity :offers offers}
-        {:keys [admitted] :as decision} ((:select @team) board)]
+        {:keys [admitted] :as decision}
+        (cond-> (assoc ((:select @team) board) :active (:active board)
+                       :done (filterv #(contains? accepted %) order))
+          (>= schema 3) (assoc :queued queued))]
     ;; A strategy only has access to existing tickets, available slots and
     ;; sources whose dependencies were actually checked by this supervisor.
     (when-not (and (vector? admitted)
@@ -318,11 +337,12 @@
                    (<= (+ (count admitted) (count active)) capacity)
                    (every? (set (map :role offers)) admitted))
       (stop! :invalid-admission))
-    (emit :admit (cond-> (assoc decision :active (:active board) :done (filterv #(contains? accepted %) order))
-                   (>= schema 3) (assoc :queued queued)))
-    (when (and (empty? active) (empty? admitted))
-      (stop! (if (or (seq (:exhausted decision)) (zero? (:calls-left board))) :budget :no-progress)))
-    (mapv tickets admitted)))
+    (if (:allocator ctx)
+      (allocated-team/schedule! ctx state pending offers decision #(launch ctx state (tickets %)))
+      (do (emit :admit decision)
+          (when (and (empty? active) (empty? admitted))
+            (stop! (if (or (seq (:exhausted decision)) (zero? (:calls-left board))) :budget :no-progress)))
+          (mapv tickets admitted)))))
 
 (defn- retire! [{:keys [emit roles]} pending state]
   ;; Only the Lain continuation decides that a ticket is dead. A completed
@@ -362,17 +382,26 @@
           (vswap! tape rest))
         [item finished]))))
 
+(defn- participants [ctx owners goals]
+  ;; Only the requests that supplied these exact source versions belong
+  ;; to this observation. A saved implementation keeps its original lease.
+  (when (= 3 (get-in ctx [:allocation :version]))
+    {:authors (mapv #(:id (owners %)) goals)
+     :turns (mapv #(:turn (owners %)) goals)}))
+
 (defn- mirror-recovery
   "Project a Lain backjump onto the external source store. Verify the
    declared versions and surviving receipts before exposing any sources."
-  [{:keys [contracts emit order jobs]} {:keys [owners accepted] :as state}
+  [{:keys [contracts emit order jobs] :as ctx} {:keys [owners accepted] :as state}
    {:keys [situation recovery]}]
   (let [{:keys [attempt check pivot involved versions invalidated retained]} recovery]
     (if (or (nil? attempt) (= attempt (:attempt state))) state
       (let [reason (get-in state [:diagnostics [check involved versions]])
             facts (sit/assignments situation)
-            authors (map :id (tasks/authors (jobs pivot)))
+            authors (mapv :id (tasks/authors (jobs pivot)))
+            producer (comp :id owners)
             previous (assoc (select-keys (owners pivot) [:source :revision]) :reason reason
+                            :producer (producer pivot)
                             :peers (mapv accepted (remove #{pivot} involved)))]
         (when-not (and reason (= attempt (inc (:attempt state 0)))
                        (= involved (:needs (contracts check))) (some #{pivot} involved)
@@ -384,9 +413,12 @@
                                    (if (some #{id} retained) (= artifact (facts port))
                                      (not (contains? facts port))))) (keys owners)))
           (stop! :invalid-recovery))
-        (emit :reopen (assoc recovery :id pivot :reason reason :world (str (sit/id situation))))
+        (emit :reopen (merge (assoc recovery :id pivot :reason reason :world (str (sit/id situation)))
+                             (participants ctx owners involved)))
         (-> state
             (assoc :attempt attempt :accepted (select-keys accepted retained)
+                   :repair-context {:pivot pivot :reopened authors :displaced [(producer pivot)]
+                                    :participants (mapv producer involved) :retained (mapv producer retained)}
                    :owners (select-keys owners retained))
             (update :saved merge (select-keys owners invalidated))
             (update :corrections #(apply dissoc % authors))
@@ -424,6 +456,7 @@
           (stop! :unverified-receipt))
         (emit kind (cond-> (assoc (dissoc result :exports) :id role :needs required :versions versions
                                   :support (support mapping obs) :world (str (sit/id tip)))
+                     joint? (merge (participants ctx owners required))
                      old (assoc :winner (:id old) :revision (:revision old) :artifact (:artifact old))))
         (doseq [step steps] (emit :step step))
         (cond-> (assoc state :cursor cursor :mapping mapping)
@@ -447,6 +480,21 @@
          (vswap! metrics update :observer-errors (fnil inc 0))
          nil)))
 
+(defn- dispatch! [{:keys [allocator metrics queue] :as ctx} state pending tape]
+  (let [tickets (admission ctx state @pending)
+        [item finished]
+        (if allocator
+          (allocated-team/receive! ctx pending tape)
+          (do
+            (doseq [req tickets]
+              (let [item (launch ctx state req)]
+                (vswap! pending assoc (get-in item [:job :id]) item)))
+            (vswap! metrics update :peak-requests max (count @pending))
+            (let [[item :as result] (next-result! ctx @pending queue tape)]
+              (vswap! pending dissoc (get-in item [:job :id]))
+              result)))]
+    (if item (consume (assoc ctx :finished-at finished) state item) state)))
+
 (defn- connected! [{:keys [emit metrics playback attach-session!] :as ctx} code]
   (let [queue (LinkedBlockingQueue.)
         tape (when playback (volatile! (:order playback)))
@@ -454,21 +502,25 @@
         release (volatile! nil)
         source (w/source (live/install (controller/compiler)) "graph.lain" code)
         [owner _ steps] (transition! metrics #(live/open! source))
+        allocator (volatile! nil)
         ctx (assoc ctx :owner owner :queue queue :expected (volatile! [])
                        :recorded (when tape (volatile! (:notifications playback)))
                        :notify (when-not tape (fn [key t] (.add queue [key t]))))]
     (try
+      (when (:allocation ctx) (vreset! allocator (allocated-team/open! ctx pending)))
       (when attach-session!
         (vreset! release (observe-session metrics #(attach-session! owner))))
       (doseq [step steps] (emit :step step))
-      (loop [state {:cursor (live/state owner 'team:search) :accepted {} :prior {} :mapping {}}]
-        (retire! ctx pending state)
+      (let [ctx (assoc ctx :allocator @allocator)]
+       (loop [state {:cursor (live/state owner 'team:search) :accepted {} :prior {} :mapping {}}]
+        (when-not @allocator (retire! ctx pending state))
         (let [machine (get-in state [:cursor :machine])]
           (case (:status machine)
             :completed
             (do (when (and tape (or (seq @tape) (and (>= (:schema ctx) 3) (seq @(:recorded ctx)))))
                   (stop! :unused-reply))
-                (integrate! ctx state))
+                (cond-> (integrate! ctx state)
+                  @allocator (merge (allocated-team/verify! ctx pending tape))))
             :suspended
             (let [req (first (search/requests (:cursor state)))
                   task (get-in machine [:waiting (:ticket req)])
@@ -479,25 +531,23 @@
                   q (get-in task [:state :request])]
               (if (#{:joint :recheck} (:kind q))
                 (recur (verify-request! ctx state req q))
-                (do
-                  (doseq [req (admission ctx state @pending)]
-                    (let [item (launch ctx state req)]
-                      (vswap! pending assoc (get-in item [:job :id]) item)))
-                  (vswap! metrics update :peak-requests max (count @pending))
-                  (let [[item finished] (next-result! ctx @pending queue tape)]
-                    (vswap! pending dissoc (get-in item [:job :id]))
-                    (recur (consume (assoc ctx :finished-at finished) state item))))))
-            (stop! (or (get-in machine [:failures 0 :status]) :search-failed)))))
+                (recur (dispatch! ctx state pending tape))))
+            (stop! (or (get-in machine [:failures 0 :status]) :search-failed))))))
       (finally
-        (doseq [{[_ f] :call} (vals @pending)] (future-cancel f))
-        (try (when-let [detach @release] (observe-session metrics detach))
-             (finally (host/close! owner)))))))
+        (try
+          (if @allocator
+            (let [closed (runtime/close! @allocator)]
+              (vswap! metrics assoc :awaiting-release (count (:request-ids closed))))
+            (doseq [{[_ f] :call} (vals @pending)] (future-cancel f)))
+          (finally
+            (try (when-let [detach @release] (observe-session metrics detach))
+                 (finally (host/close! owner)))))))))
 
 (defn- drive! [ctx]
-  (let [[waves code checks] (plan! ctx)
+  (let [[waves code checks callback] (plan! ctx)
         jobs (mapcat identity waves)
         authors (mapcat tasks/authors jobs)
-        ctx (assoc ctx :jobs (into {} (map (juxt :id identity) jobs)) :order (mapv :id jobs)
+        ctx (assoc ctx :callback callback :jobs (into {} (map (juxt :id identity) jobs)) :order (mapv :id jobs)
                        :contracts (when checks (into {} (map (juxt :id identity) checks)))
                        :goals (into {} (for [job jobs author (tasks/authors job)] [(:id author) (:id job)]))
                        :authors (into {} (map (juxt :id identity) authors)) :roles (mapv :id authors))]
@@ -506,7 +556,10 @@
 (defn execute
   "An optional trusted :attach-session! receives the existing compiler host
    after opening and may return an unsubscribe function. The driver owns
-   advancement and closure. The callback never enters a worker or journal."
+   advancement and closure. The callback never enters a worker or journal.
+   :allocation {} enables the architect's allocation callback for local
+   transports or shared provider completions. A :journal inside that map
+   receives the separate redacted lease replay."
   [{:keys [task mode sink invoke trace?] :or {mode :team task tasks/expression trace? true} :as options}]
   (let [{:keys [emit events elapsed] :as journal} (trace/journal sink (:layout options))
         before (allocated)
@@ -515,15 +568,28 @@
         playback (::agents/playback (meta invoke))
         schema (if playback (:schema playback) (if (seq (:relations task)) 4 3))
         legacy? (= 1 schema)
+        requested (if playback (when (:allocated playback) (or (:allocation options) {}))
+                    (:allocation options))
+        allocation (when requested
+                     (when (or (and (= mode :live) (not (remote/remote? invoke))) (< schema 3))
+                       (throw (ex-info "Live allocation requires a managed provider transport" {})))
+                     (let [version (:allocation-version playback 3)]
+                       (assoc requested :version version
+                              :prepared (allocation/for-version
+                                          (or (:prepared requested) (allocation/prepare (:library options))) version))))
         capacity (or (:capacity playback) (:capacity options) 3)
         ctx (merge options journal {:metrics metrics :task task :trace? trace?
                                    :schema schema :team (if (>= schema 3) (:dispatch options) (:team options))
-                                   :legacy? legacy? :playback playback :capacity capacity
+                                   :legacy? legacy? :playback playback :capacity capacity :allocation allocation
                                    :invoke (or invoke (agents/scripted task mode))})]
+    (when (and (remote/remote? invoke) (not (and allocation (:pool invoke))))
+      (throw (ex-info "Remote teams require allocation and a shared pool" {})))
     (when-not (and (integer? capacity) (<= 1 capacity 12))
       (throw (ex-info "Expected 1 to 12 concurrent requests" {})))
     (when-not (#{1 2 3 4} schema) (throw (ex-info "Unknown replay schema" {})))
     (emit :start (cond-> {:schema schema :title (:title task) :mode mode :problem (:problem task)}
+                   allocation (assoc :allocated true)
+                   (#{2 3} (:version allocation)) (assoc :allocation-version (:version allocation))
                    (not legacy?) (assoc :capacity capacity)
                    (= mode :live) (assoc :model (or (System/getenv "GUIDE_MODEL") "qwen3.8-flash-next"))))
     (let [result (try

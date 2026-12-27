@@ -1,0 +1,56 @@
+--- a/experiments/world-search/observatory/deepswe/observe_pilot.py
++++ b/experiments/world-search/observatory/deepswe/observe_pilot.py
+@@ -205,6 +205,8 @@
+     armed = None
+     active, failures, learned, pruned = set(), {}, {}, {}
+     leases, stops = {}, {}
++    from assignment_trace import AssignmentChanges
++    changes = AssignmentChanges()
+     signals = SignalLinks()
+     diagnostics, reserves = {}, {}
+     previous_tasks = previous_order = last_jump = None
+@@ -319,6 +321,7 @@
+                 visible = signals.on_board(timeline)
+                 if visible:
+                     row["signalActions"] = visible
++                changes.observe(e,row)
+                 # The policy can see the failure and measured costs. The
+                 # diagnostic body still belongs to the individual worker.
+                 notices = []
+--- a/experiments/world-search/observatory/deepswe/pilot_view.html
++++ b/experiments/world-search/observatory/deepswe/pilot_view.html
+@@ -802,6 +802,16 @@
+    $('detail').append(element('p','Response feedback on this board. The plan chooses how to respond.'))
+    for(const j of e.diagnostics)add(j,actor(events[j].r)+' · '+faultName(events[j].fault))
+  }
++ if(e.assignmentChanges&&!a.supervised){
++   for(const edit of e.assignmentChanges){
++     const delta=edit.due-edit.before
++     const change=!delta?'':edit.before&&edit.due?
++       ' Deadline moved '+time(Math.abs(delta))+(delta<0?' earlier.':' later.'):' Deadline changed.'
++     $('detail').append(element('p',actor(edit.role)+' · Changed '+edit.fields.join(', ')+'.'+change+
++       ' This records the board. Worker delivery requires a matching request.'))
++     for(const j of edit.signals)add(j,actor(events[j].r)+' · Signal first observed here')
++   }
++ }
+  if(e.signalActions){
+    const senders=e.signalActions.map(j=>actor(events[j].r))
+    $('detail').append(element('p','Worker signals on this board · '+senders.join(', ')+'. The plan can use or ignore them.'))
+@@ -1827,6 +1837,17 @@
+        time(events[j].t-review.decisionMs)+' after acceptance','active',j,'review-choice')))
+    }
+  }
++ // Display the latest edit visible at this cursor. A board update is not a receipt.
++ const changed=last(e=>e.assignmentChanges?.length)
++ if(changed>=0){
++   const entries=events[changed].assignmentChanges.map((edit,n)=>{
++     const link=review&&review.intent<=i&&edit.signals.includes(review.intent)
++     return node('assignment-'+n,actor(edit.role)+' · Board update',
++       edit.fields.join(', ')+' · '+time(events[changed].t),'active',changed,
++       link?'review-choice':'policy')
++   })
++   level(...entries)
++ }
+  const goals=events[order]?.goals
+  if(goals)declared(goals,order)
+  function declared(goals,order){

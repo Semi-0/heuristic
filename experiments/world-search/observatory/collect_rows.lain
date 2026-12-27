@@ -1,0 +1,19 @@
+;; Collect settled data rows in order. Each invocation gets its own mapper
+;; and input vector. Either can arrive last. Pass the mapper into the initial
+;; state so the runner cannot start while that port is still open.
+;; For results with open ports or new closures, use step:build.
+(define step:collect
+  (network [jobs make]
+    (define visit
+      (network [s]
+        (let-cell [todo head tail prior result]
+          (define todo (data:get s :todo))
+          (define head (data:first todo))
+          (define tail (data:rest todo))
+          (define prior (data:get s :built))
+          (define result (data:add prior ((data:get s :mapper) head (data:count prior))))
+          (data:pick (data:empty? tail)
+            (data:record :done result)
+            (flow:next s :todo tail :built result)))))
+    (if (data:empty? jobs) (data:vector)
+      (flow:iterate (data:record :next visit :mapper make :todo jobs :built (data:vector))))))

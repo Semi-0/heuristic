@@ -1,0 +1,31 @@
+;; Change the first review time only. Keep the original next checkpoint
+;; by charging the lead against the next interval. The nested controller
+;; still owns grants, withdrawals, interrupt fences and task deadlines.
+(define review:advance
+  (network [poll eligible]
+    (network [prior jobs rows b check end interval limit question earlier]
+      (let-cell [now first ahead lead]
+        (define now (step:now b))
+        (define first (and (= end 0) (and (< now check) (not (step:attention rows)))))
+        (define ahead (if first (eligible jobs rows b) false))
+        (define lead (data:pick ahead (- check now) 0))
+        (poll prior jobs rows b (- check lead) end (+ interval lead) limit question earlier)))))
+
+;; A direct worker becomes ready after its own tool settles. Read the
+;; clock, never its output or exit value. Reserve every active worker's
+;; next slot, including workers that are still running a tool.
+(define review:spare-on-return
+  (network [reviewer]
+    (network [jobs rows b]
+      (let-cell [roster active waiting ready room left arrived]
+        (define roster (data:get b :roster))
+        (define active (data:column (data:supersets jobs (data:record :state "active")) :role))
+        (define waiting (data:exclude active (data:get roster :running)))
+        (define ready (allocation:among waiting (portfolio:ready b)))
+        (define room (- (data:get b :capacity) (data:get b :busy)))
+        (define left (step:min (data:get b :remaining) (data:get b :calls-free)))
+        (define arrived
+          (if (data:empty? ready) false
+            (data:has? (data:get (data:get (data:get b :clock) :workers) (data:first ready)) :last-tool-ms)))
+        (and arrived (and (< (data:count waiting) (step:min room left))
+                          (= (data:get roster :consultants) (data:vector reviewer))))))))

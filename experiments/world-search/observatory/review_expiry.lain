@@ -1,0 +1,12 @@
+;; Give the normal control first refusal. A late review can start an
+;; idle alternative without joining the old request or reviving a stop.
+(define step:on-review-timeout
+  (network [role change control]
+    (network [tasks rows b]
+      (define updated (control tasks rows b))
+      (define idle (data:matches? (data:record :state "idle")
+        (data:get (data:index updated :role) role)))
+      (define due (data:at (data:get (data:get b :measurements) :save-clock) 3))
+      (define pending (step:member "architect" (data:get (data:get b :roster) :running)))
+      (define expired (and (< 0 due) (not (< (step:now b) due))))
+      ((data:pick (and idle (and pending expired)) change step:keep) updated b))))

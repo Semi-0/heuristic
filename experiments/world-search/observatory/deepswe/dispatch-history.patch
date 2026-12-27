@@ -1,0 +1,31 @@
+--- a/experiments/world-search/observatory/dialogue.py
++++ b/experiments/world-search/observatory/dialogue.py
+@@ -331,4 +331,5 @@
+         self.envelopes = False
+         self.action_feedback = False
++        self.dispatch_history = False
+         self.assignments = {}
+         self.rejected_opening = set()
+@@ -372,4 +373,14 @@
+             details["proposal"] = True
+             value += labels[role]
++        if self.dispatch_history:
++            # One immutable entry for the original sender. A request
++            # carries no tool exit, proof, observation of output or grant.
++            requested = []
++            for name, command in workers.items():
++                item = dict(destination=name, command=excerpt(command.encode(),1024))
++                if name in notes:
++                    item["note"] = notes[name]
++                requested.append(item)
++            self.note(role, [role], "dispatch", dict(requested=requested))
+         self.emit(role,"direct",workers=list(workers),**details)
+         self.commands.update(workers)
+@@ -379,4 +390,7 @@
+     def split(self, plan, initialize):
+         super().split(plan,initialize)
++        self.dispatch_history = plan.get("dispatch-history") is True
++        if self.dispatch_history:
++            require(self.consultants, "Dispatch history requires a planner reader")
+         self.allow_assignments = plan.get("assignments") is True
+         self.envelopes = plan.get("envelopes") is True

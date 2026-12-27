@@ -4,6 +4,8 @@ Start with [two competing plans](examples/compete.lain) or a [team with nested g
 
 Use the [OpenSession API](docs/execution.md#running-ddb-in-an-open-session) to keep a search running across receipts. An editor can join the same session at any time. The [small number problem](examples/session-goal.lain) also works with a scripted [session worker](examples/session-worker.lain).
 
+Use the [continuation runner](docs/execution.md#constructing-a-runner-in-lain) to build the loop itself in Lain. The [two-witness example](examples/session-runner.lain) consumes results in either order, repairs a failed answer and preserves the other agent's ticket.
+
 The [Lain Observatory](observatory/README.md) runs agent-written Lain networks in isolated child worlds. Try `./observatory/run.sh demo` to generate a standalone goal graph, inspect the failed arithmetic revision and replay its repair. The [dated report](../../docs/2026-12-24-observatory.md) includes benchmarks and the live transport limitation.
 
 A situation records what happened in a settled propagator network. A continuation describes what can happen next. The [finite solver](search/ddb.lain), [scripted development task](examples/develop.lain) and [candidate experiment](examples/improve.lain) share these two interfaces.

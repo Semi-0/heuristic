@@ -1,0 +1,101 @@
+;; An opening and a resumable policy over the existing public event window.
+;; Rank only eligible workers. The ledger continues to own in-flight leases.
+(define checkpoint:dispatch
+  (network [b spare]
+    (let-cell [room calls grants ready]
+      (define room (- (data:get b :capacity) (data:get b :busy)))
+      (define calls (data:get b :calls-free))
+      (define grants (data:get b :remaining))
+      (define ready (data:take (data:take (data:take (portfolio:ready b)
+                      (- room spare)) (- calls spare)) (- grants spare)))
+      ((agenda:dispatch ready ready) b))))
+
+(define checkpoint:open
+  (network [b]
+    (let-cell [n offer]
+      (define n (data:get b :rejected))
+      (define offer (allocation:workers b
+        (if (< n 2) (data:vector "architect") (data:vector)) 30000))
+      (if (= n 1)
+        (data:put offer :brief (data:record :correction
+          "No work started. Return a complete short start object. You can revise the strategy later."))
+        offer))))
+
+;; A predicate receives only events newer than the last invitation.
+(define checkpoint:trigger
+  (network [rows b]
+    (let-cell [kinds]
+      (define kinds (data:column rows :kind))
+      (not (= kinds (data:exclude kinds
+        (data:vector "signal-review" "invalid-action" "cut-action" "rejected-plan" "refutation" "pruned")))))))
+
+(define checkpoint:brief
+  (network [out due]
+    (data:put out :brief (data:record :checkpoint-ms due
+      :review "Send partial evidence via {\"action\":\"signal\",\"name\":\"review\",\"to\":[\"architect\"],\"message\":\"...\"}. Use distinct JSON fields. Files are private."))))
+
+(define checkpoint:watch
+  (network [dispatch trigger interval limit through due]
+    (network [rows b]
+      (let-cell [now time span at left room can alarm urgent call invite wait]
+        (define now (delegation:now b))
+        (define time (data:get (data:get b :clock) :remaining-ms))
+        (define span (if (< time limit) time limit))
+        (define at (if (= due 0) (+ now interval) due))
+        (define left (- at now))
+        (define room (< (data:get b :busy) (data:get b :capacity)))
+        (define can (and (< 30000 time)
+                      (and (< 1 (data:get b :calls-free)) (< 1 (data:get b :remaining)))))
+        (define alarm (not (< 0 left)))
+        (define urgent (trigger (event:after through rows) b))
+        (define call (and (or urgent alarm)
+          (and can (and room (and (< 0 span)
+            (= (data:get (data:get b :roster) :consultants) (data:vector "architect")))))))
+        (define invite
+          (network [board]
+            (let-cell [base more brief out]
+              (define base (dispatch board 1))
+              (define more (data:put (data:put base :team (data:add (data:get base :team) "architect"))
+                            :credits (data:add (data:get base :credits) "architect")))
+              (define brief (data:record :checkpoint-ms at :review-until-ms (+ now span)
+                 :reason (if urgent "event" "elapsed") :manuals (data:vector "planner")))
+              (define out (review:at (data:put more :brief brief) span))
+              ;; The invitation board contains both the event cursor and
+              ;; the clock. Restart there to bound continuation history.
+              (plan:restart 1 (allocation:resample out)))))
+        (define wait
+          (network [board]
+            (let-cell [base timed offer hint]
+              (define base (dispatch board 0))
+              (define timed (and can (and (< 0 left) (< (+ left 30000) time))))
+              (define hint (if can (checkpoint:brief base at) base))
+              (define offer (if timed (review:at hint left) hint))
+              (if (= due 0)
+                (strategy:then (allocation:resample offer)
+                  (checkpoint:watch dispatch trigger interval limit through at))
+                (allocation:resample offer)))))
+        ((data:get (data:record true invite false wait) call) b)))))
+
+;; A reviewer has a separate bound. Retain running peers even on timeout.
+;; Only the provider's retirement receipt makes a withdrawn slot reusable.
+(define checkpoint:pending
+  (network [dispatch limit watch]
+    (network [rows b]
+      (let-cell [offer running left stop]
+        (define offer (dispatch b 0))
+        (define running (data:get (data:get b :roster) :running))
+        (define left (- (+ (delegation:now strategy:observations) limit) (delegation:now b)))
+        (define stop (data:put offer :team (data:exclude (data:get offer :team) (data:vector "architect"))))
+        (if (data:empty? (data:exclude (data:vector "architect") running))
+          (allocation:resample (if (< 0 left) (review:at offer left) stop))
+          (watch rows b))))))
+
+(define checkpoint:plan
+  (network [opening dispatch trigger interval limit]
+    (define watch (checkpoint:watch dispatch trigger interval limit (scan:through strategy:events) 0))
+    (define resume (if (data:matches? (data:record :resume-at 1) strategy:observations)
+                     (checkpoint:pending dispatch limit watch) watch))
+    (plan:run opening
+      (plan:when (network [rows b] (= (portfolio:ready b) (data:vector "architect")))
+        (portfolio:repeat opening) resume))))
+(define plan (checkpoint:plan checkpoint:open checkpoint:dispatch checkpoint:trigger 300000 300000))

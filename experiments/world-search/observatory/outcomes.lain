@@ -1,0 +1,57 @@
+;; Correlate a proposed repair to an actual public result. Source versions
+;; identify dependencies. A grant is identified by its turn AND its author.
+(define allocation:track
+  (network [board role]
+    (let-cell [roster base goal]
+      (define roster (data:get board :roster))
+      (define goal (data:get (data:zipmap (data:get roster :authors)
+                              (data:get roster :goals)) role))
+      (define base (data:get (data:index (data:get board :outcomes) :event)
+                             (data:get board :failure)))
+      (if (= base :none) :none
+        (if (or (data:get base :pass)
+                (data:empty? (allocation:among (data:vector role) (data:get roster :reopened))))
+          :none
+          (data:record :base base :goal goal :role role :turn (data:get board :turn)))))))
+
+(define allocation:match
+  (network [claim rows]
+    (if (data:empty? rows) :none
+      (let-cell [base goal row goals peers column versions]
+        (define base (data:get claim :base))
+        (define goal (data:get claim :goal))
+        (define row (data:first rows))
+        (define goals (data:get base :goals))
+        (define peers (data:exclude goals (data:vector goal)))
+        (define column (network [r k] (data:zipmap goals (data:get r k))))
+        (define versions (network [r] (data:values (column r :versions) peers)))
+        (if (and (< (data:get base :event) (data:get row :event))
+                 (and (= (data:get claim :role) (data:get (column row :authors) goal))
+                      (and (= (data:get claim :turn) (data:get (column row :turns) goal))
+                           (= (versions base) (versions row)))))
+          row (allocation:match claim (data:rest rows)))))))
+
+(define allocation:verdict
+  (network [claim board]
+    (if (= claim :none) :none
+      (let-cell [base]
+        (define base (data:get claim :base))
+        (allocation:match claim
+          (data:supersets (data:get board :outcomes)
+            (data:record :check (data:get base :check) :goals (data:get base :goals))))))))
+
+;; Capture the claim, not a result. The next wake may come from a peer.
+(define allocation:after
+  (network [claim react]
+    (network [events board] (react (allocation:verdict claim board) events board))))
+
+;; A conditional composition of selectors. An eligible preferred order
+;; suppresses the fallback experiment, even if the fallback is expensive.
+(define allocation:or-else
+  (network [preferred fallback]
+    (network [sample board]
+      (let-cell [first-choice]
+        (define first-choice (preferred sample board))
+        (if (= first-choice :none) (fallback sample board)
+          (if (data:empty? (data:get first-choice :order))
+            (fallback sample board) first-choice))))))

@@ -11,10 +11,9 @@ import signal
 import subprocess as sp
 import sys
 import tempfile
-import threading
 import time
-import uuid
 
+from bridge_session import bridge, BridgeSessions, Journal as EventJournal
 from score import ARCHIVE, HERE, OUT, digest, eligible, load, manifest, pinned, require, validate
 
 pinned("pilot.py")
@@ -35,92 +34,6 @@ container without any files you edited. Test the behavior, not source text.""",
 Return {"done":"summary"} to submit your working tree. A separate agent is
 preparing a public check. Preserve other behavior.""",
 }
-
-
-@contextlib.contextmanager
-def bridge(root):
-    # Keep compiler output private to one interpreter. The opening clock
-    # includes generation, even when the solve never needs an authoring JVM.
-    with (tempfile.TemporaryDirectory(prefix="lain-compiler-") as classes,
-          sp.Popen([HERE / "bridge.sh"], stdin=sp.PIPE, stdout=sp.PIPE,
-                   env=dict(os.environ, LAIN_MODEL_TRACE_DIR=str(root / "model-traces"),
-                            OBS_COMPILER_DIR=classes), text=True, encoding="utf-8") as jvm):
-        def send(op, **payload):
-            jvm.stdin.write(json.dumps(dict(op=op, **payload), ensure_ascii=False) + "\n")
-            jvm.stdin.flush()
-            line = jvm.stdout.readline()
-            require(bool(line), "Lain driver exited")
-            return json.loads(line)
-        try:
-            yield send
-        finally:
-            with contextlib.suppress(BrokenPipeError):
-                jvm.stdin.close()
-            try:
-                jvm.wait(timeout=15)
-            except sp.TimeoutExpired:
-                jvm.kill()
-                jvm.wait()
-
-
-class BridgeSessions(contextlib.ExitStack):
-    """Lease the trusted interpreter to one solve at a time.
-
-    Start inside the first timed seek. Never retry a solve or send its
-    inputs to an uncleared interpreter. Authoring workers are solve-local.
-    """
-    def __init__(self,root):
-        super().__init__()
-        self.root=root
-        self.channel=None
-        self.busy=False
-
-    def __exit__(self,*args):
-        self.channel=None
-        return super().__exit__(*args)
-
-    def _acquire(self,journal):
-        start=time.monotonic()
-        if self.channel is not None:
-            try:
-                idle=self.channel("ready").get("idle") is True
-            except (OSError,ValueError):
-                idle=False
-            if not idle:
-                self.close()
-        fresh=self.channel is None
-        if fresh:
-            self.channel=self.enter_context(bridge(self.root))
-            require(self.channel("ready").get("idle") is True,"New interpreter is busy")
-        journal.event("architect","runtime",fresh=fresh,elapsed=time.monotonic()-start)
-
-    @contextlib.contextmanager
-    def issue(self,journal):
-        require(not self.busy,"Concurrent bridge lease")
-        self.busy=True
-        scope=uuid.uuid4().hex
-        started=finished=released=False
-
-        def send(op,**fields):
-            nonlocal started,finished
-            require(not released and not finished and "scope" not in fields,"Invalid solve scope")
-            require((op=="seek") == (not started),"Expected one opening seek")
-            if not started:
-                self._acquire(journal)
-                started=True
-            result=self.channel(op,scope=scope,**fields)
-            if op=="cancel":
-                require(result.get("cancelled") is True,"Solve was not closed")
-                finished=True
-            return result
-
-        try:
-            yield send
-        finally:
-            self.busy=False
-            released=True
-            if not finished:
-                self.close()
 
 
 def self_test():
@@ -191,35 +104,7 @@ def exploratory_action(value):
             and isinstance(arg,str) and bool(arg.strip()))
 
 
-class Journal:
-    def __init__(self, path):
-        self.path = path
-        self.last = {}
-        self.at = {}
-        self.start = time.monotonic()
-        self.requests = []
-        self.request_times = {}
-        self.tokens = 0
-        self.lock = threading.Lock()
-
-    def event(self, role, kind, **fields):
-        with self.lock:
-            return self._append(role, kind, fields)
-
-    def _append(self, role, kind, fields):
-        event_id = str(uuid.uuid4())
-        elapsed = time.monotonic() - self.start
-        row = dict(id=event_id, after=self.last.get(role), seconds=elapsed,
-                   role=role, kind=kind, **fields)
-        with (self.path / "events.jsonl").open("a") as out:
-            out.write(json.dumps(row) + "\n")
-        self.last[role] = event_id
-        self.at[role] = elapsed
-        if kind == "model_request":
-            self.requests.append(elapsed)
-            self.request_times[event_id] = elapsed
-        return event_id
-
+class Journal(EventJournal):
     def progress(self, status, stages, elapsed=None):
         pilot.write(self.path / "progress.json",
                     dict(status=status, stages=stages, requests=self.requests, tokens=self.tokens,

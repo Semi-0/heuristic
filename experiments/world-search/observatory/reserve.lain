@@ -1,0 +1,86 @@
+;; Change the continuation of an accepted comparison. The first offer,
+;; receipts, ordinary resampling and a miss continuation pass through.
+(define plan:after-choice
+  (network [policy next]
+    (define resume (data:get policy :resume))
+    (plan:run (data:get policy :open)
+      (network [rows board]
+        (define reply (resume rows board))
+        (define trials (data:get reply :trials))
+        (if (or (= trials :none) (= (data:get reply :retain) :none))
+          reply
+          (data:put reply :then (next reply rows)))))))
+
+;; Guard one resampling policy with a reaction to *new* observations.
+;; A replacement owns its own continuation. Retrying an unchanged policy
+;; does not append another snapshot to the continuation history.
+(define plan:interrupt
+  (network [resume since test react]
+    (network [rows board]
+      (define fresh (data:exclude rows since))
+      (if (test fresh)
+        (react rows board)
+        (resume rows board)))))
+
+;; Only a failed check or a learned duplicate from this worker can
+;; dislodge a selected route. A different worker's evidence is independent.
+(define reserve:reported
+  (network [rows pattern] (not (data:empty? (data:supersets rows pattern)))))
+(define reserve:refused
+  (network [role]
+    (network [rows]
+      (or (reserve:reported rows (data:record :kind "refutation" :source role))
+          (reserve:reported rows (data:record :kind "pruned" :source role))))))
+(define reserve:missed
+  (network [rows role]
+    (reserve:reported rows (data:record :kind "trial" :source role :exit 1))))
+
+;; Exhaustion forgets the routing decision. The verifier's learned
+;; patch conflicts remain in the solve Situation.
+(define reserve:exhaust
+  (network [otherwise]
+    (network [rows board]
+      (data:put (plan:switch otherwise rows board) :retain strategy:root))))
+
+;; Re-evaluate the incumbent and its sibling rewrite on the same roster.
+;; This compares routing choices. The public check owns patch validity.
+(define reserve:replace
+  (network [pair branch lost alternative finish rows board]
+    (define update
+      (if (= lost (data:first pair))
+        "(strategy:instrument (network [n] (data:vector (- n 1))))"
+        "(strategy:instrument (network [n] (data:vector 0)))"))
+    (define revised (strategy:revise branch "pick" update))
+    (define prefer-new
+      (network [order failed] (data:count (data:exclude order failed))))
+    (define compare (experiment:prefer prefer-new (data:vector lost)
+                       (plan:position branch pair) (plan:position revised pair)))
+    (define choice (compare (data:count pair) board))
+    (define refused (reserve:refused alternative))
+    (define stop (network [fresh]
+      (or (refused fresh) (reserve:missed fresh alternative))))
+    (experiment:adopt choice board
+      (network [winner]
+        (plan:interrupt (portfolio:repeat (plan:apply winner pair)) rows stop finish)))))
+
+;; An author's optional bounded recovery rule. The other workspace may
+;; have already succeeded, be computing, or have reported a miss.
+(define reserve:with
+  (network [a b otherwise finish]
+    (define pair (data:vector a b))
+    (plan:after-choice (plan:race a b otherwise)
+      (network [reply observed]
+        (define selected (data:first (data:get reply :trials)))
+        (define lost (data:first selected))
+        (define alternative (data:first (data:exclude pair selected)))
+        (define missed (reserve:missed (data:exclude observed strategy:events) alternative))
+        (plan:interrupt (data:get reply :then) observed (reserve:refused lost)
+          (network [rows board]
+            (if (or missed (reserve:missed (data:exclude rows observed) alternative))
+              (finish rows board)
+              (reserve:replace pair (data:get reply :retain)
+                lost alternative finish rows board))))))))
+
+(define plan:reserve
+  (network [a b otherwise]
+    (reserve:with a b otherwise (reserve:exhaust otherwise))))

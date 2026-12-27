@@ -1,0 +1,85 @@
+--- a/experiments/world-search/observatory/isolate.clj
++++ b/experiments/world-search/observatory/isolate.clj
+@@ -71,14 +71,30 @@
+     (assoc (open! prepare? compiler) :precompiled true)
+     (if prepare? (open! prepare?) (open!))))
+
++(defn- restore-accepted! [worker {:keys [origin] :as checkpoint}]
++  ;; Each historical wake is one pure query. Its returned offer is
++  ;; discarded, never submitted to the lease machine. Only the lexical
++  ;; continuation is kept. A resample is never a stored history entry.
++  (let [opening (query! worker (assoc checkpoint :origin (subvec origin 0 1)
++                                               :restore-only true))
++        started (System/nanoTime)]
++    (when-not (nat-int? (:restored-ns opening))
++      (throw (ex-info "Cold continuation unavailable" {})))
++    (doseq [i (range 1 (count origin))]
++      (let [reply (query! worker (assoc checkpoint :origin (subvec origin 0 i)
++                                     :observations (nth origin i)))]
++        (when-not (and (true? (:continuation reply)) (not (:resample reply))
++                       (not (:restart reply)) (not (:error reply)))
++          (throw (ex-info "Invalid accepted continuation" {:step i})))))
++    (let [end (System/nanoTime)]
++      {:at end :duration (+ (:restored-ns opening) (- end started))})))
++
+ (defn- restore-early [worker checkpoint]
+   ;; A pure prefix of the first evaluation. No new board is available.
+   ;; Retain no result beyond timing and the exact input needed for a hit.
+   (let [job (future
+               (try
+-                (let [reply (query! worker (assoc checkpoint :restore-only true))]
+-                  (when (nat-int? (:restored-ns reply))
+-                    {:at (System/nanoTime) :duration (:restored-ns reply)}))
++                (restore-accepted! worker checkpoint)
+                 (catch Exception _ nil)))]
+     (assoc worker :restoring {:input checkpoint :job job})))
+
+@@ -123,6 +139,20 @@
+              :busy (conj (:busy @pool) worker))
+       [worker (inc n) (and (zero? n) (identical? cached worker))])))
+
++;; sandbox.py gives each isolated process 100 CPU seconds. Reserve the
++;; duration of a full 45-second query before reusing a compiler. The launcher
++;; may be a bwrap parent. Its CPU usage alone would miss the Java child.
++(defn- reusable? [{:keys [^Process process]}]
++  (or (nil? process)
++      (and (.isAlive process)
++           (try
++             (with-open [tree (.descendants process)]
++               (every? (fn [^java.lang.ProcessHandle h]
++                         (let [elapsed (.totalCpuDuration (.info h))]
++                           (and (.isPresent elapsed) (< (.toMillis (.get elapsed)) 55000))))
++                       (cons (.toHandle process) (iterator-seq (.iterator tree)))))
++             (catch Exception _ false)))))
++
+ (defn- release! [pool worker n success?]
+   (locking pool
+     (let [{:keys [busy idle limit capacity]} @pool]
+@@ -130,7 +160,7 @@
+       (when (contains? busy worker)
+         (swap! pool update :busy disj worker)
+         (if (and success? (not (.isInterrupted (Thread/currentThread)))
+-                 (< n limit) (< (count idle) capacity))
++                 (< n limit) (< (count idle) capacity) (reusable? worker))
+           (swap! pool update :idle conj [(if (:restoring worker) (dissoc worker :restoring) worker) n])
+           (close! worker))))))
+
+@@ -139,8 +169,16 @@
+         [worker n reserved?] (acquire! pool request)
+         ok (volatile! false)]
+     (try
+-      (let [answer (query! worker request)
+-            restored (when-let [job (get-in worker [:restoring :job])] @job)]
++      ;; Cold initialization and the live sample are separate bounded
++      ;; operations. Restore only accepted history. Neither the new board
++      ;; nor its timestamp participates in preparation. Never replay a
++      ;; failed live query. Both phases count against the solve deadline.
++      (let [warm (get-in worker [:restoring :job])
++            cold (and (= n 1) (:timed? request) (not (:revision request))
++                      (vector? (:origin request)) (seq (:origin request)))
++            restored (cond warm @warm
++                           cold (restore-accepted! worker (select-keys request [:plan :origin :prior])))
++            answer (query! worker request)]
+         (when-not (map? answer)
+           (throw (ex-info "Malformed isolated worker reply" {})))
+         (vreset! ok true)
