@@ -1,6 +1,44 @@
 # Remaining issues and limits
 
-[Composing two worker plans](2026-12-27-parallel-plans.md) produced a valid joint opening and an unresolved first wake. The modified declaration has no completed runtime result. The interrupted check supplies no evidence of recovery.
+**Open at the pause.** The [last SCC trial](2026-12-28-scc-pair.md) sent seven JSON starts with an empty list of checks. The [decoder](../experiments/world-search/observatory/dialogue.py#L238) rejects that list and falls back to parsing the object as Lain source. The planner received a syntax error that obscured the failed condition. The frozen behavior remains reproducible. Even accepting those requests would leave [goal ownership and selective recovery](2026-12-28-ddb-evidence.md#where-the-current-design-departs-from-the-goal) unresolved.
+
+Character counts in the original fixture missed the [assistant-only template failure](2026-12-28-scc-pair.md). The [real tokenizer replay](2026-12-28-ddb-evidence.md) now passes. A mock counter alone leaves serving-template compatibility untested.
+
+The [recovery check](2026-12-28-ddb-evidence.md) covers complete private shell commands mixed with output metadata. It cannot restore a missing reply or infer an intended edit from truncated generation. Confirmed recovery of a scripted command establishes neither live model behavior nor that the proposed patch would have passed.
+
+The [scope control](2026-12-28-ddb-evidence.md) refreshes an explicit parent query and recomputes a supplied goal graph. A live answer is still an unverified note. Track its use in a decision, the actual dependencies and any later retraction. Recursive live delegation and automatic propagation of changed answers remain open.
+
+The current [declared checks](2026-12-28-ddb-evidence.md) bind predictions to workers already selected by the planner. The [goal graph objective](DDB-GOAL.md#how-the-goal-graph-organizes-work) also requires the opposite direction. Changes to goals and their dependencies should determine which workers are needed next. The existing controls do not establish that property.
+
+[Declared checks](2026-12-28-ddb-evidence.md) establish which predictions match a recorded exit. The current domain has one choice axis. A recovery in this domain cannot demonstrate a jump across independent levels. The model still owns check quality. An ordinary failure, a voluntary message and a declared contradiction have different meanings.
+
+The [SCC search audit](2026-12-28-scc-pair.md) found an evidence gap. Direct supervision can assign and redirect workers without testing an explicit hypothesis. Question turns omit the search guide. The worker guide describes peer signals but leaves out which labels request immediate review. A passing patch alone cannot demonstrate that the planner used DDB.
+
+The [archived SCC revision](/home/lain/reports/lain-deepswe-20261225/scc-actions-20261228/correction.log) now passes with its 254-character milestone. The [mock worker request](/home/lain/reports/lain-deepswe-20261225/scc-actions-20261228/planner.log) carries the JSON format. A generated object can still be malformed, incomplete or semantically wrong. Review the [live evidence](2026-12-28-scc-pair.md) separately from the controls.
+
+The [10:54 DDB audit](2026-12-28-scc-pair.md) found an overlong milestone rejected by the brief validator and unstructured worker requests despite a JSON action contract. The planner received the rejection but lacked the reason for the field limit.
+
+The [07:45 DDB audit](2026-12-28-scc-pair.md) ruled out lost command output in this attempt. A planner could ask a worker to continue and permanently stop that worker in one action. Merely storing an addressed note cannot ensure its recipient ever gets a turn.
+
+The [full DDB timeout](2026-12-28-scc-pair.md) exposed a 2 KiB standard output preview and 512-byte follow-up reads. Repeating offset zero only returns another part of the preview. Most captured text remained outside the working context. Private diagnostic delivery was verified for all 15 invalid actions. A timely patch remains unproven.
+
+The [03:29 DDB interruption](2026-12-28-scc-pair.md) stopped both control and accounting while two calls were streaming. Idle hardware and retired workspaces cannot recover missing usage receipts. Keep that ledger closed to further assignments. Worker error messages reached all 13 next contexts. Recovery after losing the final worker and rejecting a planner revision still has only controlled evidence.
+
+The [SCC recovery checks](2026-12-28-scc-pair.md) demonstrate a private diagnostic, a subsequent planner invitation and a worker credit on a corrected plan. The corrected plan was scripted. Only the live journal can show whether the model makes use of the feedback.
+
+The [December 28 SCC run](2026-12-28-scc-pair.md) showed that a focus signal shortens an active worker's deadline to five minutes even under the full solve profile. The only worker expired before a submission. A later plan revision failed validation and there were no other eligible workers. DDB consumed 24 of 512 calls. This behavior is separate from the removed default worker timeout.
+
+The [adaptive SCC run](2026-12-27-scc-pair.md) reached two workers and stopped on the first observation after a policy revision. The documented milestone control was actually a two-argument edit. The private opening parser also rejected two valid sets of assignments because each contained a note over 1,024 bytes. These failures have offline reproductions. Neither client has an official grade from this run. Clean settlement cannot establish successful execution.
+
+The [new SCC controls](2026-12-27-scc-pair.md) cover a third planner grant and a long native prompt. Variable output reservations can shrink only if there is enough room for a valid reply. A prompt that fills the entire model context still needs compaction. The native control reproduced a separate request validation failure during compaction. Earlier archived exception classes alone cannot establish that all eight rejections had this cause.
+
+[Autolith stopped during SCC](2026-12-27-scc-pair.md) after submitting a 99,763-token prompt with the full 32,768-token output reservation. Together they exceeded the 131,072-token context by 1,459 tokens. The [native adapter](../experiments/world-search/observatory/deepswe/task_adapter.py#L183) passes the configured output ceiling to Autolith. The [meter](../experiments/world-search/observatory/meter.py#L241) checks each actual request before forwarding it. Eight earlier rejections recorded only the exception class. The [gateway](../experiments/world-search/observatory/inference.py#L62) begins archiving after counting succeeds, so their exact cause is unavailable. Neither client reached official grading.
+
+The [fresh SCC run](2026-12-27-scc-pair.md) ended before DDB assigned a worker. The [opening controller](../experiments/world-search/observatory/deepswe/supervised.lain#L45) stops offering the architect after two rejections. Flash exhausted the first 6,144-token grant, then produced a tool request where an allocation program was required. The 32,768-token per-call ceiling and the solve deadline both had room. This run gives no evidence about live worker coordination or the effect of `plan:parallel`.
+
+[The SCC startup interruption](2026-12-27-scc-pair.md) exposed a 4,096-character worker guide cap in both profiles. The [split boundary](../experiments/world-search/observatory/effect_port.py#L162) now accepts the full 4,263-character guide. [Regression tests](../experiments/world-search/observatory/deepswe/test_dialogue.py#L50) cover long text and invalid inputs. The fresh live opening also passed. Larger guides still consume prompt tokens and can reduce the evidence that fits in a turn.
+
+[Composing two worker plans](2026-12-27-parallel-plans.md) passed rejection and rollover with controlled clocks. Reproducing the exact archive requires the recorded private fixture adjustment because the original driver recomputes remaining time. The checks do not establish which strategies a live planner will choose.
 
 [A corrected row traversal](2026-12-27-isolated-cost.md) reduced the six-observation difference while preserving both input orders. Its contract covers settled result rows. General callbacks with open result ports still use the recursive builder. One controlled trajectory leaves live scheduling cost and variance unknown.
 

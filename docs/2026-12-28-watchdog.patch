@@ -1,0 +1,162 @@
+diff --git a/scripts/resource_watchdog.py b/scripts/resource_watchdog.py
+--- a/scripts/resource_watchdog.py
++++ b/scripts/resource_watchdog.py
+@@ -212,6 +212,7 @@
+
+
+ def control_jobs(stop, directory=STATE):
++    """Only an observed recovery (False) clears reports. None just reconciles exits."""
+     receipts = []
+     with registry(directory) as jobs:
+         for unit, job in list(jobs.items()):
+@@ -226,6 +227,11 @@
+                     del jobs[unit]
+                     receipts.append({"unit": unit, "status": "closed"})
+                 elif stop and owned_active(unit, job, info) and not job.get("stop-requested"):
++                    if job.get("report-only") is True:
++                        if "reported-at" not in job:
++                            job["reported-at"] = time.time()
++                            receipts.append({"unit": unit, "status": "reported-only"})
++                        continue
+                     # Graceful TERM of this owned cgroup only. SendSIGKILL=no in the unit.
+                     job["stop-requested"] = time.time()
+                     write_json(directory / "jobs.json", jobs)
+@@ -235,6 +241,8 @@
+                     receipts.append({"unit": unit, "status": "stop-unverified"})
+                 elif uncertain_start:
+                     receipts.append({"unit": unit, "status": "launch-unverified"})
++                elif stop is False:
++                    job.pop("reported-at", None)
+             except (OSError, ValueError, subprocess.SubprocessError) as error:
+                 receipts.append({"unit": unit, "status": "uncertain", "error": str(error)[:200]})
+     return receipts
+@@ -262,6 +270,7 @@
+                 decision = engine.evaluate(telemetry, previous, reset)
+                 receipts = control_jobs(decision["latched"], directory)
+                 status = {"updated": observed_at, "evaluated": time.time(), "health": "ok", "telemetry": telemetry,
++                          "supports-report-only": True,
+                           "decision": decision, "limits": policy_limits(telemetry["total-bytes"]),
+                           "receipts": receipts}
+                 write_json(directory / "status.json", status)
+@@ -329,6 +338,7 @@
+         result = child.wait()
+         exit_code = 75 if interrupted else (128 - result if result < 0 else result)
+         write_json(receipts / (token + ".json"), {"token": token, "finished": True,
++                                                 **({"report-only": True} if job.get("report-only") is True else {}),
+                                                  "interrupted": bool(interrupted),
+                                                  "signals": interrupted, "exit": exit_code,
+                                                  "at": time.time()})
+@@ -340,7 +350,7 @@
+             signal.signal(number, handler)
+
+
+-def run_job(command, memory_mib, cpus, directory=STATE):
++def run_job(command, memory_mib, cpus, directory=STATE, *, report_only=False):
+     if not command or memory_mib < 64 or cpus < 1:
+         raise ValueError("A command, at least 64 MiB and at least one CPU are required")
+     memory = memory_mib * 1048576
+@@ -350,6 +360,8 @@
+         status = fresh_status(directory)
+         if not status["decision"]["admission"]:
+             raise RuntimeError("Lain declined heavy work: " + status["decision"]["reason"])
++        if report_only and status.get("supports-report-only") is not True:
++            raise RuntimeError("The running watchdog does not support report-only jobs")
+         # Reconcile completed jobs before reservation arithmetic.
+         infos = {name: unit_info(name) for name in jobs}
+         for name, info in list(infos.items()):
+@@ -370,6 +382,8 @@
+             raise ValueError("An external daemon/container client is not an accounted test workload")
+         jobs[unit] = {"token": token, "uid": os.getuid(), "memory": memory, "cpus": cpus,
+                       "started": time.time(), "phase": "starting", "launcher-pid": os.getpid()}
++        if report_only:
++            jobs[unit]["report-only"] = True
+         write_json(directory / "jobs.json", jobs)
+         arguments = ["systemd-run", "--user", "--unit=" + unit, "--slice=lain-agents.slice",
+                      "--description=Lain watchdog test " + token, "--wait", "--pipe",
+@@ -418,7 +432,7 @@
+                 jobs[unit]["phase"] = ("finished" if result == 0 or jobs[unit].get("observed-active")
+                                        or info.get("LoadState") == "loaded"
+                                        else "uncertain-start")
+-        control_jobs(False, directory)
++        control_jobs(None, directory)
+
+
+ def install():
+@@ -457,6 +471,8 @@
+     run = sub.add_parser("run")
+     run.add_argument("--memory-mib", type=int, default=1024)
+     run.add_argument("--cpus", type=int, default=2)
++    run.add_argument("--report-only", action="store_true",
++                     help="Record pressure without cancelling this job. Admission and cgroup limits still apply.")
+     run.add_argument("command", nargs=argparse.REMAINDER)
+     execute = sub.add_parser("exec-job")
+     execute.add_argument("--token", required=True)
+@@ -483,7 +499,7 @@
+         return execute_job(args.token, command)
+     else:
+         command = args.command[1:] if args.command[:1] == ["--"] else args.command
+-        return run_job(command, args.memory_mib, args.cpus)
++        return run_job(command, args.memory_mib, args.cpus, report_only=args.report_only)
+     return 0
+
+
+diff --git a/scripts/test_resource_watchdog.py b/scripts/test_resource_watchdog.py
+--- a/scripts/test_resource_watchdog.py
++++ b/scripts/test_resource_watchdog.py
+@@ -67,6 +67,37 @@
+             with patch.object(wd, "unit_info", return_value=info), patch.object(wd, "systemctl") as control:
+                 wd.control_jobs(True, directory)
+                 control.assert_not_called()
++
++    def test_report_only_is_scoped_to_one_job_and_still_reconciles(self):
++        with tempfile.TemporaryDirectory() as temporary:
++            directory = Path(temporary)
++            tokens = ["a"*32, "b"*32]
++            first, second = units = ["lain-test-" + token + ".service" for token in tokens]
++            jobs = {unit: {"uid": os.getuid(), "token": token} for unit, token in zip(units, tokens)}
++            jobs[first]["report-only"] = True
++            infos = {unit: {"ActiveState": "active", "Description": "Lain watchdog test " + token,
++                            "ControlGroup": "/user.slice/lain.slice/lain-agents.slice/" + unit}
++                     for unit, token in zip(units, tokens)}
++            wd.write_json(directory / "jobs.json", jobs)
++            with patch.object(wd, "unit_info", side_effect=infos.get), patch.object(wd, "systemctl") as control:
++                status = lambda stop: {r["unit"]:r["status"] for r in wd.control_jobs(stop, directory)}
++                self.assertEqual(status(True), {first:"reported-only", second:"stop-requested"})
++                status(None)  # A sibling launcher reconciles its own exit.
++                self.assertNotIn(first, status(True))
++                status(False)
++                self.assertEqual(status(True)[first], "reported-only")
++                infos[first] = {"LoadState": "not-found"}
++                self.assertEqual(status(True)[first], "closed")
++                self.assertNotIn(first, wd.read_json(directory / "jobs.json", {}))
++                control.assert_called_once_with("stop", "--no-block", second)
++
++    def test_report_only_requires_admission_and_a_capable_daemon(self):
++        with tempfile.TemporaryDirectory() as temporary:
++            directory = Path(temporary)
++            for admitted, reason in [(False, "declined heavy work"), (True, "does not support")]:
++                state = {"decision":{"admission":admitted, "reason":"fixture"}}
++                with patch.object(wd, "fresh_status", return_value=state), self.assertRaisesRegex(RuntimeError, reason):
++                    wd.run_job(["true"], 64, 1, directory, report_only=True)
+
+     def test_failed_unit_with_remaining_processes_is_not_closed(self):
+         self.assertFalse(wd.unit_closed({"ActiveState": "failed", "TasksCurrent": "2"}))
+diff --git a/examples/lain/watchdog/README.md b/examples/lain/watchdog/README.md
+--- a/examples/lain/watchdog/README.md
++++ b/examples/lain/watchdog/README.md
+@@ -76,6 +76,15 @@
+
+ ## Use
+
++For an explicitly authorized job, `run --report-only` leaves pressure alerts
++and registration active while disabling pressure-triggered cancellation of
++that job. The daemon records `reported-only` once per pressure episode. The
++job and its completion receipt carry `report-only: true`. All other jobs
++retain their normal policy. A separate observer needs its own explicit
++option. This setting covers every pressure cause including critical heat
++and lost telemetry. Admission, quotas, the service dependency and manual
++stops still apply. The launcher checks for support in the live daemon.
++
+ Install/start the user service and Pi extension (no root service changes):
+
+ ```sh

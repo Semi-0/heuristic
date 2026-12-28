@@ -1,6 +1,40 @@
 # Plan and acceptance gates
 
-On resumption, require [shared worker plans](2026-12-27-parallel-plans.md) to retain the independent request and deadline after refutation, avoid a second grant after history rollover and match the original verified patch. The corrected declaration has only passed packaging checks. The research goal is paused.
+**Paused on December 28 for [architecture review](2026-12-28-ddb-evidence.md#where-the-current-design-departs-from-the-goal).** The remaining gates document research questions. The user stopped the SCC campaign and deferred a redesign. Leave the decoder unchanged and start no further runs pending a new decision.
+
+## Archived SCC plans and acceptance gates
+
+The December 28 stop supersedes all earlier SCC launch and continuation instructions below, including the direction to continue autonomously until success.
+
+After an [action history change](2026-12-28-ddb-evidence.md), check both a saved assistant action and a rejected draft with the serving tokenizer. Verify the exact final message list and count, sibling isolation and physical lease release.
+
+For [action recovery](2026-12-28-ddb-evidence.md), check the actual private assistant history, newly confirmed drafts, executed commands and terminal grade. Track whether a discovery check led to a behavioral prediction and which independent work remained after any refutation.
+
+The [open goal graph](DDB-GOAL.md#how-the-goal-graph-organizes-work) should determine how the team organizes its work. Test an agent-discovered shared prerequisite, a change in assignments, selective recovery and preserved independent evidence. Vary worker identities and available slots. Keep this architecture check distinct from a benchmark grade.
+
+The [two controlled schedules](2026-12-28-ddb-evidence.md) exercised [local bindings and parent queries](DDB-GOAL.md#distributed-context-in-lain), shadowing, stale replies and selective recovery. Next trace how a live child uses an answer, whether it can continue independent work while waiting, and which descendants must reconsider a revised fact.
+
+**December 28 priority**. [DDB research](DDB-GOAL.md) guides solver development. Verify actual Lain trials on named predictions, a changed decision after counterevidence, retention of a successful sibling, isolation of private observations and behavior on old, missing and inconclusive evidence. Compare decisions on identical observations. Keep the current SCC assignment frozen. The active benchmark scope is the first task only.
+
+Report [SCC task success and planner search evidence](2026-12-28-scc-pair.md) separately. For a claim of planner backtracking, identify the hypothesis, its check, the recorded contradiction and the dependent choice that changed. Count worker reassignments and candidate export failures separately. The official grader remains the judge of task success.
+
+For the [SCC DDB run with JSON actions](2026-12-28-scc-pair.md), compare request formats with actual grants and check error delivery, checkpoint and deadline status, official grade, final settlement and cleanup. Any successful result here and the earlier Autolith pass are separate trials. Stop at the first independently verified DDB success and keep the other tasks pending.
+
+After [the conflicting planner action](2026-12-28-scc-pair.md), require a private rejection, no partial stop or note, a preserved worker deadline and a new planner grant in the archived replay. Continue the DDB-only SCC run with its original task and verifier. Retain every outcome.
+
+The [07:02 DDB attempt](2026-12-28-scc-pair.md) tests whether larger private command results reach actual worker messages. Verify delivery by reference and content, the independent grade, usage, completion and cleanup. Only a verified SCC reward of 1 meets the DDB goal.
+
+After the [03:29 thermal interruption](2026-12-28-scc-pair.md), the user asked to turn off watchdog cancellation. Preserve the interrupted ledger, verify the host and use a separate freeze and ledger for DDB on SCC task 1. Keep the completion observation, cgroup quotas and independent grader. Stop at a verified reward of 1. Leave Autolith and the other nine tasks alone.
+
+Autolith passed the [first SCC task](2026-12-28-scc-pair.md). The user requested a DDB follow-up after the recovery fix. Continue on DDB SCC alone, preserve each result, verify any official reward independently and stop at success. The separate freeze precludes a matched speedup with the earlier Autolith result.
+
+December 28. Continue [SCC pair 1](2026-12-28-scc-pair.md) autonomously under the user's latest instruction. Audit DDB fully before Autolith. An interruption or unresolved settlement stops the affected comparison. Resolve infrastructure faults before a fresh attempt. Preserve all outcomes separately. Check official grades and report both clients. Stop on success on the first benchmark task.
+
+The [adaptive SCC pair](2026-12-27-scc-pair.md) stopped on DDB's scheduler exception. The run stays closed even though accounting reconciled. A new comparison requires fresh authorization, frozen inputs and a separate ledger. Only a clean DDB terminal permits Autolith to start. Keep one attempt per arm and accept the official grades.
+
+The user requested a [fresh SCC pair](2026-12-27-scc-pair.md) after the earlier ungraded runs. Freeze the new profile and adaptive context handling through both assignments. Audit each terminal, grade, settlement and cleanup. Only the official grader determines a pass. Compare speed only if both pass. Leave the other nine tasks pending.
+
+[Shared worker plans](2026-12-27-parallel-plans.md) passed both archived repairs and seven controls with exact archived clocks. The [SCC comparison](2026-12-27-scc-pair.md) is closed. DDB ended after two rejected opening programs. Autolith stopped after a context refusal and a native prompt error. Both meters reconciled to the campaign ledger. Neither client reached grading. A matched speed comparison requires two verified passing submissions and remains unavailable. No retries or additional assignments. Nine tasks remain pending.
 
 [Reusing a Lain row traversal](2026-12-27-isolated-cost.md) reduced the custom path's controlled wall time by 33.5%. On an authorized live assignment measure decision latency, evaluator reuse, time from feedback to changed work and the full cost to proof or timeout. Preserve the same explicit resource limits on both clients.
 

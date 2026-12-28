@@ -1,5 +1,28 @@
 # Combining Flash plans at a shared worker pool
 
+## 21:25 CET result
+
+**Both archived repairs and all seven controls passed the [independent audit](/home/lain/reports/lain-deepswe-20261225/parallel-plans-20261227/archived-clocks-2123/audit.json).** The [watchdog](/home/lain/reports/lain-deepswe-20261225/parallel-plans-20261227/archived-clocks-2123/ledger-watchdog.json) exited 0 with no signals after 133.807 s. [Evidence hashes](/home/lain/reports/lain-deepswe-20261225/parallel-plans-20261227/archived-clocks-2123/evidence.sha256) cover both ledgers and the private clock adjustment. The repository driver still reconstructs remaining time, so use the archived clock fixture below for reproduction.
+
+| Case | Rejected | Kept through rollover | Due on the controlled clock | Measured overlap of independent checks |
+| --- | --- | --- | ---: | ---: |
+| Keep a suffix | Tool | Late | 1,090,901 ms | 24.006 ms |
+| Convert seconds | Late | Tool | 1,215,174 ms | 25.792 ms |
+
+Both workers received grants together. Each pair kept three credits after its first two grants. The surviving request and deadline stayed identical after rejection and after eight timer events replaced the recent history. Neither case made a further grant. Both winners matched the archived passing patch and both ledgers closed. Duplicate nominations, one slot, one call, nesting, mixed continuations before and after rollover and rejection of an inner alarm all matched expectations. These local checks used no model calls. The [SCC comparison](2026-12-27-scc-pair.md) offers the combinator to Flash.
+
+## 21:23 CET clock reconciliation
+
+The [first resumed ledger](/home/lain/reports/lain-deepswe-20261225/parallel-plans-20261227/resume-2119/ledger.jsonl) reached both clean closures and all seven controls. The watchdog exited 0 after 133.372 s. The independent audit rejected the opening clocks. Subtracting elapsed time from 7,200,000 ms gave 6 ms more remaining on case 4 and 4 ms more on case 5 than the archived observations.
+
+At 21:23:31 CET [a second offline run](/home/lain/reports/lain-deepswe-20261225/parallel-plans-20261227/archived-clocks-2123/ledger.log) started with a [one-line change to a private fixture copy](/home/lain/reports/lain-deepswe-20261225/parallel-plans-20261227/archived-clocks-2123/clock.diff). It subtracts the simulated interval from the archived remaining time. Both runs use identical input files and the same Lain implementation. The independent audit still requires exact clock equality.
+
+## 21:20 CET resumed check
+
+At 21:20:22 CET [a fresh run](/home/lain/reports/lain-deepswe-20261225/parallel-plans-20261227/resume-2119/ledger.log) started from `bd84550` under watchdog `lain-test-34af4cf3c95340f9b0f0ef51e9fa31b1.service` with two CPUs and 3,072 MiB. The archived consultations, staged library and driver matched the checkpoint. Use the seven-control audit from that commit. No live calls. The earlier attempts below remain separate.
+
+## 20:51 CET pause
+
 **Paused on December 27 at 20:51 CET. The revised plan has no completed runtime check.** The offline check started as the pause arrived. It was stopped during startup. The [watchdog receipt](/home/lain/reports/lain-deepswe-20261225/parallel-plans-20261227/final/ledger-watchdog.json) reports SIGTERM and exit 75 after [8.013 seconds](/home/lain/reports/lain-deepswe-20261225/parallel-plans-20261227/final/ledger.log). There are no decision rows from the new version. The first implementation granted two workers but could not process the first refutation. No live model or DeepSWE run was started.
 
 ## What the checkpoint contains

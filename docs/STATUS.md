@@ -1,5 +1,83 @@
 # Current status and evidence
 
+December 28, 20:53:01 CET. **Campaign closed. DDB work remains paused.** The [final audit](/home/lain/reports/lain-deepswe-20261225/scc-history-20261228/01-ddb-audited.json) verified 12 settled calls, 328,128 tokens and no outstanding reservations for this run. [Cleanup](/home/lain/reports/lain-deepswe-20261225/scc-history-20261228/01-ddb-cleanup.log) and the [single completion watch](/home/lain/reports/lain-deepswe-20261225/scc-history-20261228/01-ddb-wake-result.json) finished. The solver is preserved at `1feeb1c`. [Autolith passed task 1 and DDB remains ungraded](2026-12-28-scc-pair.md).
+
+December 28, 20:46:20 CET. **DDB research and SCC trials are paused at the user's request.** The [solver stopped](/home/lain/reports/lain-deepswe-20261225/scc-history-20261228/01-ddb-user-stop.json) after [seven rejected starts](/home/lain/reports/lain-deepswe-20261225/scc-history-20261228/01-ddb-opening-audit.json). No workers received grants. There was no submission or grade. The [review](2026-12-28-ddb-evidence.md#where-the-current-design-departs-from-the-goal) separates the protocol failure from the question of who controls the search. The [campaign stop](/home/lain/reports/lain-deepswe-20261225/scc-history-20261228/CANCELLED.md) supersedes its continuation instructions. No successor is authorized.
+
+December 28, 18:34:05 CET. [DDB started](/home/lain/reports/lain-deepswe-20261225/scc-history-20261228/01/ddb-start.json) on [SCC task 1](2026-12-28-scc-pair.md) after the [full repair control with the real tokenizer](/home/lain/reports/lain-deepswe-20261225/scc-history-20261228/real-application.log) passed. Autolith remains complete. No other tasks were launched.
+
+December 28, 18:30 CET. [The serving tokenizer](2026-12-28-ddb-evidence.md) accepted [both historical conversations](/home/lain/reports/lain-deepswe-20261225/scc-history-20261228/real-counts.log) through the corrected archive and exact final count. The tests exercised no live inference.
+
+December 28, 18:26:33 CET. [DDB was interrupted](2026-12-28-scc-pair.md) after the [tokenizer rejected a standalone assistant entry](/home/lain/reports/lain-deepswe-20261225/scc-drafts-20261228/01-ddb-tokenizer-isolation.log). [All four calls settled](/home/lain/reports/lain-deepswe-20261225/scc-drafts-20261228/01-ddb-audited.json). The solver never submitted a patch and no grade exists.
+
+December 28, 18:14:18 CET. [DDB started](/home/lain/reports/lain-deepswe-20261225/scc-drafts-20261228/01/ddb-start.json) on [SCC task 1](2026-12-28-scc-pair.md) after the [draft recovery checks](2026-12-28-ddb-evidence.md). The earlier grade for Autolith stands. The remaining nine tasks are unstarted.
+
+December 28, 18:11 CET. [All five malformed SCC inspections](/home/lain/reports/lain-deepswe-20261225/scc-drafts-20261228/draft-actions.log) could be recovered privately in a replay. The [separate disposable repair](/home/lain/reports/lain-deepswe-20261225/ddb-evidence-20261228/app-draft.log) verified after the scripted worker confirmed a draft. [These checks](2026-12-28-ddb-evidence.md) used no live inference.
+
+December 28, 18:04:10 CET. [DDB timed out on SCC](2026-12-28-scc-pair.md) after [three searches over four discovery checks](/home/lain/reports/lain-deepswe-20261225/scc-evidence-20261228/01-ddb-search.json). [All 99 calls settled](/home/lain/reports/lain-deepswe-20261225/scc-evidence-20261228/01-ddb-audited.json). The planner received diagnostic feedback and workers got their local assignments. A rejected edit was absent from the next worker context. There was no submission or grade.
+
+December 28, 16:21 CET. The [live SCC snapshot](2026-12-28-scc-pair.md) contained [four checks and three DDB search batches](/home/lain/reports/lain-deepswe-20261225/scc-evidence-20261228/01-ddb-checks-1621.json). All four were discovery checks. No explicit goal dependencies, backjump or submission had appeared.
+
+December 28, 14:43:37 CET. [DDB started on SCC task 1](/home/lain/reports/lain-deepswe-20261225/scc-evidence-20261228/01/ddb-start.json) with [declared prediction checks and scoped parent questions](2026-12-28-scc-pair.md). The [settings](/home/lain/reports/lain-deepswe-20261225/scc-evidence-20261228/frozen.json) retain the two-hour checkpoint and three-hour solve budget. Autolith already passed in its own run. No other tasks were launched.
+
+December 28, 14:41 CET. The [installed scripted repair](/home/lain/reports/lain-deepswe-20261225/ddb-evidence-20261228/app-context.log) passed with local bindings, a parent query and concurrent work. The [new SCC preflight](/home/lain/reports/lain-deepswe-20261225/scc-evidence-20261228/bindings.json) validated all twenty mocked client bindings. [Local evidence](2026-12-28-ddb-evidence.md) and [official scores](2026-12-28-scc-pair.md) remain separate.
+
+December 28, 14:39 CET. [Two controlled Lain schedules](2026-12-28-ddb-evidence.md) kept local bindings and independent work when a shared parent fact changed. Both rejected a delayed answer and reopened the same prerequisite. The graph changes were scripted. These checks used no model calls or benchmark grades.
+
+December 28, 14:26:33 CET. [DDB timed out on SCC task 1](2026-12-28-scc-pair.md) without a submission. [All 129 calls settled](/home/lain/reports/lain-deepswe-20261225/scc-actions-20261228/01-ddb-audited.json). Cleanup and the single completion notification passed. The earlier Autolith pass stands. The [separate two-choice control](2026-12-28-ddb-evidence.md) demonstrated one jump across an independent choice. The frozen live run exercised supervision only.
+
+December 28, 12:44 CET. [The isolated search and scripted repair](2026-12-28-ddb-evidence.md) showed an evidence-driven change of worker priority, recovery after a failed prediction, and a clean local verification. The [live SCC attempt](2026-12-28-scc-pair.md) started earlier and uses its own frozen inputs. The renewed [research goal](DDB-GOAL.md) measures these separately.
+
+December 28, 11:08:06 CET. [DDB started](/home/lain/reports/lain-deepswe-20261225/scc-actions-20261228/01/ddb-start.json) on [SCC task 1](2026-12-28-scc-pair.md) after the [previously rejected revision passed offline](/home/lain/reports/lain-deepswe-20261225/scc-actions-20261228/correction.log). The profile defaults unconfigured grants to JSON actions. Autolith already passed in a separate attempt. The other nine tasks remain pending.
+
+December 28, 10:54:16 CET. [DDB reached its solve deadline](2026-12-28-scc-pair.md) after a rejected worker brief. [All 122 calls settled](/home/lain/reports/lain-deepswe-20261225/scc-guidance-20261228/01-ddb-audited.json) and [cleanup passed](/home/lain/reports/lain-deepswe-20261225/scc-guidance-20261228/01-ddb-cleanup.log). No submission reached grading. The live planner received its rejection diagnostic and continued. Autolith remains complete.
+
+December 28, 07:51:52 CET. [DDB started on SCC](2026-12-28-scc-pair.md) after the [replay](/home/lain/reports/lain-deepswe-20261225/scc-guidance-20261228/correction.log) preserved the last worker and offered the planner a corrective review. The [new attempt](/home/lain/reports/lain-deepswe-20261225/scc-guidance-20261228/01/ddb-start.json) has a 09:51:52 CET checkpoint. Autolith remains complete.
+
+December 28, 07:45:26 CET. [DDB stopped its only worker](2026-12-28-scc-pair.md) after 43 minutes with an undeliverable instruction. There was no submission. [Every command result reached the worker and all 39 calls settled](/home/lain/reports/lain-deepswe-20261225/scc-output-20261228/01-ddb-audited.json). Cleanup passed. Autolith remains verified.
+
+December 28, 07:02:03 CET. [DDB started on SCC task 1 with expanded output](2026-12-28-scc-pair.md). This [attempt](/home/lain/reports/lain-deepswe-20261225/scc-output-20261228/01/ddb-start.json) retains pressure reporting and the three-hour deadline. The checkpoint is 09:02:03 CET. Autolith remains complete with reward 1.
+
+December 28, 06:54:34 CET. [DDB used all three hours on SCC](2026-12-28-scc-pair.md) without a submission. All [173 calls settled](/home/lain/reports/lain-deepswe-20261225/scc-observed-20261228/01-ddb-audited.json) and [cleanup passed](/home/lain/reports/lain-deepswe-20261225/scc-observed-20261228/01-ddb-cleanup.log). Lain reported heat without cancelling. All 15 invalid actions reached their authors. Workers saw a short preview of 73 of 78 outputs. Autolith remains the only verified pass.
+
+December 28, 03:51:01 CET. [DDB started again on SCC task 1](2026-12-28-scc-pair.md) after [preflight](/home/lain/reports/lain-deepswe-20261225/scc-observed-20261228/host.log). This [new assignment](/home/lain/reports/lain-deepswe-20261225/scc-observed-20261228/01/ddb-start.json) uses the same solver with watchdog pressure cancellation off for DDB and its monitor. The checkpoint is 05:51:01 CET. Autolith has already passed.
+
+December 28, 03:29:28 CET. [DDB and its monitor stopped on sustained heat](2026-12-28-scc-pair.md). DDB is unscored. [All 13 worker errors reached the next request](/home/lain/reports/lain-deepswe-20261225/scc-recovery-20261228/01-ddb-interruption.json). The model server is idle and the five task containers were retired. Two provider receipts are missing and their ledger stays quarantined. Autolith's 317 passing checks stand.
+
+December 28, 02:55:23 CET. [DDB started again on SCC](/home/lain/reports/lain-deepswe-20261225/scc-recovery-20261228/01/ddb-start.json) with a new freeze and ledger after a controlled replay demonstrated planner feedback and recovery from the earlier invalid plan. Only DDB is in scope. The previous Autolith pass is preserved.
+
+December 28, 02:50:42 CET. **[Autolith passed SCC](2026-12-28-scc-pair.md)** with [31 of 31 new and 286 of 286 existing checks](/home/lain/reports/lain-deepswe-20261225/scc-controller-20261228/01/autolith/attempt/task/grading/verifier/reward.json) in 3,974.224 seconds including release. DDB did not submit in that comparison. All 134 calls settled and cleanup passed. [Private replay](/home/lain/reports/lain-deepswe-20261225/scc-controller-20261228/paired-replay.html).
+
+December 28, 01:44:28 CET. [Autolith started once](2026-12-28-scc-pair.md) after the [DDB audit](/home/lain/reports/lain-deepswe-20261225/scc-controller-20261228/01-ddb-audited.json) confirmed a clean unverified solve and full settlement. DDB's planner issued a five-minute focus signal and the worker expired. No patch was submitted. Autolith's opening request, graph and single watch were verified.
+
+December 28, 01:30:14 CET. [DDB started on SCC pair 1](2026-12-28-scc-pair.md) with the verified controller and assignment fixes. The user authorized autonomous continuation on the first test. The previous runs are preserved, and the remaining nine tasks stay pending.
+
+December 27, 23:20 CET. [Offline controls after the DDB interruption](2026-12-27-scc-pair.md) admitted two previously rejected private assignments and replayed the failed planner revision successfully. Four related scheduler checks and 168 focused tests passed. The private observer now handles cold restores. No fresh benchmark or grade followed these changes.
+
+December 27, 23:07:51 CET. **[The adaptive SCC pair stopped before grading](2026-12-27-scc-pair.md).** DDB dispatched two workers. Its next scheduler decision after a revision failed when a two-argument edit received three arguments. The [audit](/home/lain/reports/lain-deepswe-20261225/scc-adaptive-20261227/01-ddb-interruption.json) records 1,078.143 seconds, ten settled calls and 81,752 tokens. The [terminal replay](/home/lain/reports/lain-deepswe-20261225/scc-adaptive-20261227/01-ddb-replay.html) and cleanup checks agree. No Autolith start or retry. Nine tasks remain pending.
+
+December 27, 22:51 CET. The [new DDB opening](/home/lain/reports/lain-deepswe-20261225/scc-adaptive-20261227/01-ddb-opening.json) matched its 32,768-token grant, JSON response format and frozen settings. The private observer and one isolated completion watch are active.
+
+December 27, 22:49:53 CET. [DDB started a fresh SCC pair](2026-12-27-scc-pair.md) after the planner and context fixes. The controlled replay issued a third planner grant, then a worker grant. The gateway admitted the formerly oversized request with the real tokenizer. The official grader will decide each result. The earlier attempts remain closed.
+
+December 27, 22:30:31 CET. **[SCC pair 1 closed with no official grades](2026-12-27-scc-pair.md).** DDB ended without a submission in 250.616 seconds. Autolith stopped at 2,584.996 seconds after a 99,763-token prompt plus a 32,768-token output reservation exceeded context by 1,459 tokens. Its native client returned a prompt error. The [paired audit](/home/lain/reports/lain-deepswe-20261225/scc-guide-20261227/paired-audit.json) has no matched speedup at two or three hours. All 96 provider calls settled, cleanup passed and the [private replay](/home/lain/reports/lain-deepswe-20261225/scc-guide-20261227/paired-replay.html) matches both terminals. No retries. Nine tasks remain pending.
+
+December 27, 21:47:26 CET. **[Autolith started once on SCC pair 1](2026-12-27-scc-pair.md)** after the clean DDB audit. The first request matched the frozen settings. The [private graph](https://100.83.165.122:8451/#deepswe) and one isolated completion watch are active. The solve deadline is December 28 at 00:47:27 CET. The remaining nine tasks stay pending.
+
+December 27, 21:42:01 CET. [DDB ended unverified](/home/lain/reports/lain-deepswe-20261225/scc-guide-20261227/01-ddb-audited.json) after 250.616 seconds and 15,845 tokens. The first planner response exhausted its grant. The next supplied a JSON tool request instead of a Lain program. No worker received a grant and no patch reached grading. Both calls settled and cleanup passed. [Private replay](/home/lain/reports/lain-deepswe-20261225/scc-guide-20261227/01-ddb-replay.html).
+
+December 27, 21:39 CET. [DDB passed the previously rejected SCC split](2026-12-27-scc-pair.md). The first Flash planner request matched its journal, sampling settings and reservation. The [private graph](https://100.83.165.122:8451/#deepswe) showed one active request. One isolated completion watch is active. The solve deadline is December 28 at 00:37:51 CET.
+
+December 27, 21:37:50 CET. [A fresh DDB assignment](2026-12-27-scc-pair.md) started on SCC after removal of the worker guide cap. The exact previously rejected split passed offline, as did 79 focused tests and all 20 mocked bindings. New ledger, unchanged model settings and `parallel` profile. Autolith awaits the DDB audit.
+
+December 27, 21:29 CET. **[The fresh SCC pair stopped at startup](2026-12-27-scc-pair.md).** The worker guide shared by `parallel` and `collected` exceeded the 4,096-character limit by 167. DDB exited after 22.275 s including cleanup, with zero calls or tokens. Its ledger settled and the [private replay](/home/lain/reports/lain-deepswe-20261225/scc-bd84550-20261227/01-ddb-replay.html) matches the interrupted run. No grade, Autolith launch, matched timing or retry. Nine other tasks remain pending. [The offline combinator checks](2026-12-27-parallel-plans.md) passed.
+
+December 27, 21:26 CET. [Both archived repairs and seven controls passed](2026-12-27-parallel-plans.md) with the archived clocks. [One fresh SCC comparison](2026-12-27-scc-pair.md) is prepared using the optional `parallel` profile, twenty verified mocked bindings and a fresh ledger.
+
+December 27, 21:23 CET. [Both repair cases and seven controls](2026-12-27-parallel-plans.md) finished, but the independent check rejected reconstructed clocks 6 ms and 4 ms ahead of the archive. Replaying with the archived remaining times in a private driver copy.
+
+December 27, 21:20 CET. [The offline parallel check](2026-12-27-parallel-plans.md) resumed in a fresh directory at `bd84550`. Two archived repairs and seven controls determine which profile enters one fresh SCC pair.
+
 December 27, 20:51 CET. **Research paused.** [The revised parallel plan check](2026-12-27-parallel-plans.md) was stopped during startup. The watchdog confirmed interruption, exit 75, with no decision rows. The earlier failed wake remains unresolved. [The last completed controller check](2026-12-27-isolated-cost.md) and [the live Flash repair](2026-12-27-live-first-receipt.md) are separate results. [The SCC timeout](2026-12-27-scc-pair.md) remains ungraded. There are no matched DeepSWE results against Autolith.
 
 December 27, 20:50 CET checkpoint. [The revised continuation](2026-12-27-parallel-plans.md) selects values in Lain. All 20 mocked client bindings match. Checking it under the same isolated scheduler.

@@ -1,5 +1,9 @@
 # DDB research goal
 
+**Paused for review on December 28, 2026.** The [architecture checkpoint](2026-12-28-ddb-evidence.md#where-the-current-design-departs-from-the-goal) records which parts are working and which remain research questions. The user stopped the [SCC campaign](2026-12-28-scc-pair.md) before any redesign. This document describes the intended system.
+
+**Derive the organization of the work from the open goal graph.** The goal graph represents the current understanding of the problem. It can start with one goal. Planners and workers can discover new subgoals, dependencies, alternatives and checks as they work. The organization should change when that understanding changes.
+
 Build a generic, self-extensible, goal-directed dependency-directed backtracking (DDB) search system in Lain that beats historical Heuristic on the archived SWE-bench comparison and Autolith on DeepSWE in time to first verified solution while maintaining or improving resolution rate, generality, correctness and composability. Reuse existing Lain machinery. Make zero kernel changes.
 
 1. Compose all search and orchestration decisions in Lain, including goal decomposition, dependencies, hypothesis generation, single-agent and multi-agent coordination, scheduling, priorities, resource allocation, verification, learning, backjumping and termination. The host supplies primitives and effect boundaries only, such as inference, shell execution, isolation, storage and observations. Changing strategy must require no host changes.
@@ -11,7 +15,27 @@ Build a generic, self-extensible, goal-directed dependency-directed backtracking
 7. Extend the existing tracer and Observatory website for live visualization and deterministic replay of evolving goal graphs, dependencies, agent-authored Lain code, parallel hypotheses, experimental worlds, evidence propagation, contradictions, DDB explanations and backjumps, strategy revisions, resource use and timing.
 8. Verify all of the above, including successful agent-authored strategy experiments, concurrent progress without unnecessary waiting and selective recovery without repeating refuted work. Compare DDB with Autolith on the ten selected DeepSWE tasks. On tasks both solve, demonstrate lower total elapsed time through independent verification, while matching or improving Autolith’s resolution rate across all ten. Report the two-hour checkpoint and the full three-hour task budget, with separate times for submission, grading and cleanup. Keep prior Heuristic results as historical SWE-bench evidence only. Do not run Heuristic on DeepSWE. Use comparable model settings and explicit resource budgets. Include planning, exploration, orchestration, verification and synchronization overhead.
 
+## How the goal graph organizes work
+
+Each goal can have several ways to satisfy it. Keep the domains of available choices, strategies for exploring them, prerequisites and supporting evidence explicit and revisable. A worker can introduce a missing prerequisite, propose a new strategy or attach a test result to a goal. The planner and other affected workers should see that change through the graph.
+
+Use the graph and current resources to decide which work is ready, what can run concurrently, where to share information and when to split, combine or reassign work. Independent goals can proceed in parallel. Goals with a shared prerequisite can reuse a single verified result. An agent can serve several goals, and competing strategies can serve the same goal. A worker identity or an available slot does not define a goal.
+
+When evidence contradicts an assumption, DDB should trace its actual supports, reopen choices that lost their justification, keep conclusions with other valid supports and preserve independent work. Recompute assignments from the resulting graph. Retain the reason for the change so the organizational decision is explainable and replayable.
+
+**Acceptance check**. Start with one goal, discover two dependent subgoals and an independent one, then discover a shared prerequisite while work is under way. Show how that edit changes assignments. Refute the shared assumption, verify selective recovery and reuse, and show that the independent result survives. Repeat with different worker names and a different slot count. The schedule can change while the logical dependencies and valid conclusions stay the same.
+
+## Distributed context in Lain
+
+Give every subagent a locally bound context for its assigned goal and a way to query its parent context. Use Lain's distributed computation model so the agent can work on local bindings, ask for a missing constraint, assumption, decision or piece of evidence, and keep working on anything independent while an answer is pending. Apply the same rule recursively when an agent delegates a subgoal.
+
+Bind a returned fact locally with its source, version and supporting assumptions. Make a deliberate parent lookup possible even when a local binding shadows the same name. Keep local experiments isolated. A child can propose evidence or a goal graph edit back to its parent without silently overwriting the parent's bindings or those of siblings. Honor the existing evidence reader boundaries and distinguish a pending or unavailable answer from a contradiction.
+
+**Acceptance check**. Give two children different local bindings and access to a shared parent fact. Query the parent from each and through a grandchild. Revise the parent fact while a query is in flight. Show that a stale answer cannot replace a newer one, that dependent conclusions are reconsidered and that local bindings and unrelated work survive. Trace both the query and its use in a decision.
+
 ## Measurement plan
+
+**December 28 priority**. Keep DDB at the center of the architecture. A planner should state an assumption, predict an observable result, and use the smallest contradicted support to change its choices. Check that concurrent independent work survives and old evidence cannot refute a changed version. Measure useful alternatives, verification, retained work and elapsed cost before tuning worker allocation. The [SCC audit](2026-12-28-scc-pair.md) found that the earlier team could run entirely through supervision without exercising the search API. Keep that evidence separate from a solver that actually searches.
 
 The [parallel plan checkpoint](2026-12-27-parallel-plans.md) separates two programs authored by Flash from the decision to combine them. Count actual issued requests and verified patches. A successful opening alone gives no estimate of time to solution.
 

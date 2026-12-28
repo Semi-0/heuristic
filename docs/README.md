@@ -1,6 +1,10 @@
 # Heuristic documentation
 
-[December 27 · Composing archived Flash plans](2026-12-27-parallel-plans.md) records the joint grant, failed wake and pause.
+**December 28 · DDB paused for design review.** Start with [the gap between the goal graph and the current solver](2026-12-28-ddb-evidence.md#where-the-current-design-departs-from-the-goal) and [the final SCC stop](2026-12-28-scc-pair.md).
+
+[December 28 · DDB search over declared checks](2026-12-28-ddb-evidence.md) follows a prediction from its test through a changed grant and a controlled repair.
+
+[December 27 · Composing archived Flash plans](2026-12-27-parallel-plans.md) records the successful replay of two repairs and seven controls after the earlier failed wake.
 
 [December 27 · Custom continuation cost](2026-12-27-isolated-cost.md) compares six matched observations and verifies both input orders in independent child worlds.
 
@@ -76,7 +80,9 @@
 
 [December 27 · Automatic planner reviews](2026-12-27-checkpoints.md) covers the SCC replay, four scripted checks, five local Flash reviews and the handoff failures.
 
-[December 27 · DeepSWE SCC pair](2026-12-27-scc-pair.md) records the fresh DDB and Autolith comparison.
+[December 28 · DeepSWE SCC pair 1](2026-12-28-scc-pair.md) records the controller changes, the independent Autolith pass and the ungraded DDB runs.
+
+[December 27 · DeepSWE SCC pair](2026-12-27-scc-pair.md) covers the updated planner, context admission, native compaction and the results of each campaign.
 
 [December 27 · GX10 checks and the hosted comparison](2026-12-27-autolith-host.md) covers the four-slot model, local images, Autolith mounts and private dashboard.
 
