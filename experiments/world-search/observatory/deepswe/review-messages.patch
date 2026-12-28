@@ -55,8 +55,9 @@
                  "Unknown peer")
 --- a/experiments/world-search/observatory/deepswe/task_adapter.py
 +++ b/experiments/world-search/observatory/deepswe/task_adapter.py
-@@ -257,5 +257,6 @@
+@@ -257,6 +257,7 @@
                  return worker_turn(solve,role,uid,ms,goal=task.goal,board=board,purpose=purpose,
+                                    pins=adapter.take_diagnostics(role),
                                     limit=meter.limits.context,logs=work.logs,feedback="observed",
 -                                   contract=self.author if purpose=="consult" else None)
 +                                   contract=self.author if purpose=="consult" else None,

@@ -8,6 +8,7 @@ import time
 
 MODEL = "qwen3.8-flash-next"
 TEMPLATE = {"enable_thinking": True, "reasoning_effort": "xhigh"}
+COMPACTION_TOOL = "t_10_compaction__submit"
 
 
 def require(ok, message):
@@ -60,7 +61,14 @@ def packet(raw, limits):
     require(isinstance(raw, dict) and raw.keys() <= allowed and raw.get("model") == MODEL
             and raw.get("stream") is True and raw.get("stream_options") == {"include_usage": True}
             and raw["stream_options"]["include_usage"] is True, "Unexpected model request")
+    choice = raw.get("tool_choice")
+    compacting = isinstance(limits, TurnLimits) and choice == {
+        "type":"function", "function":{"name":COMPACTION_TOOL}}
     caps = [raw[k] for k in ("max_tokens", "max_completion_tokens") if k in raw]
+    # Native compaction omits the ordinary output setting. It still spends a
+    # metered turn, with the same ceiling and exact context check as the solve.
+    if compacting and not caps:
+        caps = [limits.output]
     require(len(caps) == 1 and limits.permits(caps[0]),
             "Client generation limit mismatch")
     temp = raw.get("temperature", 1.0)
@@ -83,10 +91,14 @@ def packet(raw, limits):
                   messages=messages)
     if "tools" in raw or "tool_choice" in raw:
         tools = raw.get("tools")
-        require(isinstance(tools, list) and tools and raw.get("tool_choice") == "auto" and
+        require(isinstance(tools, list) and tools and (choice == "auto" or compacting) and
                 all(isinstance(t, dict) and t.get("type") == "function" for t in tools),
                 "Unsupported tools")
-        result.update(tools=tools, tool_choice="auto")
+        if compacting:
+            require(sum(isinstance(t.get("function"), dict) and
+                        t["function"].get("name") == COMPACTION_TOOL for t in tools) == 1,
+                    "Missing or ambiguous compaction tool")
+        result.update(tools=tools, tool_choice=choice)
     return result
 
 
@@ -193,10 +205,10 @@ class Meter:
             self.calls += 1
             self.log("request", uid)
 
-    def reject(self, uid, reason):
+    def reject(self, uid, reason, *, phase=None):
         with self.lock:
             self.preparing.remove(uid)
-            self.log("refuse", uid, reason=reason)
+            self.log("refuse", uid, reason=reason, phase=phase)
 
     def reserve(self, uid, prompt, output=None):
         with self.lock:

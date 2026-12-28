@@ -1,0 +1,38 @@
+;; A scope is local to one goal. Delegate a query over selected names,
+;; never a world handle or an actor's private history. Scopes are immutable.
+(define context:missing
+  (network [key] (data:record :key key :status :unavailable)))
+(define context:scope
+  (network [goal query]
+    (data:record :goal goal :local (data:record) :query query)))
+(define context:root (network [goal] (context:scope goal context:missing)))
+(define context:parent
+  (network [scope key] ((data:get scope :query) key)))
+(define context:lookup
+  (network [scope key]
+    (define local (data:get scope :local))
+    (define here (network [k] (data:get local k)))
+    ((data:pick (data:has? local key) here (data:get scope :query)) key)))
+(define context:grant
+  (network [scope names]
+    (define read (network [key] (context:lookup scope key)))
+    (network [key]
+      ((data:pick (data:includes? names key) read context:missing) key))))
+
+;; The observation carries the original cell, versions, evidence and status.
+;; Keep the source goal when forwarding it through another scope.
+(define context:bind
+  (network [scope key situation port]
+    (define observed (observe situation port))
+    (define binding (data:merge observed (data:record :source (data:get scope :goal) :key key)))
+    (data:put scope :local (data:put (data:get scope :local) key binding))))
+(define context:refresh
+  (network [scope query] (data:put scope :query query)))
+
+;; Compare against the current parent immediately before use. A stale
+;; reply has no usable value. Rechecking an old reply cannot change a local.
+(define context:receive
+  (network [scope key reply]
+    (define current (context:parent scope key))
+    (data:pick (data:equal? reply current) current
+      (data:record :key key :status :stale))))

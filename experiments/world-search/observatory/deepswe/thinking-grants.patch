@@ -40,7 +40,7 @@
 +        result["thinking_token_budget"] = thought
      if "tools" in raw or "tool_choice" in raw:
          tools = raw.get("tools")
-         require(isinstance(tools, list) and tools and raw.get("tool_choice") == "auto" and
+         require(isinstance(tools, list) and tools and (choice == "auto" or compacting) and
 @@ -163,11 +182,13 @@
      def observe(self, facts):
          s = self.status()

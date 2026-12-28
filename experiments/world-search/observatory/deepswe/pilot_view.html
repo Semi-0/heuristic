@@ -256,6 +256,10 @@ const description=e=>{
 }
 function explain(e){
  if(declarationsOnly())return e.note
+ if(e.probeFrom!=null)return e.exit===0?'The declared check returned the predicted result.':
+   e.exit===1?'The check contradicted this prediction. Other branches can continue.':
+   'The check was inconclusive. The prediction remains open.'
+ if(e.tested)return 'Lain used these check results to select which predictions to retain and which to revisit.'
  if(e.withdrawSlot)return 'Lain withdrew the request. The streaming stub acknowledges the stop but the reservation stays held until the original stream reports usage and ends.'
  if(e.releasedSlot)return 'The original stream ended with an abort receipt. The slot is free. The obsolete answer was discarded.'
  if(e.skipped)return 'The invitation is disabled in this control. Tool can start immediately. If its patch fails, the same plan can grant Late.'
@@ -793,6 +797,8 @@ function inspect(i){
  const add=(j,label)=>{if(j!=null&&j!==i&&!links.has(j))links.set(j,label)}
  add(e.turnSetup?.from,'Session opening')
  add(e.noteIndex,'Peer note')
+ add(e.probeFrom,'Declared prediction')
+ if(e.tested)for(const j of e.tested)add(j,actor(events[j].r)+(events[j].exit===0?' · Supported':' · Reopen'))
  if(e.wrapped)$('detail').append(element('p','One complete tool envelope passed the action checks.'))
  if(e.diagnostics){
    $('detail').append(element('p','Response feedback on this board. The plan chooses how to respond.'))

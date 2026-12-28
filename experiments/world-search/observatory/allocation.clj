@@ -96,18 +96,19 @@
                              (string? brief) (<= 1 (count brief) 512))) tasks)))
        (<= (count (pr-str view)) 8192)))
 
-(defn- brief? [m]
-  ;; A small record for this dispatch only. No cells, networks, nested
-  ;; protocol objects or names that become ambiguous in JSON.
-  (let [field? #(or (boolean? %)
+(defn- brief? [m observations]
+  ;; Counted object grants can carry the text of the accepted declaration.
+  ;; Keep the flat data contract and the original budget for older clients.
+  (let [objects? (= 1 (:object-version observations))
+        field? #(or (boolean? %)
                     (and (integer? %) (<= -9007199254740991 % 9007199254740991))
-                    (and (string? %) (<= (count %) 160)
+                    (and (string? %) (or objects? (<= (count %) 160))
                          (not (re-find #"[\p{Cc}]" %))))]
     (and (map? m) (<= 1 (count m) 12)
          (every? #(and (keyword? %) (nil? (namespace %))
                        (re-matches #"[a-z][a-z0-9-]{0,39}" (name %))) (keys m))
          (every? #(or (field? %) (and (vector? %) (<= (count %) 12) (every? field? %))) (vals m))
-         (<= (count (pr-str m)) 1024))))
+         (<= (count (pr-str m)) (if objects? 32768 1024)))))
 
 (defn recorded-source
   "Reconstruct an author declaration using the original file boundaries.
@@ -164,7 +165,7 @@
           {:version version :error "A rescue needs a continuation and an entry label from 0 to 65535"}
           (and bounded? (not (outputs? (:outputs plan) (:credits lease) observations)))
           {:version version :error "Expected distinct credited roles and output limits within the grant range"}
-          (and briefed? (not (brief? (:brief plan))))
+          (and briefed? (not (brief? (:brief plan) observations)))
           {:version version :error "Invalid worker brief"}
           (and alarm? (not (and (#{true :sample} (:alarm plan)) (true? (:continuation answer))
                                 (seq (:timeline observations)) (:roster observations)

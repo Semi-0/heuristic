@@ -4,7 +4,13 @@
   (:require [lain-harness.context-store :as store]))
 
 (defn archive! [db measure {:keys [id kind role text needs readers] :as entry}]
-  (let [cost (measure [{:role role :content text}])]
+  ;; The serving template requires a user query before an assistant turn.
+  ;; This prefix is local to the per-entry estimate. The journal stores
+  ;; only the original role and text. request! measures the real conversation.
+  (let [message {:role role :content text}
+        cost (measure (if (= role :assistant)
+                        [{:role :user :content ""} message]
+                        [message]))]
     (when-not (and (nat-int? cost) (vector? needs) (every? keyword? needs)
                    (set? readers) (#{:system :user :assistant} role))
       (throw (ex-info "Invalid observation metadata" {:id id})))

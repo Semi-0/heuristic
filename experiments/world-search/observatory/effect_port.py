@@ -160,8 +160,9 @@ class WorkspaceEffects:
                     "Expected timeline role names")
             self.window = ObservationWindow()
         if "guide" in plan:
-            require(isinstance(plan["guide"],str) and 0 < len(plan["guide"]) <= 4096,
-                    "Expected a bounded worker interface description")
+            # The counted turn budgets the guide with the rest of the prompt.
+            require(isinstance(plan["guide"],str) and plan["guide"],
+                    "Expected a non-empty worker interface description")
             self.guide = plan["guide"]
         self.work.split(plan, initialize)
         self.roles = plan["roles"]

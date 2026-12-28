@@ -251,7 +251,9 @@ class DDB:
                 if purpose=="author":
                     return solve.start_author(role,uid,ms,board=board,goal=task.goal,contract=self.author,
                                               subject="candidate",limit=meter.limits.context)
+                board = adapter.context_board(role,board)
                 return worker_turn(solve,role,uid,ms,goal=task.goal,board=board,purpose=purpose,
+                                   pins=adapter.take_diagnostics(role),
                                    limit=meter.limits.context,logs=work.logs,feedback="observed",
                                    contract=self.author if purpose=="consult" else None)
 
@@ -276,6 +278,7 @@ class DDB:
                                    clock=lambda roles:log.clock(roles,owner.deadline),
                                    initialize=self.initialize,start=start,check=exportable,
                                    feedback=rejected,authorize=lambda r,c:r in work.roles)
+                adapter.full_solve = (getattr(self,"assembly",None) or {}).get("name")=="full_solve"
                 operations.update({op:fn for op,fn in adapter.operations.items() if op not in operations})
                 return adapter.split(request["plan"],self.initialize)
 

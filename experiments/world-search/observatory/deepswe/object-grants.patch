@@ -38,7 +38,7 @@
 +        result["response_format"] = {"type":"json_object"}
      if "tools" in raw or "tool_choice" in raw:
          tools = raw.get("tools")
-         require(isinstance(tools, list) and tools and raw.get("tool_choice") == "auto" and
+         require(isinstance(tools, list) and tools and (choice == "auto" or compacting) and
 @@ -182,13 +199,15 @@
      def observe(self, facts):
          s = self.status()

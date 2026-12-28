@@ -196,6 +196,7 @@ def project(journal, offset):
     # Link each independent effect to its own intent, even if another
     # role's activity intervenes. No command, source or tool output leaves.
     commands, proposals, tools = {}, {}, {}
+    probes, analyzed = {}, set()
     assignment = None
     selection_time = 0.0
     selection_count = 0
@@ -346,6 +347,23 @@ def project(journal, offset):
                 if "trials" in d:
                     require(isinstance(d["trials"], list) and 1 <= len(d["trials"]) <= 12)
                     row["trialCount"] = len(d["trials"])
+                    # A proposal alone cannot establish that an experiment ran.
+                    # Bind the direct monitor's trial groups to earlier tools.
+                    through = d.get("observations",{}).get("measurements",{}).get("save-clock",[0])[0]
+                    tests = [entry for entry in timeline or () if entry["kind"]=="probe"
+                             and entry["id"]>through and entry["exit"] in (0,1)]
+                    if tests and d.get("resample") and role=="goal" and not e.get("source"):
+                        groups = [[x["source"] for x in tests if x["exit"]==code] for code in (0,1)]
+                        require(d["trials"]==groups)
+                        row["tested"] = []
+                        for item in tests:
+                            token = count(item["id"],1)
+                            require(token in probes and token not in analyzed)
+                            index = probes[token]
+                            require((view[index]["r"],view[index]["exit"])==(item["source"],item["exit"]))
+                            analyzed.add(token)
+                            row["tested"].append(index)
+                        del row["trialCount"]
                 if strategy_change is not None:
                     row["priorStrategy"] = strategy_change
                 if "retained" in d:
@@ -390,10 +408,12 @@ def project(journal, offset):
                                       wait=ms(count(prep["startup-ns"])/1e9),
                                       library=ms(count(prep["prepared-ns"])/1e9))
                 if "restore-ns" in prep or "restore-wait-ns" in prep:
-                    require(prep.get("reserved") is True)
+                    # pooled-query! can also restore accepted history on a
+                    # cold launch. Only a prefetched worker carries :reserved.
+                    require("reserved" not in prep or prep["reserved"] is True)
                     row["startup"].update(restore=ms(count(prep.get("restore-ns"))/1e9),
                                           restoreWait=ms(count(prep.get("restore-wait-ns"))/1e9))
-                    if restoring is not None:
+                    if restoring is not None and row["startup"]["reserved"]:
                         row["restoredFrom"] = restoring
                 restoring = None
             context = d.get("turn-setup", d.get("preparation", {}))
@@ -538,6 +558,11 @@ def project(journal, offset):
             require(len(set(workers))==len(workers) and not any(
                 name in commands or name in tools for name in workers))
             row.update(k="direct",workers=workers)
+            if "checks" in e:
+                checks = e["checks"]
+                require(isinstance(checks,list) and checks and all(r in workers and
+                        r in e.get("assigned",[]) for r in checks) and len(checks)==len(set(checks)))
+                row["checks"] = checks
             if "proposal" in e:
                 require(e["proposal"] is True and role not in proposals)
                 row["proposal"] = True
@@ -579,6 +604,10 @@ def project(journal, offset):
                         and view[idx].get("peerNote") and view[idx]["r"]==role)
                 row["noteIndex"] = idx
             if row["action"].split("+")[0] in ("inspect","share"):
+                if "check" in e:
+                    require(e["check"] is True and name=="share" and e.get("attached") is True
+                            and "noteIndex" in row and "architect" in view[row["noteIndex"]]["readers"])
+                    row["checks"] = [role]
                 commands[role]=len(view)
             if row["action"] in ("revise","inspect+revise","share+revise"):
                 proposals[role]=len(view)
@@ -702,6 +731,13 @@ def project(journal, offset):
         elif kind=="output":
             row.update(k="output",exit=count(e["exit"],-4096),size=count(e["stdout"]+e["stderr"]),
                        link=evidence[e["ref"]])
+            if "probe" in e:
+                token = count(e["probe"],1)
+                require(role in tools and token not in probes and "intent" in view[tools[role]])
+                declaration = view[tools[role]]["intent"]
+                require(role in view[declaration].get("checks",[]))
+                row["probeFrom"] = declaration
+                probes[token] = len(view)
             if active:
                 row["pendingModels"] = sorted(active)
             if role in tools:

@@ -50,7 +50,8 @@
   (when-not (and (= #{:id :ms :kind :source}
                     (set (keys (dissoc row :exit :cap :completion :reasoning))))
                  (or (not (contains? row :exit))
-                     (and (= kind "trial") (integer? exit) (<= -255 exit 255)))
+                     (and (#{"trial" "probe"} kind) (integer? exit) (<= -255 exit 255)))
+                 (or (not= kind "probe") (contains? row :exit))
                  (or (not-any? #(contains? row %) [:cap :completion :reasoning])
                      (and (= kind "cut-action") (integer? cap) (<= 1 cap 131071)
                           (integer? completion) (<= 0 completion cap)
@@ -417,7 +418,9 @@
                                  (w/prepare {} [source/extension @(requiring-resolve 'search.adapter/extension)])
                                  @(requiring-resolve 'search.adapter/libraries))
                                (w/prepare {} [source/extension rows/extension]))]
-                       (cond-> (library [s (session/environment s)] "observatory/strategies.lain")
+                       (cond-> (-> [s (session/environment s)]
+                                   (library "observatory/strategies.lain")
+                                   (library "observatory/contexts.lain"))
                          search? (library "observatory/study.lain"))))
         history (delay (-> @strategies
                            (library "observatory/feedback.lain")

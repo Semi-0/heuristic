@@ -1,0 +1,46 @@
+;; Feed only the isolated search's projection to the direct monitor.
+;; Public claims remain advisory. No row or trial can approve a patch.
+(define evidence:messages
+  (data:vector "Prediction held. Implement, verify, commit and submit."
+               "Prediction failed. Change the implicated assumption and test an alternative."
+               "Check inconclusive. Repair the check before changing assumptions."))
+(define evidence:guide
+  (network [plan findings]
+    (let-cell [brief roles prior update merged messages]
+      (define brief (data:get plan :brief))
+      (define roles (data:get brief :owners))
+      (define prior (data:zipmap roles (data:get brief :replies)))
+      (define update
+        (network [names index]
+          (define message (data:at evidence:messages index))
+          (data:zipmap names (data:vector message message message message))))
+      (define merged
+        (data:merge (data:merge prior (update (data:get findings :confirmed) 0))
+                    (data:merge (update (data:get findings :inconclusive) 2)
+                                (update (data:get findings :reopen) 1))))
+      (define messages (data:values merged roles))
+      (data:put plan :brief
+        (data:put (data:put brief :replies messages) :save-note
+          (data:values (data:get supervise:notes :encode) messages))))))
+(define observe:with-opening
+  (network [watch fallback]
+    (network [input]
+      (let-cell [origin offer apply opening request brief]
+        (define origin (data:get input :origin))
+        (define offer (data:get input :offer))
+        (define opening (data:equal? (portfolio:ready origin) (data:vector "architect")))
+        (define brief (data:get (data:merge (data:record :brief (data:record)) offer) :brief))
+        (define request
+          (and (data:equal? (data:without offer (data:vector :brief))
+                            (data:record :team (data:vector) :credits (data:vector) :wake-ms 0))
+               (data:equal? (data:select brief (data:vector :watch-direct))
+                            (data:record :watch-direct true))))
+        (define apply
+          (network [sample]
+            (define b (data:get sample :board))
+            (define findings (data:merge
+              (data:record :confirmed (data:vector) :reopen (data:vector) :inconclusive (data:vector)) brief))
+            (define board (data:put b :confirmed (data:get findings :confirmed)))
+            (define decision (watch (data:get b :timeline) board))
+            (data:record :done (evidence:guide (data:get decision :plan) findings))))
+        ((data:pick (and opening request) apply fallback) input)))))

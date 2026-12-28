@@ -44,6 +44,24 @@ class Profile(unittest.TestCase):
         b.pop("max_completion_tokens")
         self.assertEqual(packet(a,Limits(20000)),packet(b,Limits(20000)))
 
+    def test_native_compaction_requires_one_declared_tool_and_a_bounded_grant(self):
+        bounds = TurnLimits(262144,output=32768,minimum_output=256)
+        choice = dict(type="function",function=dict(name="t_10_compaction__submit"))
+        raw = dict(request(),tools=[choice],tool_choice=choice)
+        raw.pop("max_completion_tokens")
+        body = packet(raw,bounds)
+        self.assertEqual(body["max_tokens"],32768)
+        self.assertEqual(body["tool_choice"],choice)
+        self.assertEqual(packet(body,bounds),body)
+        self.assertEqual(packet(dict(raw,max_tokens=900),bounds)["max_tokens"],900)
+        with self.assertRaises(ValueError):
+            packet(raw,Limits(262144))
+        for change in (dict(tools=[]),dict(tools=[choice,choice]),dict(tools=[dict(type="function")]),
+                       dict(tool_choice="auto"),dict(max_tokens=32769),dict(max_tokens=0),
+                       dict(max_tokens=1024,tool_choice=dict(type="function",function=dict(name="other")))):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                packet(dict(raw,**change),bounds)
+
     def test_untrusted_overrides(self):
         for changed in [dict(model="other"),dict(stream=False),dict(max_tokens=12288),
                         dict(max_completion_tokens=8192),dict(max_completion_tokens=True),
@@ -66,6 +84,59 @@ class Profile(unittest.TestCase):
         self.assertEqual(payload["tools"],a["tools"])
         self.assertEqual(a,original)
         self.assertEqual(body["messages"],original["messages"])
+
+
+class ContextAdmission(unittest.TestCase):
+    def dispatch(self, limits, prompt, **changes):
+        path = Path(self.enterContext(tempfile.TemporaryDirectory()))/"receipts"
+        meter = Meter(path, limits)
+        handler = object.__new__(Handler)
+        handler.send_error = Mock()
+        handler.forward = Mock()
+        handler.recording = None
+        gate = Gateway(meter, "unix", 42, time.monotonic()+5, measure=lambda *_: prompt)
+        raw = dict(request(), max_completion_tokens=limits.output)
+        raw.update(changes)
+        data = json.dumps(raw).encode()
+        handler.rfile = BytesIO(data)
+        meter.begin("request")
+        handler.dispatch(gate, meter, "request", len(data))
+        return handler, meter, [json.loads(row) for row in path.read_text().splitlines()]
+
+    def test_long_prompt_reserves_and_traces_the_actual_wire_cap(self):
+        from hashlib import sha256
+        limits = TurnLimits(262144, output=32768, minimum_output=256)
+        for prompt, expected in ((98304,32768), (99763,31309), (130816,256)):
+            with self.subTest(prompt=prompt):
+                handler, meter, rows = self.dispatch(limits, prompt)
+                handler.send_error.assert_not_called()
+                handler.forward.assert_called_once()
+                wire = handler.forward.call_args.args[1]
+                self.assertEqual(json.loads(wire)["max_tokens"], expected)
+                self.assertEqual(rows[2]["digest"], sha256(wire).hexdigest())
+                self.assertEqual(rows[2]["requested_cap"], 32768)
+                self.assertEqual(rows[3]["cap"], expected)
+                self.assertEqual(meter.status()["held"], prompt+expected)
+                meter.settle("request", usage(prompt, 2), "stop")
+                self.assertEqual(meter.status()["used"], prompt+2)
+                self.assertEqual(meter.status()["held"], 0)
+
+    def test_unusable_space_does_not_forward_or_leave_a_hold(self):
+        for limits, prompt in ((TurnLimits(262144,output=32768,minimum_output=256),130817),
+                               (TurnLimits(262144,output=32768),131073),
+                               (Limits(262144,output=32768),99763)):
+            handler, meter, rows = self.dispatch(limits, prompt)
+            handler.forward.assert_not_called()
+            handler.send_error.assert_called_once_with(403)
+            self.assertEqual(rows[-1]["reason"], "context")
+            self.assertEqual(meter.status()["held"], 0)
+            self.assertEqual(meter.status()["preparing"], 0)
+
+    def test_never_increase_smaller_request(self):
+        handler, meter, rows = self.dispatch(TurnLimits(262144,output=32768),
+                                             99763, max_completion_tokens=1024)
+        self.assertEqual(rows[-1]["cap"], 1024)
+        self.assertEqual(meter.status()["held"], 99763+1024)
 
 
 class Ledger(unittest.TestCase):

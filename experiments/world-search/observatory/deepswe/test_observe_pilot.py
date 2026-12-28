@@ -544,6 +544,24 @@ class ObservationTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             project([order(renewed=False,restoring=True)],0)
 
+    def test_cold_restore_has_no_reserved_worker_or_prefetch_link(self):
+        renew = event("order", "goal", elapsed=1.5, decision=dict(
+            status="scheduled", renewed=True, restoring=True))
+        timing = {"startup-ns":1300000000, "prepared-ns":0,
+                  "restore-ns":6200000000, "restore-wait-ns":6300000000,
+                  "source":"private"}
+        cold = event("order", "goal", elapsed=9, decision=dict(
+            status="scheduled", preparation=timing))
+        cold["seconds"] = 12
+        view = project([renew,cold],0)
+        self.assertEqual(view[1]["startup"],dict(wait=1300,library=0,reserved=False,
+                                                 restore=6200,restoreWait=6300))
+        self.assertNotIn("restoredFrom",view[1])
+        self.assertNotIn("private",json.dumps(view))
+        del timing["restore-wait-ns"]
+        with self.assertRaises(ValueError):
+            project([cold],0)
+
     def test_goal_edges_omit_private_descriptions(self):
         steps = [dict(id="secret"+str(i), brief="secret", worker="left", needs=[])
                  for i in range(3)]

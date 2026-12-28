@@ -34,11 +34,14 @@ def recording(path, case):
     first = min(e["seconds"] for e in events if e["kind"] == "model_reply" and e["role"] != "architect")
     starts = [e["role"] for e in events if e["kind"] == "model_request" and e["seconds"] < first]
     require(starts == ["architect","left","right"], "Expected both readers before either reply")
+    expected_guide, = [e["instruction"]["plan"]["guide"] for e in events
+                       if e["kind"] == "effect" and e["instruction"]["op"] == "split"]
+    require(isinstance(expected_guide,str) and "plan:evolve-goals" in expected_guide, "Missing author interface")
     for e in events:
         if e["kind"] == "model_request":
             header = json.loads(json.loads((path/(e["id"]+".json")).read_text())[2]["content"])
             guide = header.get("board",header)["guide"]
-            require("plan:evolve-goals" in guide and len(guide) <= 4096, "Missing author interface")
+            require(guide == expected_guide, "Worker guide changed in transit")
     for (i,row), event in zip(orders, raw, strict=True):
         if event["source"]:
             require(event["library_sha256"] == digest, "Library changed")

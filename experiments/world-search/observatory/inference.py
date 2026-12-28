@@ -61,24 +61,37 @@ class Handler(BaseHTTPRequestHandler):
                 self.recording.close(meter)
 
     def dispatch(self, gate, meter, uid, size):
+        phase = "packet"
         try:
             body = packet(json.loads(self.rfile.read(size)), meter.limits)
-            wire = encode(body)
             left = gate.deadline - time.monotonic()
             require(left > 0, "Expired")
+            phase = "count"
             start = time.monotonic()
             prompt = gate.measure(body, min(left, 30))
-            meter.log("count", uid, cost=time.monotonic()-start, digest=sha256(wire).hexdigest(),
+            cost = time.monotonic()-start
+            # Only the rendered input is counted. An output ceiling can shrink
+            # without changing that input. Never expand a grant, break a fixed
+            # contract or silently invalidate a requested reasoning budget.
+            requested = body["max_tokens"]
+            room = meter.limits.context - prompt
+            if (room < requested and meter.limits.permits(room)
+                    and body.get("thinking_token_budget", 0) < room):
+                body["max_tokens"] = room
+            wire = encode(body)
+            meter.log("count", uid, cost=cost, digest=sha256(wire).hexdigest(), requested_cap=requested,
                       tools=len(body.get("tools", [])), messages=len(body["messages"]))
+            phase = "archive"
             require(time.monotonic() < gate.deadline, "Expired")
             if gate.archive:
                 self.recording = gate.archive.start(uid,wire)
                 require(time.monotonic() < gate.deadline, "Expired")
+            phase = "reserve"
             meter.reserve(uid, prompt, body["max_tokens"])
         except Refused:
             return self.send_error(403)
         except Exception as exc:
-            meter.reject(uid, type(exc).__name__)
+            meter.reject(uid, type(exc).__name__, phase=phase)
             return self.send_error(400)
         self.forward(uid, wire)
 

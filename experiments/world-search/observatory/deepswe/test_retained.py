@@ -9,8 +9,8 @@ from unittest.mock import Mock, patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from retained import LogStore, BLOCK
-from capture import Collector, Incomplete
-from dialogue import Dialogue, parse
+from capture import Collector, Incomplete, WINDOW, observed
+from dialogue import Dialogue, parse, shell_output
 
 
 class Logs(unittest.TestCase):
@@ -18,6 +18,55 @@ class Logs(unittest.TestCase):
         store = LogStore(size)
         self.addCleanup(store.close)
         return store
+
+    def test_expanded_shell_result_keeps_middle_and_error(self):
+        out = observed(b"a"*12000+b"middle"+b"z"*12000)
+        err = observed(("Δ"*1200).encode())
+        fields, streams = shell_output(out,err,True)
+        self.assertEqual(fields,dict(stdout=out.complete().decode(),stderr=err.complete().decode()))
+        self.assertFalse(streams)
+        old, streams = shell_output(out,err,False)
+        self.assertNotIn("middle",old["stdout"])
+        self.assertEqual(set(streams),{"stdout","stderr"})
+        self.assertEqual(old["read"]["offset"],0)
+
+    def test_expanded_shell_distinguishes_a_missing_middle_from_a_stored_one(self):
+        half = WINDOW//4
+        raw = b"a"*half+b"hidden"+b"z"*half
+        missing = Collector(2*half)
+        missing.feed(raw)
+        fields, _ = shell_output(missing.result(),observed(b""),True)
+        self.assertNotIn("read",fields)
+        self.assertIn("not captured",fields["units"])
+        log = self.store(100)
+        c = Collector(2*half,log.command(100))
+        c.feed(raw)
+        solve = Mock(retracted=set())
+        port = Dialogue(solve,Mock(logs=log),None,Mock(),base=None,initialize=None,start=None,
+                        check=None,feedback=None,authorize=lambda *_:True)
+        port.roles = ["a","b"]
+        port.full_solve = True
+        port.commands["a"] = "run"
+        port.tool_result("a",dict(op="shell",readers=["a"]),0,c.result(),b"")
+        entry = json.loads(solve.remember.call_args.args[3])
+        self.assertNotIn("hidden",entry["stdout"])
+        action = entry["read"]
+        self.assertEqual(action["offset"],half)
+        self.assertEqual(port.read_output("b",action),1)
+        self.assertEqual(port.read_output("a",action),0)
+        page = json.loads(solve.remember.call_args.args[3])
+        self.assertEqual(page["text"],raw[half:].decode())
+        self.assertEqual(solve.remember.call_args.kwargs["needs"],["turn-1"])
+        solve.retracted.add("turn-1")
+        self.assertEqual(port.read_output("a",action),1)
+
+    def test_expanded_shell_counts_escaped_bytes_in_both_streams(self):
+        out,err = observed(b"\0"*WINDOW),observed(b"\xff"*WINDOW)
+        fields,streams = shell_output(out,err,True)
+        shown = {k:fields[k] for k in ("stdout","stderr")}
+        self.assertLessEqual(len(json.dumps(shown,ensure_ascii=False).encode()),WINDOW)
+        self.assertEqual(set(streams),set(shown))
+        self.assertGreater(fields["read"]["offset"],0)
 
     def test_fragmentation_crosses_head_file_blocks_and_tail(self):
         raw = bytes(range(251))*811

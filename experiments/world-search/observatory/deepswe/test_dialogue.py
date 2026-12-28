@@ -47,6 +47,19 @@ class DialogueTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 audience(reconsider=True,**{"refutation-readers":bad})
 
+    def test_split_preserves_long_worker_guide(self):
+        guide = "worker instructions\n" * 250
+        plan = dict(roles=["a","b"],guide=guide)
+        self.assertEqual(self.port.split(plan,None),"dialogue")
+        self.work.split.assert_called_once_with(plan,None)
+        self.assertEqual(self.port.guide,guide)
+
+    def test_invalid_guide_rejected_before_workspace_creation(self):
+        for guide in ("",None,False,42,["instructions"]):
+            with self.subTest(guide=guide), self.assertRaises(ValueError):
+                self.port.split(dict(roles=["a","b"],guide=guide),None)
+        self.work.split.assert_not_called()
+
     def test_consultation_manuals_are_optional_per_grant(self):
         self.solve.configure_mock(remaining=2,revisions=1,incumbent="current")
         def ask(purpose="consult",**brief):
@@ -106,6 +119,35 @@ class DialogueTest(unittest.TestCase):
         self.assertFalse(self.port.review_basis)
         self.assertFalse(self.port.commands)
 
+    def test_direct_stop_cannot_ask_the_same_worker_for_a_reply(self):
+        if not hasattr(self.port,"review_peers"):
+            self.skipTest("Requires the installed review-messages port")
+        self.port.split({"roles":["a","b"],"reconsider":True,"timeline":True,
+                         "action-feedback":True,"review-peers":["a","b"]},None)
+        self.port.full_solve = True
+        self.solve.revisions = 0
+        def consult(name, recipients=(), version=0):
+            data = dict(action="signal",name=name)
+            if recipients:
+                data.update(to=list(recipients),message="Please finish")
+            self.port.review_basis["architect"] = (version,True)
+            self.port.replies["architect"] = {"text":json.dumps(data),"truncated?":False}
+            return self.port.intent("architect",dict(choices=["yield","signal","revise","invalid"]))
+        self.assertEqual(consult("stop-a",["a","b"]),"invalid")
+        self.assertEqual(self.port.window.rows[-1]["kind"],"invalid-action")
+        self.solve.remember.assert_called_once()
+        receipt = self.solve.remember.call_args.args
+        self.assertEqual(receipt[4],["architect"])
+        self.assertIn("stopped worker",receipt[3])
+        self.assertNotIn("Please finish",receipt[3])
+        self.assertEqual(self.port.take_diagnostics("architect"),[receipt[0]])
+        self.assertEqual(consult("note",["a"]),"signal")
+        self.assertEqual(consult("stop-a",["b"]),"signal")
+        self.assertEqual(consult("stop-a"),"signal")
+        self.assertEqual(consult("stop-a",["a"],version=1),"invalid")
+        self.solve.revisions = 1
+        self.assertEqual(consult("stop-a",["a"],version=1),"signal")
+
     def test_action_envelopes_require_opt_in_and_complete_reply(self):
         body = '{"action":"inspect","command":"pwd"}'
         tag = "<tool_call>"+body+"</tool_call>"
@@ -150,6 +192,30 @@ class DialogueTest(unittest.TestCase):
         self.assertEqual(self.port.commands,{"b":"pwd"})
         self.emit.assert_called_with("architect","direct",workers=["b"],wrapped=True,proposal=True)
 
+    def test_review_rejection_is_pinned_for_the_planner_even_after_a_peer_note(self):
+        self.port.split({"roles":["a","b"],"timeline":True,"action-feedback":True},None)
+        self.port.consultants = ["architect"]
+        self.port.consulting.add("architect")
+        self.port.replies["architect"] = {"text":"private declaration","truncated?":False}
+        self.work.jobs = {}
+        self.solve.author_receipt = {"error":"Invalid allocation offer"}
+        self.solve.order.return_value = {"status":"invalid"}
+        self.assertEqual(self.port.order("order",dict(
+            author="architect",purpose="revision",ready=["a"])), -1)
+        diagnostic = self.solve.remember.call_args.args
+        self.assertEqual(diagnostic[4], ["architect"])
+        message = json.loads(diagnostic[3])
+        self.assertEqual(message["reason"],"Invalid allocation offer")
+        self.assertIn("worker names", message["hint"])
+        self.assertIn("step:job", message["hint"])
+        self.assertNotIn("private declaration", diagnostic[3])
+        self.port.note("a",["a","architect"],"note",dict(message="progress"))
+        self.assertEqual(self.port.window.rows[-1]["kind"],"rejected-plan")
+        self.assertNotIn("step:job",str(self.emit.mock_calls))
+        self.assertEqual(self.port.take_diagnostics("a"),[])
+        self.assertEqual(self.port.take_diagnostics("architect"),[diagnostic[0]])
+        self.assertEqual(self.port.take_diagnostics("architect"),[])
+
     def test_diagnostics_are_private_and_public_facts_have_no_payload(self):
         self.port.split({"roles":["a","b"],"timeline":True,"action-feedback":True},None)
         for i,(value,cut,kind,reason) in enumerate((
@@ -163,6 +229,7 @@ class DialogueTest(unittest.TestCase):
             args = self.solve.remember.call_args.args
             self.assertEqual((args[1],args[4]),("diagnostic",["a"]))
             self.assertIn(reason,args[3])
+            self.assertEqual(self.port.take_diagnostics("a"),[args[0]])
             row = self.port.window.rows[-1]
             self.assertEqual(row,dict(source="a",kind=kind,id=i,ms=row["ms"]))
             self.assertEqual(self.emit.call_args_list[-2].kwargs["observation"],i)
@@ -298,7 +365,9 @@ class DialogueTest(unittest.TestCase):
 
     def test_assignments_are_optional_private_and_bound_to_one_result(self):
         instruction = dict(type="selection",choices=["a","b"],codes="xy")
-        note = "Δ"*512
+        # An opening assignment can be longer than a peer signal. Preserve
+        # the full text through private dispatch and the first tool result.
+        note = "Δ"*2048
         raw = json.dumps(dict(action="start",workers={"b":"pwd","a":"pwd"},notes={"a":note}))
         self.port.replies["architect"] = dict(text=raw, **{"truncated?":False})
         self.assertEqual(self.port.opening("architect",instruction),"")
@@ -322,6 +391,154 @@ class DialogueTest(unittest.TestCase):
         self.assertFalse(self.port.assignments)
         self.assertNotIn(note,str(self.emit.mock_calls))
 
+    def test_private_draft_requires_current_owner_and_fresh_confirmation(self):
+        from journal_tree import Memory
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as folder:
+            memory = self.solve.memory = Memory(Path(folder))
+            self.solve.revisions = 0
+            def remember(key,kind,subject,text,readers,*,origin,needs=(),speaker="user",**rest):
+                memory.save(dict(id=key,kind=kind,worker=origin,text=text,readers=readers,
+                                 needs=list(needs),role=speaker))
+            self.solve.remember.side_effect = remember
+            self.port.split({"roles":["a","b"],"timeline":True,"action-feedback":True,
+                             "action-history":True},None)
+            def send(role,body,choices=CHOICES,cut=False):
+                text = body if isinstance(body,str) else json.dumps(body)
+                self.port.replies[role] = {"text":text,"truncated?":cut}
+                return self.port.intent(role,dict(choices=choices))
+            def rejected():
+                command = "pwd\n#" + "x"*13867
+                first = dict(action="inspect",command=command,output_limits={"a":32768})
+                self.assertEqual(send("a",first),"invalid")
+                self.assertFalse(self.port.commands)
+                ref = self.port.take_diagnostics("a")[-1]
+                problem = json.loads(memory.recall("a",ref))
+                key = problem["draft"]
+                self.assertEqual(json.loads(memory.recall("a",key)),first)
+                self.assertEqual(memory.visible("a")[key]["role"],"assistant")
+                self.assertNotIn(key,memory.visible("b"))
+                self.assertEqual(problem["confirmation"],dict(action="inspect",draft=key))
+                return problem["confirmation"],command
+            old,_ = rejected()
+            check,command = rejected()
+            for role,body in [("a",old),("b",check),("a",dict(check,action="share")),
+                              ("a",dict(check,command="pwd")),("a",dict(check,signal={"name":"note"}))]:
+                self.assertEqual(send(role,body),"invalid")
+            self.assertEqual(send("a",check,["yield","invalid"]),"invalid")
+            self.assertFalse(self.port.commands)
+            self.assertEqual(send("a",check),"inspect")
+            self.assertEqual(self.port.commands.pop("a"),command)
+            self.assertEqual(send("a",check),"invalid")
+            self.assertFalse(self.port.commands)
+            stale,_ = rejected()
+            self.solve.revisions += 1
+            self.assertEqual(send("a",stale),"invalid")
+            gone,_ = rejected()
+            memory.withdrawn.add(gone["draft"])
+            self.assertEqual(send("a",gone),"invalid")
+            self.assertNotIn(command,str(self.emit.mock_calls))
+            self.assertFalse(self.port.commands)
+
+    def test_draft_rejects_malformed_and_ambiguous_objects(self):
+        from dialogue import private_inspection, rejected_command
+        def candidate(body,cut=False):
+            return rejected_command(private_inspection({"text":body,"truncated?":cut}))
+        draft = dict(action="inspect",command="pwd",output="share")
+        for field in ("output","output_limit","output_limits"):
+            self.assertTrue(candidate(json.dumps(dict(action="inspect",command="pwd",**{field:1}))))
+        self.assertFalse(candidate(json.dumps(draft),True))
+        for bad in (dict(draft,action="share"),dict(draft,other=True),dict(draft,command=""),
+                    dict(draft,signal={"name":"note"}),dict(draft,offset=0,stream="memory")):
+            self.assertFalse(candidate(json.dumps(bad)))
+        self.assertFalse(candidate('{"action":"inspect","command":"pwd","command":"ls","output":1}'))
+
+    def test_local_assignment_and_versioned_parent_replies(self):
+        from journal_tree import Memory
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as folder:
+            memory = self.solve.memory = Memory(Path(folder))
+            def remember(key,kind,subject,text,readers,*,needs,origin,**rest):
+                memory.save(dict(id=key,kind=kind,worker=origin,text=text,readers=readers,
+                                 needs=list(needs)))
+            self.solve.remember.side_effect = remember
+            parent = "architect"
+            self.port.split(dict(roles=["a","b"],reconsider=True,timeline=True,
+                                 **{"context-parent":parent}),None)
+            def view(role):
+                return self.port.context_board(role,{}).get("goal_context",{})
+            def post(sender,to,label,text,*refs):
+                return self.port.note(sender,[sender,to],"citation" if refs else "peer",
+                    dict(label=label,unverified_message=text),needs=list(refs))
+            first = self.port.note("a",["a"],"shell",
+                dict(unverified_assignment="local plan",stdout="private output"))
+            self.assertEqual(view("a")["opening"]["ref"],first)
+            self.assertNotIn("private output",str(view("a")))
+            old = post("a",parent,"review","old query")
+            current = post("a",parent,"review","new query")
+            self.assertEqual(view(parent)["queries"][0]["query"]["ref"],current)
+            self.assertNotIn("local plan",str(view(parent)))
+            post("b","a","note","sibling message")
+            post(parent,"a","note","unrelated")
+            self.assertEqual(view("a")["status"],"pending")
+            latest = post(parent,"a","note","new reply",current)
+            post(parent,"a","note","late reply",old)
+            self.assertEqual(view("a")["answer"],dict(ref=latest,source=parent,
+                             needs=[current],unverified_message="new reply"))
+            self.assertEqual(view("b"),dict(parent=parent))
+            self.assertFalse(view(parent))
+            memory.withdrawn.add(current)
+            self.assertNotIn("answer",view("a"))
+            self.assertEqual(view("a")["opening"]["ref"],first)
+            self.assertNotIn("new reply",str(self.emit.mock_calls))
+
+    def test_probe_needs_a_declared_worker_and_a_real_exit(self):
+        instruction = dict(type="selection",choices=["a","b"],codes="xy")
+        def direct(checks):
+            body = dict(action="start",workers={"a":"pwd","b":"pwd"},
+                        notes={"a":"private prediction"},checks=checks)
+            self.port.replies["architect"] = {"text":json.dumps(body),"truncated?":False}
+            return self.port.opening("architect",instruction)
+        self.port.split(dict(roles=["a","b"],assignments=True,timeline=True),None)
+        self.assertEqual(direct(["a"]),"")
+        self.port.split(dict(roles=["a","b"],assignments=True,timeline=True,probes=True),None)
+        for bad in ([],["a","a"],["b"],["a","outside"],[{}],"a"):
+            self.assertEqual(direct(bad),"")
+            self.assertFalse(self.port.probes or self.port.commands)
+        self.assertEqual(direct(["a"]),"xy")
+        self.assertEqual(len(self.port.window.rows),1)
+        for role in ("b","a"):
+            op = dict(op="shell",readers=[role])
+            self.port.shell(role,op)
+            self.port.tool_result(role,op,1,b"private output",b"err")
+        row = self.port.window.rows[-1]
+        self.assertEqual((row["source"],row["kind"],row["exit"]),("a","probe",1))
+        self.assertEqual(len(self.port.window.rows),2)
+        self.assertEqual(self.emit.call_args.kwargs["probe"],row["id"])
+        self.assertFalse(self.port.probes)
+        self.assertNotIn("private",str(self.emit.mock_calls)+str(row))
+
+    def test_probe_signal_cannot_create_or_relabel_an_observation(self):
+        self.port.split(dict(roles=["a","b"],timeline=True,signals=True,probes=True,reconsider=True),None)
+        request = dict(choices=["signal","inspect","share","notify","invalid"],
+                       reports={"share":"notify","inspect":"notify"},peers=["architect"])
+        note = dict(name="probe",to=["architect"],message="private prediction and alternative")
+        self.port.replies["a"] = {"text":json.dumps(dict(action="signal",**note)),"truncated?":False}
+        self.assertEqual(self.port.intent("a",request),"signal")
+        self.assertFalse(self.port.probes)
+        for action,readers in (("inspect",["a"]),("share",["a","b"])):
+            body = dict(action=action,command="pwd",signal=note)
+            self.port.replies["a"] = {"text":json.dumps(body),"truncated?":False}
+            self.assertEqual(self.port.intent("a",request),"notify")
+            self.assertEqual(self.port.window.rows[-1]["kind"],"signal-probe")
+            op = dict(op="shell",readers=readers)
+            self.port.shell("a",op)
+            self.port.tool_result("a",op,0,b"private result",b"")
+            self.assertFalse(self.port.probes)
+        tests = [x for x in self.port.window.rows if x["kind"]=="probe"]
+        self.assertEqual([x["exit"] for x in tests],[0])
+        self.assertNotIn("private",str(self.emit.mock_calls)+str(tests))
+
     def test_invalid_assignments_admit_no_command_prefix(self):
         self.port.split(dict(roles=["a","b"],assignments=True),None)
         request = dict(type="selection",choices=["b","a"],codes="12")
@@ -332,7 +549,7 @@ class DialogueTest(unittest.TestCase):
             self.assertEqual(self.port.replies["architect"]["text"],raw)
             self.assertFalse(self.port.assignments or self.port.commands)
         for bad in (False,[],None,{"a":"idle"},{"b":"ok","unknown":"other"},
-                    {"b":"Δ"*513},{"b":"\0"},{"b":" "},{"b":"\ud800"},{"b":42}):
+                    {"b":"\0"},{"b":" "},{"b":"\ud800"},{"b":42}):
             direct(json.dumps(bad))
         direct('{"b":"first","b":"second"}')
         direct('{"b":"valid"}',truncated=True)

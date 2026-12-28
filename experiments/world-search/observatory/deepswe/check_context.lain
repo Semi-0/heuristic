@@ -1,0 +1,76 @@
+(define strategy:search true)
+(define base-app (strategy:fork strategy:root
+  "(define limit 41) (define hidden 999)
+   (define undecided (let-cell [x] (cell:reference x)))"))
+(define base-frame
+  (context:bind (context:bind (context:bind (context:root "product") "limit" base-app "limit")
+                "hidden" base-app "hidden")
+                "pending" base-app (data:get (observe base-app "undecided") :value)))
+(define names (data:vector "limit" "pending"))
+(define ask-root (context:grant base-frame names))
+(define child
+  (network [owner port]
+    (context:bind (context:scope owner ask-root) "limit" port "limit")))
+(define first-child (child "parse" (strategy:revise base-app "limit" "3")))
+(define second-child (child "write" (strategy:revise base-app "limit" "7")))
+(define delegated (context:scope "check" (context:grant first-child names)))
+(define pending-question (context:parent first-child "pending"))
+(define old-answer (context:parent first-child "limit"))
+(define next-app (strategy:revise base-app "limit" "42"))
+(define next-frame (context:bind base-frame "limit" next-app "limit"))
+(define updated (context:refresh first-child (context:grant next-frame names)))
+(define new-answer (context:parent updated "limit"))
+(define late (context:receive updated "limit" old-answer))
+;; A goal edit exposes a shared prerequisite. Work names and slot counts
+;; can change independently of the dependency closure.
+(define schedule
+  (network [team slots]
+    (define task (network [id n needs]
+      (data:record :id id :worker (data:at team n) :needs needs)))
+    (define independent (task "index" 2 (data:vector)))
+    (define single (data:vector (task "product" 0 (data:vector))))
+    (define first-tasks (goals:refine single "product"
+      (data:vector (task "parse" 0 (data:vector)) (task "write" 1 (data:vector)) independent)))
+    (define edited (goals:refine single "product"
+      (data:vector (task "limit" 1 (data:vector))
+                   (task "parse" 0 (data:vector "limit"))
+                   (task "write" 1 (data:vector "limit")) independent)))
+    (define before (goals:graph first-tasks (data:vector "index")))
+    (define next-tasks (goals:rebase first-tasks (data:vector "index") edited))
+    (define assign (network [state]
+      (data:take (goals:in-order (data:get (data:get state :result) :open) (data:record)) slots)))
+    ;; The two derived goals and their join depended on the old answer.
+    (define claims (data:vector "parse" "write" "index" "product"))
+    (define checked (context:receive updated "limit" new-answer))
+    (define eligible (network [receipt] (= (data:get receipt :value) 42)))
+    (define changed (context:receive updated "limit" old-answer))
+    (define kept (data:pick (= (data:get changed :status) :ready)
+      (data:add claims "limit") claims))
+    (define recovery (goals:graph edited kept))
+    (define retest (data:pick (eligible checked) (data:vector "index" "limit") (data:vector "index")))
+    (define resumed (goals:graph edited retest))
+    (data:record :before (assign before) :after (assign next-tasks)
+      :retained (data:get (data:get recovery :result) :met)
+      :reopen (data:column (data:get (data:get recovery :result) :open) :id)
+      :resume (assign resumed))))
+(define slots (data:get strategy:observations :capacity))
+(define crew (data:pick (= slots 1) (data:vector "x" "y" "z") (data:vector "a" "b" "c")))
+(define allocation (schedule crew slots))
+
+(define accepted
+  (data:record
+    :allocation allocation
+    :locals (data:vector (data:get (context:lookup first-child "limit") :value)
+                         (data:get (context:lookup second-child "limit") :value)
+                         (data:get (context:lookup updated "limit") :value))
+    :parents (data:vector (data:get old-answer :value)
+                          (data:get (context:parent second-child "limit") :value)
+                          (data:get (context:parent delegated "limit") :value))
+    :private (data:get (context:parent delegated "hidden") :status)
+    :forward (data:get (context:parent
+      (context:scope "recheck" (context:grant (context:scope "delegate" ask-root) names)) "limit") :source)
+    :pending (data:get pending-question :status)
+    :stale (data:get late :status) :leak (data:has? late :value)
+    :accepted (data:get (context:receive updated "limit" new-answer) :value)
+    :source (data:get new-answer :source)
+    :stamped (and (data:has? new-answer :versions) (data:has? new-answer :evidence))))

@@ -35,7 +35,7 @@
      return env
 --- a/experiments/world-search/observatory/allocation.clj
 +++ b/experiments/world-search/observatory/allocation.clj
-@@ -22,6 +22,25 @@
+@@ -22,6 +22,40 @@
       :bootstrap (search/prepare-query template :bootstrap)
       :continue (search/prepare-query template :continue)
       :original-author base :order-author orders :author (str orders "\n" (source "outcomes"))}))
@@ -52,16 +52,31 @@
 +      (throw (ex-info "Portfolio module changed" {:module file})))
 +    source))
 +
++(defn- object-defaults [plan {:keys [object-version output-max]}]
++  ;; Explicit per-role rows take precedence. Both kinds of row pass
++  ;; through the same grant validator before an offer can be issued.
++  (if (and (= 1 object-version) (vector? (:credits plan)))
++    (let [specified (set (map :role (:outputs plan)))
++          extra (mapv (fn [role] {:role role :tokens output-max :json-object true})
++                      (remove specified (:credits plan)))]
++      (cond-> plan (seq extra) (update :outputs (fnil into []) extra)))
++    plan))
++
 +(defn with-offer [prepared library resource]
 +  ;; Only installed Lain code is compiled here. An isolated policy and its
 +  ;; continuation never cross this boundary, only validated data does.
 +  (if (nil? resource) prepared
-+    (let [template (search/open-flow library (installed-source resource))]
-+      (assoc prepared :transform (search/prepare-query template :next)))))
++    (let [template (search/open-flow library (installed-source resource))
++          query (search/prepare-query template :next)
++          objects? (true? (get-in template [:machine :ready 0 :state :json-actions]))]
++      (assoc prepared :transform
++             (if objects?
++               (fn [input] (object-defaults (query input) (:board input)))
++               query)))))
 
  (defn for-version [prepared version]
    ;; Historical replays select a trusted library, never the text in the trace.
-@@ -140,6 +159,48 @@
+@@ -140,6 +174,48 @@
                 rows)
         (apply distinct? (map :role rows))))
 
@@ -81,7 +96,7 @@
 +      {:version version :error "A rescue needs a continuation and an entry label from 0 to 65535"}
 +      (and bounded? (not (outputs? (:outputs plan) (:credits lease) observations)))
 +      {:version version :error "Expected distinct credited roles and output limits within the grant range"}
-+      (and briefed? (not (brief? (:brief plan))))
++      (and briefed? (not (brief? (:brief plan) observations)))
 +      {:version version :error "Invalid worker brief"}
 +      (and alarm? (not (and (#{true :sample} (:alarm plan)) (true? (:continuation answer))
 +                            (seq (:timeline observations)) (:roster observations)
@@ -110,7 +125,7 @@
  (defn proposal!
    "Only the isolated worker interprets source. Rebuild a captured callback
     from its ordered observation history if another request displaced it."
-@@ -149,42 +210,17 @@
+@@ -149,42 +225,17 @@
        (let [query (cond-> (assoc declaration :observations observations :timed? true :allow-resample true)
                      allow-restart (assoc :allow-restart true))
              answer (query! query)
@@ -129,7 +144,7 @@
 -          {:version version :error "A rescue needs a continuation and an entry label from 0 to 65535"}
 -          (and bounded? (not (outputs? (:outputs plan) (:credits lease) observations)))
 -          {:version version :error "Expected distinct credited roles and output limits within the grant range"}
--          (and briefed? (not (brief? (:brief plan))))
+-          (and briefed? (not (brief? (:brief plan) observations)))
 -          {:version version :error "Invalid worker brief"}
 -          (and alarm? (not (and (#{true :sample} (:alarm plan)) (true? (:continuation answer))
 -                                (seq (:timeline observations)) (:roster observations)

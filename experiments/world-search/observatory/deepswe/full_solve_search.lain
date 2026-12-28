@@ -1,0 +1,77 @@
+;; One scalar observation per child Situation. Indices refer to the
+;; immutable ordered test receipts of this batch, never to a worker forever.
+(define strategy:search true)
+(define evidence:world
+  (strategy:fork strategy:root
+    "(define alternatives
+       (network [results]
+         (let-cell [candidate valid]
+           (define valid (= (data:at results candidate) 0))
+           (data:record
+             :choices (data:vector (domain (cell:reference candidate)
+                               (range 0 (- (data:count results) 1))))
+             :test (require valid)
+             :outputs (data:vector (cell:reference candidate))))))
+     (define collect
+       (network [n xs]
+         (if (= n 0) (alternatives xs)
+           (data:record :next (strategy:instrument
+             (network [code] (collect (- n 1) (data:add xs code))))))))
+     (define eligible (strategy:instrument (network [n] (collect n (data:vector)))))"))
+(define evidence:feed
+  (network [question remaining]
+    (if (data:empty? remaining) question
+      (evidence:feed (strategy:advance question :next (data:first remaining))
+                     (data:rest remaining)))))
+(define evidence:search
+  (network [tests]
+    (define seed (strategy:trial evidence:world "eligible" (data:count tests)))
+    (define question (evidence:feed seed (data:column tests :exit)))
+    (study:run ddb question (data:vector 0))))
+
+;; Select a result only when the isolated solver has completely classified
+;; this set of alternatives. One trial outcome is bound to each exact check.
+(define evidence:decide
+  (network [rows]
+    (let-cell [result indices targets accepted failed complete]
+      (define result (evidence:search rows))
+      (define indices (range 0 (- (data:count rows) 1)))
+      (define targets (data:column rows :source))
+      (define accepted (data:column (data:records (data:vector :ix) (data:get result :answers)) :ix))
+      (define failed (data:exclude indices accepted))
+      (define complete
+        (and (data:includes? (data:vector :completed :unsatisfiable) (data:get result :status))
+             (= (data:count failed) (data:get result :recoveries))))
+      (data:pick complete
+        (data:record :confirmed (data:values (data:zipmap indices targets) accepted)
+                     :reopen (data:values (data:zipmap indices targets) failed))
+        (data:record :inconclusive targets)))))
+
+(define evidence:request
+  (network [rows b]
+    (let-cell [clock after fresh tests unresolved candidates classify next]
+      (define clock (data:get (data:merge (data:record :save-clock (data:vector 0))
+        (data:get (data:merge (data:record :measurements (data:record)) b) :measurements)) :save-clock))
+      (define after (data:at-most (data:column rows :id) (data:first clock)))
+      (define fresh (data:exclude rows (data:where-in rows (data:vector :id) after)))
+      (define tests (data:supersets fresh (data:record :kind "probe")))
+      (define candidates (data:where-in tests (data:vector :exit) (data:vector 0 1)))
+      (define unresolved (data:column (data:exclude tests candidates) :source))
+      (define classify
+        (network [checks]
+          (let-cell [choice data offer]
+            (define choice (evidence:decide checks))
+            (define data (data:merge choice (data:record :watch-direct true
+              :inconclusive (data:concat unresolved
+                (data:get (data:merge (data:record :inconclusive (data:vector)) choice) :inconclusive)))))
+            (define offer (allocation:resample
+              (data:put (allocation:offer (data:vector) (data:vector) 0) :brief data)))
+            (data:pick (data:has? choice :confirmed)
+              (data:put offer :trials (data:vector (data:get choice :confirmed) (data:get choice :reopen)))
+              offer))))
+      (define next
+        (network [checks]
+          (allocation:resample
+            (data:put (allocation:offer (data:vector) (data:vector) 0)
+              :brief (data:record :watch-direct true :inconclusive unresolved)))))
+      ((data:pick (data:empty? candidates) next classify) candidates))))

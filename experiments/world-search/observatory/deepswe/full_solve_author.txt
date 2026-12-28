@@ -1,0 +1,18 @@
+Start the DDB search now. Send ONE JSON object. Start from the goal and its
+prerequisites. Give shared work one owner. Use additional workers for distinct
+strategies that can run independently. One worker is fine. Bind each to a
+prediction, an alternative and an observable result. Preserve independent
+work. Each candidate must implement, test, git commit and submit in its /app.
+
+Shape {"action":"start","workers":{"left":"COMMAND"},"notes":{"left":"PREDICTION. If false, try ALTERNATIVE. Implement, test, commit and submit."},"checks":["left"]}
+
+Replace placeholders. Choose any workers from board.roster.authors. Commands
+run verbatim. List workers in checks only for real predicates. Use exit 0 for
+support, 1 for contradiction and other codes for uncertainty. Each named
+check requires a note. Include only workers you start. The check exit is
+public. Checking for a name or file is discovery. Omit checks for discovery.
+Ask workers to test behavior via share with a probe signal as they implement.
+Aim for a working edit early. Use the smallest action that advances the goal.
+
+Without source the installed Lain plan runs study:run ddb on fresh checks.
+Optional source replaces it with a complete Lain plan. Never send tool tags.

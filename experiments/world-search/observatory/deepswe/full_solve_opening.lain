@@ -1,0 +1,26 @@
+;; The owner bounds the solve, each grant and the total number of calls.
+;; A rejection consumes its own turn and leaves future grants available.
+(define supervise:author
+  (network [b]
+    (define team (data:vector "architect"))
+    (define remaining (data:get (data:get b :clock) :remaining-ms))
+    ;; An alarm is a time to sample again, not a worker deadline.
+    (define offer
+      (data:put (allocation:offer team team (step:min remaining 7200000)) :alarm :sample))
+    (define structured
+      (network [o]
+        (data:put o :outputs
+          (data:vector (data:record :role "architect" :tokens (data:get b :output-max)
+                                    :json-object true)))))
+    (define keep (network [o] o))
+    (define format (data:pick (data:equal? (data:get b :object-version) 1) structured keep))
+    (data:pick (data:has? b :registers) (format offer)
+      (data:record :error "A registered observation channel is required"))))
+(define supervise:open
+  (network [rows b]
+    (define ready (data:equal? (portfolio:ready b) (data:vector "architect")))
+    ((data:pick ready (portfolio:repeat supervise:author) evidence:request) rows b)))
+(define plan
+  (plan:run supervise:author
+    (network [rows b]
+      ((data:pick (data:has? b :measurements) evidence:request supervise:open) rows b))))

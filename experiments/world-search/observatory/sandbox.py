@@ -38,6 +38,7 @@ for folder in ("propagators", "graph"):
 args += ["--ro-bind", str(root / "world"), "/libsrc/world",
          "--ro-bind", str(root / "observatory/scene.clj"), "/libsrc/observatory/scene.clj",
          "--ro-bind", str(root / "observatory/strategies.lain"), "/libsrc/observatory/strategies.lain",
+         "--ro-bind", str(root / "observatory/contexts.lain"), "/libsrc/observatory/contexts.lain",
          "--ro-bind", str(root / "observatory/study.lain"), "/libsrc/observatory/study.lain",
          "--ro-bind", str(root / "observatory/history.lain"), "/libsrc/observatory/history.lain",
          "--ro-bind", str(root / "observatory/feedback.lain"), "/libsrc/observatory/feedback.lain",

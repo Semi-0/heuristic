@@ -1,0 +1,19 @@
+;; Compose one independent choice with the same question used by the direct plan.
+(define seed (strategy:trial evidence:world "eligible" (data:count strategy:events)))
+(define tested (evidence:feed seed (data:column strategy:events :exit)))
+(define expanded
+  (strategy:fork (data:get tested :situation)
+    "(define writer (let-cell [channel] (cell:reference channel)))"))
+(define writer (data:get (observe expanded "writer") :value))
+(define problem (data:get tested :value))
+(define options (data:add (data:get problem :choices) (domain writer (data:vector 0 1))))
+(define pair (data:add (data:get problem :outputs) writer))
+(define extended (data:put (data:put problem :choices options) :outputs pair))
+(define question (data:put (data:put tested :situation expanded) :value extended))
+(define forward (study:run ddb question (data:vector 0 1)))
+(define reverse (study:run ddb question (data:vector 1 0)))
+(define summary
+  (network [result]
+    (data:select result (data:vector :answers :status :tells :recoveries :pruned :jumps :resolutions))))
+(define accepted (data:record :forward (summary forward) :reverse (summary reverse)
+                              :same (study:equivalent? forward reverse)))

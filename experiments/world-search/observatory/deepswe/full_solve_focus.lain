@@ -1,0 +1,9 @@
+;; A focus signal changes the work and withdraws a stale reply. It must
+;; preserve the deadline already chosen for this particular worker.
+(define supervise:focus
+  (network [role]
+    (step:edit role
+      (network [row b]
+        (define task (data:put row :milestone "Narrow to a reproducer and share one finding"))
+        (define active (data:put (data:put task :reply "") :state "active"))
+        (data:put active :fence (data:vector role (data:get b :turn)))))))
