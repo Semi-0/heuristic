@@ -18,7 +18,7 @@ Run with `experiments/dependency-context/run.sh reuse /absolute/path/to/new-evid
 
 All three setup generations passed admission and all 27 execution checks. Shared setup took 35.6 seconds, 477 prompt tokens and 1,429 generated tokens across the three episodes. All six selected questions used one archive read before executing the appropriate two original functions. Initial selected packets were 632–635 tokens versus 1,291–1,294 for full history. Selected used 5.8% more cumulative input and 2.84 times the generated tokens. The dataset fits comfortably within the context window. The experiment leaves long-history costs and the need for a production compaction fallback open.
 
-All 18 scheduled scores, independent expected amounts and provider usage sums were reconciled. The live JVM exited with a reader error after writing the last score. The outer launcher had been reindented while that JVM was still reading it. [Per-question scores and setup measurements](../experiments/dependency-context/reuse-measured.json). [Raw evidence](/home/lain/reports/lain-reuse-20261126).
+All 18 scheduled scores, independent expected amounts and provider usage sums were reconciled. The live JVM exited with a reader error after writing the last score. The outer launcher had been reindented while that JVM was still reading it. [Per-question scores and setup measurements](../experiments/dependency-context/reuse-measured.json). Raw evidence (`$HOME/reports/lain-reuse-20261126`).
 
 A fresh JVM loaded the saved launcher and completed the separate scripted overlap-selected control with six passing questions and its mutation check, exit code 0.
 

@@ -103,15 +103,15 @@ separate from live graph garbage collection or suspended-state restoration.
   [composition](../experiments/context.lain), [storage](../src/lain_harness/context_store.clj),
   [inspection](../src/lain_harness/context_inspection.clj), [IO/validation](../src/lain_harness/context_runtime.clj),
   [transport/tokenizer](../src/lain_harness/context_transport.clj), [trial driver](../tools/probe_context.clj).
-- [Evidence directory](/home/lain/reports/heuristic-context-20261117),
-  [machine-readable summary](/home/lain/reports/heuristic-context-20261117/summary.json),
-  [core source equality](/home/lain/reports/heuristic-context-20261117/core-source-comparison.json).
+- Evidence directory (`$HOME/reports/heuristic-context-20261117`),
+  machine-readable summary (`$HOME/reports/heuristic-context-20261117/summary.json`),
+  core source equality (`$HOME/reports/heuristic-context-20261117/core-source-comparison.json`).
   All conditions have matching core source hashes; the later driver change only
   improves retention. Each trial retains its frozen source and SHA-256 manifest.
-- [Controlled checks](/home/lain/reports/heuristic-context-20261117/checks-28.log),
-  [index receipt checks](/home/lain/reports/heuristic-context-20261117/checks-29.log),
-  [regressions](/home/lain/reports/heuristic-context-20261117/checks-30.log),
-  [offline reconciliation](/home/lain/reports/heuristic-context-20261117/recovery.log).
+- Controlled checks (`$HOME/reports/heuristic-context-20261117/checks-28.log`),
+  index receipt checks (`$HOME/reports/heuristic-context-20261117/checks-29.log`),
+  regressions (`$HOME/reports/heuristic-context-20261117/checks-30.log`),
+  offline reconciliation (`$HOME/reports/heuristic-context-20261117/recovery.log`).
   Earlier failed/interrupted diagnostics remain below and in their original logs.
 - [Offline reconciliation tool](../tools/recover_context.clj) and
   [summary/reuse evaluator](../tools/report_context.clj). One report invocation used
@@ -234,7 +234,7 @@ performance benefit requires repeated matched sequences.
 
 The user enabled host access and requested continuation. The exact reservation
 left by the sandbox-denied launch was reconciled after observing its unit absent,
-inactive and MainPID zero. Evidence: `/home/lain/reports/heuristic-context-20261117/launch-reconciliation.json`.
+inactive and MainPID zero. Evidence: `$HOME/reports/heuristic-context-20261117/launch-reconciliation.json`.
 No service was restarted. The first guarded JVM attempt exposed a launcher
 classpath omission. The corrected launcher passed four storage/inspection tests,
 30 assertions (`checks-2.log`). This supersedes the earlier verification block.

@@ -1,6 +1,6 @@
 # Small Lain experiment scheduler
 
-Current replacement: [Lain ingress and isolated observers](reactive_scheduler/README.md). The earlier monitor described below is preserved for rollback; its pilot already completed. Deployment receipt: `/home/lain/reports/heuristic-scheduler-20261115/ingress-deployment/result.json`.
+Current replacement: [Lain ingress and isolated observers](reactive_scheduler/README.md). The earlier monitor described below is preserved for rollback; its pilot already completed. Deployment receipt: `$HOME/reports/heuristic-scheduler-20261115/ingress-deployment/result.json`.
 
 `policy.lain` (12 lines) owns wait/launch/wake/done decisions. `engine.clj` installs
 it with public `session-extension` / `extend-session`, then advances one versioned
@@ -17,7 +17,7 @@ never chooses experimental questions, replies or model repair phases.
 ## Deployed instance
 
 - Service: `heuristic-experiment-scheduler.service` (user service).
-- Config: `/home/lain/reports/heuristic-scheduler-20261114/pilot-config.json`.
+- Config: `$HOME/reports/heuristic-scheduler-20261114/pilot-config.json`.
 - State/decision/notification receipts: sibling `pilot/` directory.
 - Attached job: the already authorized `corrected-2` cumulative pilot.
 - Destination: this user's existing Codex thread, explicitly configured by ID.
@@ -71,7 +71,7 @@ A guarded launch smoke uses synthetic idle telemetry and a real `/usr/bin/true`
 managed job. The end-to-end wake smoke observes a real completed test receipt,
 evaluates Lain and queues a labelled message to the actual configured thread.
 
-Evidence: `/home/lain/reports/heuristic-scheduler-20261114/`, especially `tests.log`,
+Evidence: `$HOME/reports/heuristic-scheduler-20261114/`, especially `tests.log`,
 `launch-test.log`, `smoke/status.json`, `smoke/wake-receipt.json`. The initial test
 had an unclosed stdout pipe warning; the adapter was corrected and the focused
 suite rerun cleanly. Formatter/linter report zero errors/warnings for engine.clj.

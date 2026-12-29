@@ -89,7 +89,7 @@ The shared clock/parent remain alive. No experiment process is restarted.
 ## Evidence
 
 Clean Lain runtime pin `3c3f643`. Local evidence root:
-`/home/lain/reports/heuristic-scheduler-20261115/`.
+`$HOME/reports/heuristic-scheduler-20261115/`.
 
 - `disk-tasks-2`: initial disk effect, ten completions; parent unchanged at 595 nodes
   and two effect receipts; all sampled child owners/networks collected.
@@ -119,15 +119,15 @@ monitoring. Completion files and abandoned producer replies can grow on disk.
 ## Service operation
 
 Service: `heuristic-experiment-scheduler.service`. Deployment status and rollback
-instructions are recorded in `/home/lain/reports/heuristic-scheduler-20261115/deployment/`.
-Production configuration: `/home/lain/.local/state/lain-scheduler/config.json`.
-Queue: `/home/lain/.local/state/lain-scheduler/queue`.
+instructions are recorded in `$HOME/reports/heuristic-scheduler-20261115/deployment/`.
+Production configuration: `$HOME/.local/state/lain-scheduler/config.json`.
+Queue: `$HOME/.local/state/lain-scheduler/queue`.
 
 ```sh
 systemctl --user status heuristic-experiment-scheduler.service
 systemctl --user stop heuristic-experiment-scheduler.service
 python3 tools/scheduler/disk_tasks/queue.py \
-  /home/lain/.local/state/lain-scheduler/queue /absolute/path/to/task.json
+  $HOME/.local/state/lain-scheduler/queue /absolute/path/to/task.json
 ```
 
 The previous pilot already delivered its completion event. It is not re-enqueued

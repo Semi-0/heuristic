@@ -25,7 +25,7 @@ Correction is confined to the copied experiment seeds: system content comes from
 
 ## Evidence locations (local, not repository dependencies)
 
-- Working report: `/home/lain/reports/heuristic-cumulative-20261114/RESULTS.md`.
+- Working report: `$HOME/reports/heuristic-cumulative-20261114/RESULTS.md`.
 - Exact HTTP failure: `diagnosis/probe-request.json`, `diagnosis/probe-response.body`, `diagnosis/probe-http.json` beneath that directory.
 - Corrected seed diff and hashes: `corrected-2/seed-only.diff`, `corrected-2/manifest.json`.
 - Current environment seeds: `corrected-2/harness/retained.lain`, `corrected-2/harness/fresh.lain`.
@@ -81,7 +81,7 @@ both idle wait and transport. The harness/seeds remain byte-identical to correct
 Retained will not be rerun: its historical 3/3 correct result is the comparison arm.
 It produced no reusable callable; q1/q2 constructed separate networks, so cumulative
 reuse is not yet shown. Evidence and automatic side-by-side report:
-`/home/lain/reports/heuristic-cumulative-20261114/fresh-rerun-20261115/`.
+`$HOME/reports/heuristic-cumulative-20261114/fresh-rerun-20261115/`.
 The deployed Lain scheduler watches the terminal receipt. No automatic retry,
 watchdog reset, kernel/heuristic implementation change, commit or push.
 
@@ -102,7 +102,7 @@ exception occurred. Job receipt: exit 0, not interrupted, 12 min 19.995 s wall,
 noncontemporaneous arm timings are not a performance comparison.
 
 Side-by-side report:
-`/home/lain/reports/heuristic-cumulative-20261114/fresh-rerun-20261115/RESULTS.md`.
+`$HOME/reports/heuristic-cumulative-20261114/fresh-rerun-20261115/RESULTS.md`.
 The scheduler delivered the terminal event and receipts were reviewed. No additional
 attempt, restart, kernel change, commit or push. Next scientific question is whether
 a task/context elicits a reusable abstraction; no new experiment is authorized here.

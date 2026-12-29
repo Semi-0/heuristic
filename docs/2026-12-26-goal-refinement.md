@@ -4,7 +4,7 @@ Follow-up at 06:13 CET. [Evaluator preparation](2026-12-26-renewal.md) breaks do
 
 December 26, 2026. **A worker can add a dependency graph to one existing task while an independent peer keeps its original lease.** A combined replay reproduced all nine recorded Django checkpoints. A separate scripted worker used the ordinary solve endpoint to revise the graph and reach a verified product.
 
-[Flash’s original Django split](/home/lain/reports/lain-deepswe-20261225/goal-refinement/django.html#event-3) · [Scripted worker revision](/home/lain/reports/lain-deepswe-20261225/goal-refinement/replay.html#event-17) · [Desktop](/home/lain/reports/lain-deepswe-20261225/goal-refinement/django-1344.png) · [Phone](/home/lain/reports/lain-deepswe-20261225/goal-refinement/django-390.png)
+Flash’s original Django split (`$HOME/reports/lain-deepswe-20261225/goal-refinement/django.html#event-3`) · Scripted worker revision (`$HOME/reports/lain-deepswe-20261225/goal-refinement/replay.html#event-17`) · Desktop (`$HOME/reports/lain-deepswe-20261225/goal-refinement/django-1344.png`) · Phone (`$HOME/reports/lain-deepswe-20261225/goal-refinement/django-390.png`)
 
 ## Policy interface
 
@@ -21,7 +21,7 @@ The [allocation boundary](../experiments/world-search/observatory/allocation.clj
 
 ## Reconstructing the historical Django graph
 
-The [earlier replay](2026-12-26-goal-trees.md) evaluated the parent and child separately. The [combined check](/home/lain/reports/lain-deepswe-20261225/goal-refinement/joint.clj) now retains the parent’s source as a Situation, restores it at revision, opens the second exact Flash program in a sibling Situation and combines both returned task trees in Lain. It compares all task fields and the merged open and reported sets with the [journal projection](/home/lain/reports/lain-deepswe-20261225/goal-refinement/stages.log).
+The [earlier replay](2026-12-26-goal-trees.md) evaluated the parent and child separately. The combined check (`$HOME/reports/lain-deepswe-20261225/goal-refinement/joint.clj`) now retains the parent’s source as a Situation, restores it at revision, opens the second exact Flash program in a sibling Situation and combines both returned task trees in Lain. It compares all task fields and the merged open and reported sets with the journal projection (`$HOME/reports/lain-deepswe-20261225/goal-refinement/stages.log`).
 
 | Historical event | Open tasks after that event |
 | --- | --- |
@@ -35,7 +35,7 @@ The [earlier replay](2026-12-26-goal-trees.md) evaluated the parent and child se
 | Original probe received | Patch |
 | Patch received | None |
 
-The [two original replies](/home/lain/reports/lain-deepswe-20261225/goal-trees/archive.sha256) came from `graph-2rum4eoy`, Django 12155, `qwen3.8-flash-next`, temperature 1, thinking on, xhigh effort and 12,288 completion tokens. Both sources were matched byte for byte to the journal. The historical page uses the old journal timestamps and excludes hypothetical continuations. Select a child to inspect its original source. These are declarations and receipts, with no new score or inference.
+The two original replies (`$HOME/reports/lain-deepswe-20261225/goal-trees/archive.sha256`) came from `graph-2rum4eoy`, Django 12155, `qwen3.8-flash-next`, temperature 1, thinking on, xhigh effort and 12,288 completion tokens. Both sources were matched byte for byte to the journal. The historical page uses the old journal timestamps and excludes hypothetical continuations. Select a child to inspect its original source. These are declarations and receipts, with no new score or inference.
 
 The replay supplied a controlled mapping from responsibilities to four workers and fed the recorded task IDs back as reports on fresh rosters. At the split all four branches were eligible. Reconstructing the evaluator twice gave the same decisions. The new combinator and binding policy were supplied by the test. The historical Flash author did not choose that API.
 
@@ -64,10 +64,10 @@ The evaluator was replaced before order nine. Its 10.638 seconds include startup
 
 An early harness had an unmatched delimiter and then chose a name already bound by the standard library. The next attempt reconstructed the full seven-row vector but left the plan unresolved. Reducing the input to one computed row still failed. Seven directly constructed rows worked. Changing only the check also failed. Selecting callable networks before dispatch in the resolver settled six diagnostic shapes, including the combined graph. A further nested refinement initially stalled. Applying the same approach inside child insertion fixed it. These observations isolate working Lain compositions without identifying a kernel defect.
 
-The timed scripted solve used [the earlier single-level implementation](/home/lain/reports/lain-deepswe-20261225/goal-refinement/measured.lain). The [final isolated replay](../experiments/world-search/observatory/deepswe/check_refinement.clj) matched all 35 lease entries and 11 orders, with forced reconstruction before orders five and nine. It also checked a second level of nesting, inherited dependencies and four invalid inputs. The combined Django replay returned identical projections before and after the nested fix. The replay verifies decisions and does not retime the final implementation.
+The timed scripted solve used the earlier single-level implementation (`$HOME/reports/lain-deepswe-20261225/goal-refinement/measured.lain`). The [final isolated replay](../experiments/world-search/observatory/deepswe/check_refinement.clj) matched all 35 lease entries and 11 orders, with forced reconstruction before orders five and nine. It also checked a second level of nesting, inherited dependencies and four invalid inputs. The combined Django replay returned identical projections before and after the nested fix. The replay verifies decisions and does not retime the final implementation.
 
 - All 21 [differential cases](../experiments/world-search/observatory/deepswe/check_goal_batches.clj) passed. Twenty-eight decisions from earlier product and team-selection controls matched, including direct work.
-- Seven [tampered copies](/home/lain/reports/lain-deepswe-20261225/goal-refinement/negative.log) were rejected. The tested changes cover stale source, incorrect ownership, loss of a peer, a missing dependency, a false sender, missing feedback and a weakened proof receipt.
+- Seven tampered copies (`$HOME/reports/lain-deepswe-20261225/goal-refinement/negative.log`) were rejected. The tested changes cover stale source, incorrect ownership, loss of a peer, a missing dependency, a false sender, missing feedback and a weakened proof receipt.
 - The flow, world and search suites passed 320 assertions in 29 tests. Three allocation tests passed 32 assertions. The focused Python suite passed 56 tests. Firefox at 390 and 1,344 pixels checked both bookmarks, child labels, original source, backward playback, the private fixture and staged feed updates.
 
-Workspace base `55e2c88` with local changes, embedded runtime `9f8516b`, no kernel edits. [Source pins](/home/lain/reports/lain-deepswe-20261225/goal-refinement/sources.sha256) · [Read-only audit](/home/lain/reports/lain-deepswe-20261225/goal-refinement/check.sh) · [Results](/home/lain/reports/lain-deepswe-20261225/goal-refinement/verified.txt). The audit rechecks the previous evidence chain, projections, mutations and private pages, and verifies saved evaluator logs without running the workload again.
+Workspace base `55e2c88` with local changes, embedded runtime `9f8516b`, no kernel edits. Source pins (`$HOME/reports/lain-deepswe-20261225/goal-refinement/sources.sha256`) · Read-only audit (`$HOME/reports/lain-deepswe-20261225/goal-refinement/check.sh`) · Results (`$HOME/reports/lain-deepswe-20261225/goal-refinement/verified.txt`). The audit rechecks the previous evidence chain, projections, mutations and private pages, and verifies saved evaluator logs without running the workload again.

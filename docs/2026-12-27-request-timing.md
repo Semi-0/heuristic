@@ -4,7 +4,7 @@ December 27, 2026. **Historical evidence only.** The [current DeepSWE research t
 
 ## Which times differed
 
-The [reconstructed comparison](/home/lain/reports/lain-swe-observatory/request-time-20261227/request.json) matches the [previous score](2026-12-26-paired-clocks.md). Within two hours DDB solved three of three and historical Heuristic solved two. Each matched issue had a passing grade on both sides. Times below include the work from each recorded start through submission. The last two columns add recorded grading durations.
+The reconstructed comparison (`$HOME/reports/lain-swe-observatory/request-time-20261227/request.json`) matches the [previous score](2026-12-26-paired-clocks.md). Within two hours DDB solved three of three and historical Heuristic solved two. Each matched issue had a passing grade on both sides. Times below include the work from each recorded start through submission. The last two columns add recorded grading durations.
 
 | Issue | DDB seconds | Heuristic seconds | Matched | DDB with grading | Heuristic with grading |
 |---|---:|---:|---|---:|---:|
@@ -33,18 +33,18 @@ Heuristic returned 14 replies on matched issues with 102,158 completion tokens, 
 
 ## Source and verification
 
-Both arms used qwen3.8-flash-next with thinking enabled, xhigh effort and temperature 1.0. Heuristic used one worker with no explicit reply cap. [DDB settings](/home/lain/reports/lain-swe-observatory/graph-mo4de0nm/protocol.json) allowed two workers with independent 7,200 s deadlines and 12,288 output tokens per call. The archive establishes no common context ceiling. The DDB run used the earlier exploration policy without a live planner. No agent invoked adaptive hypothesis selection. Different prompts, settings, dates and worker counts limit attribution.
+Both arms used qwen3.8-flash-next with thinking enabled, xhigh effort and temperature 1.0. Heuristic used one worker with no explicit reply cap. DDB settings (`$HOME/reports/lain-swe-observatory/graph-mo4de0nm/protocol.json`) allowed two workers with independent 7,200 s deadlines and 12,288 output tokens per call. The archive establishes no common context ceiling. The DDB run used the earlier exploration policy without a live planner. No agent invoked adaptive hypothesis selection. Different prompts, settings, dates and worker counts limit attribution.
 
-The [strict score importer](../experiments/world-search/observatory/swe/compare_archive.py) now rejects the archive because the original watchdog receipt has rotated out of local storage. The [service log](/home/lain/reports/lain-swe-observatory/request-time-20261227/job.log) preserves startup and resource use. It cannot independently confirm exit status. The [December 25 review](/home/lain/reports/lain-swe-observatory/launch-2026-12-25-0309/review/index.json) recorded completion. No receipt was recreated. The new output leaves the watchdog field null.
+The [strict score importer](../experiments/world-search/observatory/swe/compare_archive.py) now rejects the archive because the original watchdog receipt has rotated out of local storage. The service log (`$HOME/reports/lain-swe-observatory/request-time-20261227/job.log`) preserves startup and resource use. It cannot independently confirm exit status. The December 25 review (`$HOME/reports/lain-swe-observatory/launch-2026-12-25-0309/review/index.json`) recorded completion. No receipt was recreated. The new output leaves the watchdog field null.
 
-The separate task check requires the prior comparison and its [recorded digest](/home/lain/reports/lain-deepswe-20261225/paired-clocks/receipts.sha256) in this case. It compares all reconstructed scores, verifies task and trace identities and checks the grade and timing records. The [independent check](/home/lain/reports/lain-swe-observatory/request-time-20261227/check.py) also reconciled [all six grades and all three selected checks](/home/lain/reports/lain-swe-observatory/request-time-20261227/check.log). Each selected command exited 1 on base and 0 on the winning patch. Overlap differed from the earlier polling audit by less than 10 ms per issue because that audit used collection time and submission as endpoints.
+The separate task check requires the prior comparison and its recorded digest (`$HOME/reports/lain-deepswe-20261225/paired-clocks/receipts.sha256`) in this case. It compares all reconstructed scores, verifies task and trace identities and checks the grade and timing records. The independent check (`$HOME/reports/lain-swe-observatory/request-time-20261227/check.py`) also reconciled all six grades and all three selected checks (`$HOME/reports/lain-swe-observatory/request-time-20261227/check.log`). Each selected command exited 1 on base and 0 on the winning patch. Overlap differed from the earlier polling audit by less than 10 ms per issue because that audit used collection time and submission as endpoints.
 
 From the Observatory SWE directory, using the existing evaluation Python environment, the read-only invocation is
 
 ```sh
-python3 -B request_timing.py /home/lain/reports/lain-swe-observatory/graph-mo4de0nm \
-  --previous /home/lain/reports/lain-deepswe-20261225/paired-clocks/swe.json \
+python3 -B request_timing.py $HOME/reports/lain-swe-observatory/graph-mo4de0nm \
+  --previous $HOME/reports/lain-deepswe-20261225/paired-clocks/swe.json \
   --sha256 5d596bf407230ecf73e08cb20ff100b2d0cfa2aab8354955b6d4c5c5686769f2
 ```
 
-[Source and evidence digests](/home/lain/reports/lain-swe-observatory/request-time-20261227/sources.sha256) accompany [nine SWE tests](/home/lain/reports/lain-swe-observatory/request-time-20261227/scorer-tests.log) and [48 DeepSWE timing and observer tests](/home/lain/reports/lain-swe-observatory/request-time-20261227/clock-tests.log). Workspace base `55e2c88` plus local work, runtime `9f8516b` clean. No kernel changes.
+Source and evidence digests (`$HOME/reports/lain-swe-observatory/request-time-20261227/sources.sha256`) accompany nine SWE tests (`$HOME/reports/lain-swe-observatory/request-time-20261227/scorer-tests.log`) and 48 DeepSWE timing and observer tests (`$HOME/reports/lain-swe-observatory/request-time-20261227/clock-tests.log`). Workspace base `55e2c88` plus local work, runtime `9f8516b` clean. No kernel changes.

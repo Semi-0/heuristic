@@ -83,7 +83,7 @@ tools/check_quality.sh
 
 The full test command includes the canonical conversation test and currently fails. The UUID workaround is process-local and changes no deployed dependency files. Quality tools are pinned to clj-kondo 2026.08.04 and cljfmt 0.16.6.
 
-The [runtime patch](../runtime/streaming-extension.patch) targets `5b5e4809c67902fd890d1d5ebc4f02ae19a55a2a` and is developed only in `/home/lain/projects/lain-harness-runtime`. No deployment, merge or service restart was performed. Native and mutable boundaries are listed in [docs/native-boundaries.md](../docs/native-boundaries.md).
+The [runtime patch](../runtime/streaming-extension.patch) targets `5b5e4809c67902fd890d1d5ebc4f02ae19a55a2a` and is developed only in `$HOME/projects/lain-harness-runtime`. No deployment, merge or service restart was performed. Native and mutable boundaries are listed in [docs/native-boundaries.md](../docs/native-boundaries.md).
 
 The archived Blazux configuration was checked on 2026-11-04. Access outside the restricted tool sandbox returned `qwen3.8-flash-next` from `http://127.0.0.1:18320/v1/models`. A live coded conversation has not been attempted because the deterministic harness path is not passing.
 

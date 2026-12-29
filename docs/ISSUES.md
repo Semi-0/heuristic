@@ -14,7 +14,7 @@ The current [declared checks](2026-12-28-ddb-evidence.md) bind predictions to wo
 
 The [SCC search audit](2026-12-28-scc-pair.md) found an evidence gap. Direct supervision can assign and redirect workers without testing an explicit hypothesis. Question turns omit the search guide. The worker guide describes peer signals but leaves out which labels request immediate review. A passing patch alone cannot demonstrate that the planner used DDB.
 
-The [archived SCC revision](/home/lain/reports/lain-deepswe-20261225/scc-actions-20261228/correction.log) now passes with its 254-character milestone. The [mock worker request](/home/lain/reports/lain-deepswe-20261225/scc-actions-20261228/planner.log) carries the JSON format. A generated object can still be malformed, incomplete or semantically wrong. Review the [live evidence](2026-12-28-scc-pair.md) separately from the controls.
+The archived SCC revision (`$HOME/reports/lain-deepswe-20261225/scc-actions-20261228/correction.log`) now passes with its 254-character milestone. The mock worker request (`$HOME/reports/lain-deepswe-20261225/scc-actions-20261228/planner.log`) carries the JSON format. A generated object can still be malformed, incomplete or semantically wrong. Review the [live evidence](2026-12-28-scc-pair.md) separately from the controls.
 
 The [10:54 DDB audit](2026-12-28-scc-pair.md) found an overlong milestone rejected by the brief validator and unstructured worker requests despite a JSON action contract. The planner received the rejection but lacked the reason for the field limit.
 
@@ -132,7 +132,7 @@ The [worker review hint](2026-12-27-worker-review.md) adds 918 bytes of policy s
 
 The [paired view](2026-12-27-autolith-comparison.md) reads provisional terminal records. Only the independent audit checks the underlying verifier files. The [earlier author prompt](2026-12-26-responsive-entry.md) is stale. Use the current installed policy for a future freeze. Live performance, settlement and the effect of the new Lain policy remain unmeasured.
 
-The [DeepSWE comparison with Autolith](DDB-GOAL.md) has no graded pair yet. The [client bindings](/home/lain/reports/lain-deepswe-20261225/responsive-entry/bindings.json) establish matching task inputs only. The [stopped SCC run](2026-12-26-open-blazux.md) measures feedback. The [historical request analysis](2026-12-27-request-timing.md) uses other tasks, different generation limits and an earlier DDB policy. Neither establishes the speed of the current DDB policy against Autolith.
+The [DeepSWE comparison with Autolith](DDB-GOAL.md) has no graded pair yet. The client bindings (`$HOME/reports/lain-deepswe-20261225/responsive-entry/bindings.json`) establish matching task inputs only. The [stopped SCC run](2026-12-26-open-blazux.md) measures feedback. The [historical request analysis](2026-12-27-request-timing.md) uses other tasks, different generation limits and an earlier DDB policy. Neither establishes the speed of the current DDB policy against Autolith.
 
 The [planner time sample](2026-12-27-participant-clock.md) is the last settled request duration and can include an opening, a review or a retired call. An author choosing to reuse it as a forecast assumes similar work. The sample by itself cannot establish a useful estimate, a deadline or an improvement on real tasks.
 
@@ -354,7 +354,7 @@ The [three-task Flash comparison](2026-12-25-swe-observatory.md#final-results-fo
 
 [Question selection](2026-12-25-swe-observatory.md#choosing-the-next-measurement) avoided one diagnostic in four scripted cases. Each next launch took 8.97–9.47 seconds from the first shared reading. For cheap probes, planning can cost more than an extra probe. Minimizing survivors assumes that at least one hypothesis explains the observation. It ignores tool latency unless the preference network accounts for it. The general selector needs a declared binding per offer. The binary selector needs a row of forecasts and two known answers. A live author's ability to supply useful predictions, repair alternatives and cost estimates remains unmeasured.
 
-[Seven diagnosis controls](2026-12-25-swe-observatory.md#screening-competing-hypotheses) used a scripted author, preselected measurements and controlled publication order. A surviving explanation may still be wrong. [One such repair](/home/lain/reports/lain-swe-observatory/adaptive-diagnosis-2026-12-25/final.html#misleading-reading/learn-2) failed independent verification. Screening may spend more time than it saves on a small task. A published trace is limited to twelve initial candidates and eight visible inputs. Checking trace shape alone cannot detect a reversed result that still has the expected width. Private policy replay caught that alteration. Live hypothesis quality, cost and resolution remain unmeasured.
+[Seven diagnosis controls](2026-12-25-swe-observatory.md#screening-competing-hypotheses) used a scripted author, preselected measurements and controlled publication order. A surviving explanation may still be wrong. One such repair (`$HOME/reports/lain-swe-observatory/adaptive-diagnosis-2026-12-25/final.html#misleading-reading/learn-2`) failed independent verification. Screening may spend more time than it saves on a small task. A published trace is limited to twelve initial candidates and eight visible inputs. Checking trace shape alone cannot detect a reversed result that still has the expected width. Private policy replay caught that alteration. Live hypothesis quality, cost and resolution remain unmeasured.
 
 [A queued fallback](2026-12-25-swe-observatory.md#queuing-a-fallback-on-evidence) requires the operation in advance. Admission spends an actor, trial and one-use grant even when a rival wins. The time from trial publication to refutation includes scheduling. It may predict a rival's completion poorly. The local pairs held the competitor until cancellation, and one slow first dispatch increased the wall-time difference. Autonomous policy choice, net benefit over many tasks and the historical speed target remain open.
 
@@ -559,7 +559,7 @@ A concurrent waiting task did not block a deadline alert. Fresh-owner completed
 replay was suppressed; unfinished disk records were not automatically restarted.
 Injected persistence failure retained the active task. Format/lint: 0 errors and
 0 warnings. Guarded combined job exited 0, 50.240 s wall, 48.698 s CPU, 288.9 MiB
-peak. Evidence: `/home/lain/reports/heuristic-scheduler-20261115/disk-tasks-2/`.
+peak. Evidence: `$HOME/reports/heuristic-scheduler-20261115/disk-tasks-2/`.
 
 This is controlled IO, not real notification integration or deployment. Remaining
 gates: real durable notification adapter; process-kill/restart and reconciliation
@@ -588,10 +588,10 @@ format/lint passed. One real Codex smoke queued message
 and retired the child. The queued self-test subsequently arrived in this conversation and its recorded result was reviewed. This confirms delivery and follow-up in this thread, not disconnected-client or daemon-restart recovery.
 
 The replacement service uses the same name, `heuristic-experiment-scheduler.service`,
-with config `/home/lain/.local/state/lain-scheduler/config.json`. It monitors only;
+with config `$HOME/.local/state/lain-scheduler/config.json`. It monitors only;
 no experiment-launch capability. The previous pilot is finished and not requeued.
 Deployment health/result and backup unit are under
-`/home/lain/reports/heuristic-scheduler-20261115/deployment/`. Read its result.json
+`$HOME/reports/heuristic-scheduler-20261115/deployment/`. Read its result.json
 for confirmed service state; pre-deployment historical sections above are superseded.
 
 Remaining operational boundaries: ambiguous external delivery still needs verified
@@ -610,7 +610,7 @@ runner lease. `map-tasks` still selects the registered `:watch-task` Lain module
 it is not an arbitrary closure-taking operator.
 
 Independent queue/runtime observation streams connect to `log:append`. Logs are
-immutable JSON event files under `/home/lain/.local/state/lain-scheduler/queue/log/`.
+immutable JSON event files under `$HOME/.local/state/lain-scheduler/queue/log/`.
 A compiled negative control kept a request untouched without ingress; adding the
 network admitted it. Attaching observers later drained prior events. An injected
 sink failure did not stop a task. Command replay and duplicate-runner rejection
@@ -625,7 +625,7 @@ history claim. Observer failure retains the event until restart. Worker renewal,
 priority among admitted tasks, durable replay and manual ambiguity reconciliation
 remain unchanged.
 
-Evidence: `/home/lain/reports/heuristic-scheduler-20261115/ingress-final/`,
+Evidence: `$HOME/reports/heuristic-scheduler-20261115/ingress-final/`,
 `ingress-lease/`, `ingress-real/`. Formatting/lint, concurrent producers, fresh-process
 replay and crash/reconciliation checks passed. Deployment health/rollback is in
 `ingress-deployment/`; the previous disk scheduler is preserved. No experiment
@@ -646,7 +646,7 @@ both idle wait and transport. The harness/seeds remain byte-identical to correct
 Retained will not be rerun: its historical 3/3 correct result is the comparison arm.
 It produced no reusable callable; q1/q2 constructed separate networks, so cumulative
 reuse is not yet shown. Evidence and automatic side-by-side report:
-`/home/lain/reports/heuristic-cumulative-20261114/fresh-rerun-20261115/`.
+`$HOME/reports/heuristic-cumulative-20261114/fresh-rerun-20261115/`.
 The deployed Lain scheduler watches the terminal receipt. No automatic retry,
 watchdog reset, kernel/heuristic implementation change, commit or push.
 
@@ -667,7 +667,7 @@ exception occurred. Job receipt: exit 0, not interrupted, 12 min 19.995 s wall,
 noncontemporaneous arm timings are not a performance comparison.
 
 Side-by-side report:
-`/home/lain/reports/heuristic-cumulative-20261114/fresh-rerun-20261115/RESULTS.md`.
+`$HOME/reports/heuristic-cumulative-20261114/fresh-rerun-20261115/RESULTS.md`.
 The scheduler delivered the terminal event and receipts were reviewed. No additional
 attempt, restart, kernel change, commit or push. Next scientific question is whether
 a task/context elicits a reusable abstraction; no new experiment is authorized here.
@@ -675,27 +675,27 @@ a task/context elicits a reusable abstraction; no new experiment is authorized h
 
 ## Staged cumulative pilot — November 15
 
-Staging increases inference budget from three to nine calls per arm, confounding structure with extra compute. Prior one-call trials did not produce reusable callables. Planning parser is the existing EDN contract, not a general source repair mechanism. Scale remains conditional; no reuse claim yet. Evidence and executable Lain: [/home/lain/reports/heuristic-cumulative-20261114/staged-20261115](/home/lain/reports/heuristic-cumulative-20261114/staged-20261115/README.md).
+Staging increases inference budget from three to nine calls per arm, confounding structure with extra compute. Prior one-call trials did not produce reusable callables. Planning parser is the existing EDN contract, not a general source repair mechanism. Scale remains conditional; no reuse claim yet. Evidence and executable Lain: $HOME/reports/heuristic-cumulative-20261114/staged-20261115 (`$HOME/reports/heuristic-cumulative-20261114/staged-20261115/README.md`).
 
 
 ## Staged pilot terminal review — November 15
 
-Real-model stage drift: retained q3 returned explanatory prose; fresh q2 generalization returned bare ANSWER text despite phase/contract being present. No transport/truncation/resource failure. Generalization proposed a callable but implementation omitted it. Long benchmark final-answer instructions competing with phase format are a hypothesis. Generated acceptance nil/zero fields on failure represent missing final snapshots; inspect raw HTTP/admissions for partial evidence. See [reviewed evidence](/home/lain/reports/heuristic-cumulative-20261114/staged-20261115/RESULTS.md). Prior running checkpoints are superseded.
+Real-model stage drift: retained q3 returned explanatory prose; fresh q2 generalization returned bare ANSWER text despite phase/contract being present. No transport/truncation/resource failure. Generalization proposed a callable but implementation omitted it. Long benchmark final-answer instructions competing with phase format are a hypothesis. Generated acceptance nil/zero fields on failure represent missing final snapshots; inspect raw HTTP/admissions for partial evidence. See reviewed evidence (`$HOME/reports/heuristic-cumulative-20261114/staged-20261115/RESULTS.md`). Prior running checkpoints are superseded.
 
 
 ## Print-shop scale campaign — November 16
 
-Scaling at a five-question horizon does not establish long-horizon memory. Fresh input rounds are remapped to port 1 in independent copies of the original five-port parent. Session initialization differs by arm; separate it from inference latency. Model/protocol failures remain outcomes; resource/infrastructure failures stop the campaign. Post-run mutation checks are not repeated in this scale run. [Frozen plan and evidence](/home/lain/reports/heuristic-printshop-scale-20261116/PLAN.md).
+Scaling at a five-question horizon does not establish long-horizon memory. Fresh input rounds are remapped to port 1 in independent copies of the original five-port parent. Session initialization differs by arm; separate it from inference latency. Model/protocol failures remain outcomes; resource/infrastructure failures stop the campaign. Post-run mutation checks are not repeated in this scale run. Frozen plan and evidence (`$HOME/reports/heuristic-printshop-scale-20261116/PLAN.md`).
 
 
 ### Scale launch checkpoint — November 16
 
-Control reuse is synthetic evidence only. Real scale reliability/reuse remains unmeasured until campaign results arrive. The fixed 48-hour limit can leave a partial campaign; retain that distinction instead of calling a deadline a model failure. [Evidence](/home/lain/reports/heuristic-printshop-scale-20261116/CHECKPOINT.md). Earlier prepared/control-running checkpoints are superseded.
+Control reuse is synthetic evidence only. Real scale reliability/reuse remains unmeasured until campaign results arrive. The fixed 48-hour limit can leave a partial campaign; retain that distinction instead of calling a deadline a model failure. Evidence (`$HOME/reports/heuristic-printshop-scale-20261116/CHECKPOINT.md`). Earlier prepared/control-running checkpoints are superseded.
 
 
 ## Print-shop scale terminal review — November 16
 
-Terminal evaluator failure: invalid EDN token compiler-2.implicit-return/7d643dbc-4bf2-3341-8f5f-9a71193637f9 in final fresh evidence. Three HTTP400 responses exceeded 131072-token context limit (two in that session); 24 responses finished length. Retained reused successfully in many rounds but failed more matched question slots overall. No causal speed/accuracy benefit established; campaign remains partial. [Reviewed report](/home/lain/reports/heuristic-printshop-scale-20261116/RESULTS.md).
+Terminal evaluator failure: invalid EDN token compiler-2.implicit-return/7d643dbc-4bf2-3341-8f5f-9a71193637f9 in final fresh evidence. Three HTTP400 responses exceeded 131072-token context limit (two in that session); 24 responses finished length. Retained reused successfully in many rounds but failed more matched question slots overall. No causal speed/accuracy benefit established; campaign remains partial. Reviewed report (`$HOME/reports/heuristic-printshop-scale-20261116/RESULTS.md`).
 
 
 ## Pi model extension — November 16
@@ -705,7 +705,7 @@ First Pi adapter supports text or the explicit system/user snapshot pair, not ar
 
 ## Pi comparison terminal review — November 17
 
-Pi generalization emits :decision ":construct" (string), rejected by the existing keyword-only enum. :status string is allowed and is not the cause. No transport, truncation, watchdog or evaluator-serialization failure in this pair. Pi answered no questions; lower token totals are not an efficiency win. One pair does not establish general backend reliability. [Full evidence](/home/lain/reports/heuristic-pi-20261116/RESULTS.md). Previous running checkpoints are superseded.
+Pi generalization emits :decision ":construct" (string), rejected by the existing keyword-only enum. :status string is allowed and is not the cause. No transport, truncation, watchdog or evaluator-serialization failure in this pair. Pi answered no questions; lower token totals are not an efficiency win. One pair does not establish general backend reliability. Full evidence (`$HOME/reports/heuristic-pi-20261116/RESULTS.md`). Previous running checkpoints are superseded.
 
 ## Queryable context blocked verification — November 17
 

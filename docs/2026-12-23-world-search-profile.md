@@ -29,7 +29,7 @@ The [iteration adapter](../experiments/world-search/search/adapter.clj) construc
 
 The [choice stack](../experiments/world-search/search/choice.lain) and [knowledge operations](../experiments/world-search/search/knowledge.lain) send maps and vectors through ordinary cells. The outer step record already uses an opaque type. Accessing a field can expose the nested collection as a new cell value.
 
-In the pinned runtime, [cell merging and strongest-value selection](/home/lain/projects/lain-embedded-cells/propagators/cells/merge.clj) consult [fallback handlers](/home/lain/projects/lain-embedded-cells/propagators/cells/cell_protocol.clj) for dependency, scope and intensity information. These handlers read slots. For a plain map or vector, [slot lookup](/home/lain/projects/lain-embedded-cells/propagators/datastructures/compound_object/core.clj) constructs a named network, adding a new cell per field or element. Several probes can repeat this work on the same plain value. Temporary objects contribute to cumulative allocation even when the final topology is small.
+In the pinned runtime, cell merging and strongest-value selection (`$HOME/projects/lain-embedded-cells/propagators/cells/merge.clj`) consult fallback handlers (`$HOME/projects/lain-embedded-cells/propagators/cells/cell_protocol.clj`) for dependency, scope and intensity information. These handlers read slots. For a plain map or vector, slot lookup (`$HOME/projects/lain-embedded-cells/propagators/datastructures/compound_object/core.clj`) constructs a named network, adding a new cell per field or element. Several probes can repeat this work on the same plain value. Temporary objects contribute to cumulative allocation even when the final topology is small.
 
 ## Controlled comparison
 

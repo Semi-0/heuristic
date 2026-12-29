@@ -37,11 +37,11 @@ Generation settings: local qwen3.8-flash-next, temperature 0, max output 8192, t
 - New Clojure extender and tests formatted; lint reports zero errors/warnings. Node syntax check passed.
 - One matched five-question retained print-shop episode per backend launched, direct then Pi. Both get the same additional environment documentation for the optional transport tool. Historical Lain phase/repair orchestration and model files stay unchanged; evaluator remains independent. No real outcome claimed yet.
 
-Local evidence: [/home/lain/reports/heuristic-pi-20261116/](/home/lain/reports/heuristic-pi-20261116/manifest.json). Raw HTTP, Pi payload/events, source, admissions, errors and evaluations are preserved. The provider proxy observes idle before actual requests; this is not an exclusive reservation. Trials run under the resource watchdog. No commits or pushes.
+Local evidence: $HOME/reports/heuristic-pi-20261116/ (`$HOME/reports/heuristic-pi-20261116/manifest.json`). Raw HTTP, Pi payload/events, source, admissions, errors and evaluations are preserved. The provider proxy observes idle before actual requests; this is not an exclusive reservation. Trials run under the resource watchdog. No commits or pushes.
 
 Failed development controls were fixture/integration issues: SDK-added prompt metadata, initially inactive custom tool loadout, missing data-record facilities in the compiled test fixture, and a close exception masking cancellation. All were corrected before the real comparison. This is not a claim of a full runtime test-suite pass.
 
 
 ## Terminal result — November 17
 
-The real comparison finished: direct completed all five questions correctly with four later callable reuses; Pi performed six successful inspections but failed generalization before any implementation because :decision was a string rather than the required keyword. No reliability/reuse improvement demonstrated in this pair. Both owners closed, all HTTP calls succeeded, and no trials were restarted. [Reviewed results](/home/lain/reports/heuristic-pi-20261116/RESULTS.md).
+The real comparison finished: direct completed all five questions correctly with four later callable reuses; Pi performed six successful inspections but failed generalization before any implementation because :decision was a string rather than the required keyword. No reliability/reuse improvement demonstrated in this pair. Both owners closed, all HTTP calls succeeded, and no trials were restarted. Reviewed results (`$HOME/reports/heuristic-pi-20261116/RESULTS.md`).

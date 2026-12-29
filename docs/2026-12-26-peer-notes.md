@@ -6,7 +6,7 @@ A worker can now [include a signal and optional note with another action](2026-1
 
 December 26, 2026. **A worker can attach a note to a signal.** In a local scripted repair the recipient used the note to avoid repeating a probe. All four variants verified the same patch. Directing the note to the solver took six requests and 22.125 seconds, compared with seven requests and 24.156 seconds for a label alone. Sending it to the other teammate left the solver at seven requests.
 
-[Private replay after revision](/home/lain/reports/lain-deepswe-20261225/peer-notes/replay.html#event-33) · [Phone](/home/lain/reports/lain-deepswe-20261225/peer-notes/note-390.png) · [Desktop](/home/lain/reports/lain-deepswe-20261225/peer-notes/note-1344.png) · [Measurements](/home/lain/reports/lain-deepswe-20261225/peer-notes/results.json) · [Verification](/home/lain/reports/lain-deepswe-20261225/peer-notes/verified.txt)
+Private replay after revision (`$HOME/reports/lain-deepswe-20261225/peer-notes/replay.html#event-33`) · Phone (`$HOME/reports/lain-deepswe-20261225/peer-notes/note-390.png`) · Desktop (`$HOME/reports/lain-deepswe-20261225/peer-notes/note-1344.png`) · Measurements (`$HOME/reports/lain-deepswe-20261225/peer-notes/results.json`) · Verification (`$HOME/reports/lain-deepswe-20261225/peer-notes/verified.txt`)
 
 ## Worker interface
 
@@ -37,10 +37,10 @@ The result therefore tests the information path, including an actual change in s
 
 | Note destination | Calls | Probes | First worker | Signal | Solver | Proof | Full wall | Decision time |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| [Label only](/home/lain/reports/lain-deepswe-20261225/peer-notes/plain/events.jsonl) | 7 | 2 | 16.417 | 18.528 | 19.188 | 23.980 | 24.156 | 4.641 |
-| [Tool](/home/lain/reports/lain-deepswe-20261225/peer-notes/addressed/events.jsonl) | 6 | 1 | 15.684 | 17.752 | 18.382 | 21.935 | 22.125 | 4.299 |
-| [Late](/home/lain/reports/lain-deepswe-20261225/peer-notes/other/events.jsonl) | 7 | 2 | 16.675 | 18.810 | 19.455 | 24.266 | 24.442 | 4.639 |
-| [Tool after revision](/home/lain/reports/lain-deepswe-20261225/peer-notes/revised/events.jsonl) | 7 | 1 | 16.269 | 20.022 | 20.665 | 24.492 | 24.718 | 5.245 |
+| Label only (`$HOME/reports/lain-deepswe-20261225/peer-notes/plain/events.jsonl`) | 7 | 2 | 16.417 | 18.528 | 19.188 | 23.980 | 24.156 | 4.641 |
+| Tool (`$HOME/reports/lain-deepswe-20261225/peer-notes/addressed/events.jsonl`) | 6 | 1 | 15.684 | 17.752 | 18.382 | 21.935 | 22.125 | 4.299 |
+| Late (`$HOME/reports/lain-deepswe-20261225/peer-notes/other/events.jsonl`) | 7 | 2 | 16.675 | 18.810 | 19.455 | 24.266 | 24.442 | 4.639 |
+| Tool after revision (`$HOME/reports/lain-deepswe-20261225/peer-notes/revised/events.jsonl`) | 7 | 1 | 16.269 | 20.022 | 20.665 | 24.492 | 24.718 | 5.245 |
 
 Times are seconds since the solve log opened. Full wall includes interpreter startup, planning, workspace operations, coordination, checks, transfer and retirement. Decision time is the sum of orders within that interval. Calls include the author and the cancelled peer. In the last case Left used an extra turn to replace the first plan before Right began. The other cases kept the author's plan.
 
@@ -50,20 +50,20 @@ The [audit](../experiments/world-search/observatory/deepswe/audit_notes.py) chec
 
 ## Viewing delivery
 
-Select **Note from Right** in the [private replay](/home/lain/reports/lain-deepswe-20261225/peer-notes/replay.html#event-33). The graph uses the current replay position to distinguish an intended recipient from a request that actually included a note. Follow **Public signal** to see the decisions that could use the label, or **Included for Tool** to inspect a recipient context. Inclusion establishes visibility. It does not generally establish use.
+Select **Note from Right** in the private replay (`$HOME/reports/lain-deepswe-20261225/peer-notes/replay.html#event-33`). The graph uses the current replay position to distinguish an intended recipient from a request that actually included a note. Follow **Public signal** to see the decisions that could use the label, or **Included for Tool** to inspect a recipient context. Inclusion establishes visibility. It does not generally establish use.
 
-The [projection](../experiments/world-search/observatory/deepswe/observe_pilot.py) emits local indices and role names. The [viewer](../experiments/world-search/observatory/deepswe/pilot_view.html) shows the most recent note on the graph. History retains prior links. Neither feed nor replay exposes message text. The private page contains the scripted Lain source, which can include a signal name. The live feed omits both source and labels. [Firefox](/home/lain/reports/lain-deepswe-20261225/peer-notes/browser.log) checked all four arms and an intercepted feed refresh at 390 and 1344 pixels. No hosted change.
+The [projection](../experiments/world-search/observatory/deepswe/observe_pilot.py) emits local indices and role names. The [viewer](../experiments/world-search/observatory/deepswe/pilot_view.html) shows the most recent note on the graph. History retains prior links. Neither feed nor replay exposes message text. The private page contains the scripted Lain source, which can include a signal name. The live feed omits both source and labels. Firefox (`$HOME/reports/lain-deepswe-20261225/peer-notes/browser.log`) checked all four arms and an intercepted feed refresh at 390 and 1344 pixels. No hosted change.
 
 ## Scope and reproducibility
 
-- The workspace base was `55e2c88` with local changes. Runtime `9f8516b` stayed clean. The [source manifest](/home/lain/reports/lain-deepswe-20261225/peer-notes/sources.sha256) and [receipt hashes](/home/lain/reports/lain-deepswe-20261225/peer-notes/receipts.sha256) pin this comparison.
-- All [20 client bindings](/home/lain/reports/lain-deepswe-20261225/peer-notes/bindings.json) still match the ten prepared assignments. Only the runner, application and topology entries changed in [the new configuration](/home/lain/reports/lain-deepswe-20261225/peer-notes/open.json). The original snapshot remains historical. This configuration specifies Flash, temperature 1, thinking on, xhigh, 131,072 context tokens and 12,288 maximum output for a future live comparison.
+- The workspace base was `55e2c88` with local changes. Runtime `9f8516b` stayed clean. The source manifest (`$HOME/reports/lain-deepswe-20261225/peer-notes/sources.sha256`) and receipt hashes (`$HOME/reports/lain-deepswe-20261225/peer-notes/receipts.sha256`) pin this comparison.
+- All 20 client bindings (`$HOME/reports/lain-deepswe-20261225/peer-notes/bindings.json`) still match the ten prepared assignments. Only the runner, application and topology entries changed in the new configuration (`$HOME/reports/lain-deepswe-20261225/peer-notes/open.json`). The original snapshot remains historical. This configuration specifies Flash, temperature 1, thinking on, xhigh, 131,072 context tokens and 12,288 maximum output for a future live comparison.
 - The [offline harness](../experiments/world-search/observatory/deepswe/agenda_control.py) used four slots per solve, 24 calls, a simulated 24 × 131,072 token allowance and a 300-second deadline. Counts used the local JSON fixture. No sampling, provider request, campaign or grade ran.
-- [Independent Lain replay](/home/lain/reports/lain-deepswe-20261225/peer-notes/orders.log) reproduced 23 decisions and 81 lease events across 27 requests, forcing seven continuation reconstructions. [Opening checks](/home/lain/reports/lain-deepswe-20261225/peer-notes/legacy.log) covered base rejection, skipped advice, early proof and refused revision without the new port. [Audience checks](/home/lain/reports/lain-deepswe-20261225/peer-notes/peers.log) passed. All [248 Python tests](/home/lain/reports/lain-deepswe-20261225/peer-notes/final-suite.log) passed.
-- [Eighteen mutations](/home/lain/reports/lain-deepswe-20261225/peer-notes/negative.log) were rejected. A missing audience initially triggered a key lookup error. The audit now reports changed permissions explicitly. All 449 journal prefixes matched the final projections. The [verification script](/home/lain/reports/lain-deepswe-20261225/peer-notes/check.sh) rechecks previous sources in a temporary tree and reconstructs the private replay without a solve.
+- Independent Lain replay (`$HOME/reports/lain-deepswe-20261225/peer-notes/orders.log`) reproduced 23 decisions and 81 lease events across 27 requests, forcing seven continuation reconstructions. Opening checks (`$HOME/reports/lain-deepswe-20261225/peer-notes/legacy.log`) covered base rejection, skipped advice, early proof and refused revision without the new port. Audience checks (`$HOME/reports/lain-deepswe-20261225/peer-notes/peers.log`) passed. All 248 Python tests (`$HOME/reports/lain-deepswe-20261225/peer-notes/final-suite.log`) passed.
+- Eighteen mutations (`$HOME/reports/lain-deepswe-20261225/peer-notes/negative.log`) were rejected. A missing audience initially triggered a key lookup error. The audit now reports changed permissions explicitly. All 449 journal prefixes matched the final projections. The verification script (`$HOME/reports/lain-deepswe-20261225/peer-notes/check.sh`) rechecks previous sources in a temporary tree and reconstructs the private replay without a solve.
 
 ```sh
-bash /home/lain/reports/lain-deepswe-20261225/peer-notes/check.sh
+bash $HOME/reports/lain-deepswe-20261225/peer-notes/check.sh
 ```
 
 The sender can repeat its own observations in a note. Reader permissions constrain direct delivery and cannot prevent a recipient from later repeating a claim. A context budget can exclude the note. No stale message retraction, guaranteed delivery or automatic trust follows from this interface. The SCC pilot remains interrupted. Time to a verified solution and resolution versus historical Heuristic remain open.

@@ -12,13 +12,13 @@ The [open goal graph](DDB-GOAL.md#how-the-goal-graph-organizes-work) is the inte
 
 The [direct planner](../experiments/world-search/observatory/deepswe/full_solve_opening.lain) now runs [finite DDB search](../experiments/world-search/observatory/deepswe/full_solve_search.lain) on fresh, explicitly declared tests. A [typed exit observation](../experiments/world-search/observatory/worker.clj) from the [command port](../experiments/world-search/observatory/dialogue.py) supplies the evidence. The [Lain monitor](../experiments/world-search/observatory/deepswe/full_solve_routing.lain) updates affected instructions while the [installed grant rule](../experiments/world-search/observatory/deepswe/stage_full_solve.py) orders eligible workers. The [controlled evidence and limits](2026-12-28-ddb-evidence.md) separate local checks from task grading.
 
-The [full solve profile](../experiments/world-search/observatory/deepswe/stage_full_solve.py) opts in to JSON action defaults in its installed Lain query. The [offer adapter](../experiments/world-search/observatory/deepswe/offer-session.patch) fills only missing output rows for credited roles on an object-capable board, before the final grant validation. Explicit token, thinking and format choices survive. A valid JSON object can still contain an invalid action. The [brief validator](../experiments/world-search/observatory/allocation.clj) permits 32,768 serialized characters for the whole flat object on these boards, removing the 160-character limit per string. Older boards keep the smaller limits. [Planner feedback](../experiments/world-search/observatory/dialogue.py) describes the structure and size requirements after a rejection. [Controlled requests](/home/lain/reports/lain-deepswe-20261225/scc-actions-20261228/planner.log) exercise the provider boundary without a model call.
+The [full solve profile](../experiments/world-search/observatory/deepswe/stage_full_solve.py) opts in to JSON action defaults in its installed Lain query. The [offer adapter](../experiments/world-search/observatory/deepswe/offer-session.patch) fills only missing output rows for credited roles on an object-capable board, before the final grant validation. Explicit token, thinking and format choices survive. A valid JSON object can still contain an invalid action. The [brief validator](../experiments/world-search/observatory/allocation.clj) permits 32,768 serialized characters for the whole flat object on these boards, removing the 160-character limit per string. Older boards keep the smaller limits. [Planner feedback](../experiments/world-search/observatory/dialogue.py) describes the structure and size requirements after a rejection. Controlled requests (`$HOME/reports/lain-deepswe-20261225/scc-actions-20261228/planner.log`) exercise the provider boundary without a model call.
 
 The [direct monitor](../experiments/world-search/observatory/deepswe/stage_full_solve.py) sets milestones through implementation, testing, commit and submission. The review question identifies stop as terminal. In this initial policy a stop and an attached instruction to the same worker conflict. The [dialogue boundary](../experiments/world-search/observatory/dialogue.py) rejects both before publishing either, sends a private diagnostic to the planner and emits the existing invalid-action event. Explicit stops without such a message, instructions to other workers and accepted replacement policies keep their semantics. See [the installed-port tests](../experiments/world-search/observatory/deepswe/test_dialogue.py).
 
 The [DDB adapter](../experiments/world-search/observatory/deepswe/task_adapter.py) enables expanded command observations for `full_solve` only. The [dialogue port](../experiments/world-search/observatory/dialogue.py) uses one [capture window](../experiments/world-search/observatory/capture.py) for the combined JSON fields containing standard output and error. The original byte ranges, provenance and reader checks survive truncation. When a capture is incomplete the next suggested read starts after the shown prefix if that offset is available. If no omitted bytes are available the message explains the gap. Final message selection and the counted input plus completion ceiling still apply. The [tests](../experiments/world-search/observatory/deepswe/test_retained.py) include escaping, holes, a stored middle, retraction and unauthorized access.
 
-The GX10 [resource launcher](/home/lain/projects/datalog-research/scripts/resource_watchdog.py) accepts `run --report-only` for explicitly selected jobs. The [policy](/home/lain/projects/datalog-research/examples/lain/watchdog/policy.lain) still evaluates telemetry, controls admission and latches on pressure. While that latch is set, the host logs a single `reported-only` event per affected job instead of sending TERM to it. Registration, service binding, CPU and memory ceilings, manual shutdown, interruption evidence and completion receipts remain. Jobs without the option keep automatic pressure cancellation. See the [policy notes](/home/lain/projects/datalog-research/examples/lain/watchdog/README.md) and [boundary tests](/home/lain/projects/datalog-research/scripts/test_resource_watchdog.py).
+The GX10 resource launcher (`$HOME/projects/datalog-research/scripts/resource_watchdog.py`) accepts `run --report-only` for explicitly selected jobs. The policy (`$HOME/projects/datalog-research/examples/lain/watchdog/policy.lain`) still evaluates telemetry, controls admission and latches on pressure. While that latch is set, the host logs a single `reported-only` event per affected job instead of sending TERM to it. Registration, service binding, CPU and memory ceilings, manual shutdown, interruption evidence and completion receipts remain. Jobs without the option keep automatic pressure cancellation. See the policy notes (`$HOME/projects/datalog-research/examples/lain/watchdog/README.md`) and boundary tests (`$HOME/projects/datalog-research/scripts/test_resource_watchdog.py`).
 
 The [full solve monitor](../experiments/world-search/observatory/deepswe/stage_full_solve.py) lets fresh errors request review even after the last worker expires. A pending review can wait for capacity. The [focus edit](../experiments/world-search/observatory/deepswe/full_solve_focus.lain) changes the milestone and withdraws obsolete work while preserving the original deadline. [Dialogue](../experiments/world-search/observatory/dialogue.py) records a private diagnostic for the author. The [task adapter](../experiments/world-search/observatory/deepswe/task_adapter.py) pins it in that author's next context. Only an event category is shared. Each correction is metered and a rejected plan cannot replace the incumbent.
 
@@ -646,7 +646,7 @@ A concurrent waiting task did not block a deadline alert. Fresh-owner completed
 replay was suppressed; unfinished disk records were not automatically restarted.
 Injected persistence failure retained the active task. Format/lint: 0 errors and
 0 warnings. Guarded combined job exited 0, 50.240 s wall, 48.698 s CPU, 288.9 MiB
-peak. Evidence: `/home/lain/reports/heuristic-scheduler-20261115/disk-tasks-2/`.
+peak. Evidence: `$HOME/reports/heuristic-scheduler-20261115/disk-tasks-2/`.
 
 This is controlled IO, not real notification integration or deployment. Remaining
 gates: real durable notification adapter; process-kill/restart and reconciliation
@@ -675,10 +675,10 @@ format/lint passed. One real Codex smoke queued message
 and retired the child. The queued self-test subsequently arrived in this conversation and its recorded result was reviewed. This confirms delivery and follow-up in this thread, not disconnected-client or daemon-restart recovery.
 
 The replacement service uses the same name, `heuristic-experiment-scheduler.service`,
-with config `/home/lain/.local/state/lain-scheduler/config.json`. It monitors only;
+with config `$HOME/.local/state/lain-scheduler/config.json`. It monitors only;
 no experiment-launch capability. The previous pilot is finished and not requeued.
 Deployment health/result and backup unit are under
-`/home/lain/reports/heuristic-scheduler-20261115/deployment/`. Read its result.json
+`$HOME/reports/heuristic-scheduler-20261115/deployment/`. Read its result.json
 for confirmed service state; pre-deployment historical sections above are superseded.
 
 Remaining operational boundaries: ambiguous external delivery still needs verified
@@ -697,7 +697,7 @@ runner lease. `map-tasks` still selects the registered `:watch-task` Lain module
 it is not an arbitrary closure-taking operator.
 
 Independent queue/runtime observation streams connect to `log:append`. Logs are
-immutable JSON event files under `/home/lain/.local/state/lain-scheduler/queue/log/`.
+immutable JSON event files under `$HOME/.local/state/lain-scheduler/queue/log/`.
 A compiled negative control kept a request untouched without ingress; adding the
 network admitted it. Attaching observers later drained prior events. An injected
 sink failure did not stop a task. Command replay and duplicate-runner rejection
@@ -712,7 +712,7 @@ history claim. Observer failure retains the event until restart. Worker renewal,
 priority among admitted tasks, durable replay and manual ambiguity reconciliation
 remain unchanged.
 
-Evidence: `/home/lain/reports/heuristic-scheduler-20261115/ingress-final/`,
+Evidence: `$HOME/reports/heuristic-scheduler-20261115/ingress-final/`,
 `ingress-lease/`, `ingress-real/`. Formatting/lint, concurrent producers, fresh-process
 replay and crash/reconciliation checks passed. Deployment health/rollback is in
 `ingress-deployment/`; the previous disk scheduler is preserved. No experiment
@@ -733,7 +733,7 @@ both idle wait and transport. The harness/seeds remain byte-identical to correct
 Retained will not be rerun: its historical 3/3 correct result is the comparison arm.
 It produced no reusable callable; q1/q2 constructed separate networks, so cumulative
 reuse is not yet shown. Evidence and automatic side-by-side report:
-`/home/lain/reports/heuristic-cumulative-20261114/fresh-rerun-20261115/`.
+`$HOME/reports/heuristic-cumulative-20261114/fresh-rerun-20261115/`.
 The deployed Lain scheduler watches the terminal receipt. No automatic retry,
 watchdog reset, kernel/heuristic implementation change, commit or push.
 
@@ -754,7 +754,7 @@ exception occurred. Job receipt: exit 0, not interrupted, 12 min 19.995 s wall,
 noncontemporaneous arm timings are not a performance comparison.
 
 Side-by-side report:
-`/home/lain/reports/heuristic-cumulative-20261114/fresh-rerun-20261115/RESULTS.md`.
+`$HOME/reports/heuristic-cumulative-20261114/fresh-rerun-20261115/RESULTS.md`.
 The scheduler delivered the terminal event and receipts were reviewed. No additional
 attempt, restart, kernel change, commit or push. Next scientific question is whether
 a task/context elicits a reusable abstraction; no new experiment is authorized here.
@@ -762,27 +762,27 @@ a task/context elicits a reusable abstraction; no new experiment is authorized h
 
 ## Staged cumulative pilot — November 15
 
-The isolated staged pilot binds phase, stage-guide, analysis-record and generalization-record into each environment snapshot. Lain gates successive requests using the existing print-shop plan validator. Only qN implementation replies enter the unchanged runtime. The host records calls and checks outcomes; it does not choose phases or answers. Evidence and executable Lain: [/home/lain/reports/heuristic-cumulative-20261114/staged-20261115](/home/lain/reports/heuristic-cumulative-20261114/staged-20261115/README.md).
+The isolated staged pilot binds phase, stage-guide, analysis-record and generalization-record into each environment snapshot. Lain gates successive requests using the existing print-shop plan validator. Only qN implementation replies enter the unchanged runtime. The host records calls and checks outcomes; it does not choose phases or answers. Evidence and executable Lain: $HOME/reports/heuristic-cumulative-20261114/staged-20261115 (`$HOME/reports/heuristic-cumulative-20261114/staged-20261115/README.md`).
 
 
 ## Staged pilot terminal review — November 15
 
-Observed Lain phase gating rejected non-plan responses before admission. The implementation phase was supplied the generalization record, but the real model emitted direct arithmetic instead of its proposed callable. Format validation does not enforce plan-to-code consistency. Failure-path observer currently omits partial answer/topology snapshots. See [reviewed evidence](/home/lain/reports/heuristic-cumulative-20261114/staged-20261115/RESULTS.md). Prior running checkpoints are superseded.
+Observed Lain phase gating rejected non-plan responses before admission. The implementation phase was supplied the generalization record, but the real model emitted direct arithmetic instead of its proposed callable. Format validation does not enforce plan-to-code consistency. Failure-path observer currently omits partial answer/topology snapshots. See reviewed evidence (`$HOME/reports/heuristic-cumulative-20261114/staged-20261115/RESULTS.md`). Prior running checkpoints are superseded.
 
 
 ## Print-shop scale campaign — November 16
 
-Scale experiment preserves the successful historical Lain stage policy, main runtime and model unchanged, on a clean 2773dff runtime export. Retained uses five-question episodes; fresh uses one independent session per matched question. The host only publishes questions and records observations; Lain chooses phases and bounded repairs. This measures five-question reuse repeatability, not one continuously growing 150-question context. [Frozen plan and evidence](/home/lain/reports/heuristic-printshop-scale-20261116/PLAN.md).
+Scale experiment preserves the successful historical Lain stage policy, main runtime and model unchanged, on a clean 2773dff runtime export. Retained uses five-question episodes; fresh uses one independent session per matched question. The host only publishes questions and records observations; Lain chooses phases and bounded repairs. This measures five-question reuse repeatability, not one continuously growing 150-question context. Frozen plan and evidence (`$HOME/reports/heuristic-printshop-scale-20261116/PLAN.md`).
 
 
 ### Scale launch checkpoint — November 16
 
-Launch review verified frozen driver/case hashes and clean control closure. Lain stage/repair orchestration remains the historical version. Real retained sessions span five questions; fresh sessions one matched question. Host scheduling changes no model answer or phase decision. [Evidence](/home/lain/reports/heuristic-printshop-scale-20261116/CHECKPOINT.md). Earlier prepared/control-running checkpoints are superseded.
+Launch review verified frozen driver/case hashes and clean control closure. Lain stage/repair orchestration remains the historical version. Real retained sessions span five questions; fresh sessions one matched question. Host scheduling changes no model answer or phase decision. Evidence (`$HOME/reports/heuristic-printshop-scale-20261116/CHECKPOINT.md`). Earlier prepared/control-running checkpoints are superseded.
 
 
 ## Print-shop scale terminal review — November 16
 
-Real scale evidence verifies recurring reuse at five-question horizon using declaration/captured-environment identity, stable reference and new applications. It does not establish 150-question accumulated memory or an accuracy benefit. Printed internal runtime symbols can make diagnostic evidence unreadable by the offline EDN evaluator; this stopped the campaign without modifying kernel. [Reviewed report](/home/lain/reports/heuristic-printshop-scale-20261116/RESULTS.md).
+Real scale evidence verifies recurring reuse at five-question horizon using declaration/captured-environment identity, stable reference and new applications. It does not establish 150-question accumulated memory or an accuracy benefit. Printed internal runtime symbols can make diagnostic evidence unreadable by the offline EDN evaluator; this stopped the campaign without modifying kernel. Reviewed report (`$HOME/reports/heuristic-printshop-scale-20261116/RESULTS.md`).
 
 
 ## Pi model extension — November 16
@@ -792,7 +792,7 @@ Pi backend lives in pi_session.clj + SDK subprocess bridge; same model-refined.l
 
 ## Pi comparison terminal review — November 17
 
-Same model-refined.lain/main orchestration identity verified in terminal artifacts. Pi inspection loop ran successfully (two scoped sessions, five provider calls, six tools). Existing Lain plan validator rejected the raw provider decision string and stopped before source admission; implementation-only repair policy did not cover this planning error. [Full evidence](/home/lain/reports/heuristic-pi-20261116/RESULTS.md). Previous running checkpoints are superseded.
+Same model-refined.lain/main orchestration identity verified in terminal artifacts. Pi inspection loop ran successfully (two scoped sessions, five provider calls, six tools). Existing Lain plan validator rejected the raw provider decision string and stopped before source admission; implementation-only repair policy did not cover this planning error. Full evidence (`$HOME/reports/heuristic-pi-20261116/RESULTS.md`). Previous running checkpoints are superseded.
 
 ## Queryable context draft — November 17
 

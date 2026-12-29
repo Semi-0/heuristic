@@ -20,7 +20,7 @@ The later [scoped planner](../../docs/2026-12-25-swe-observatory.md#planner-libr
 
 To pick up the work, follow [the question selection example](observatory/swe/README.md#choosing-which-checks-to-run). A useful next test is whether the surviving hypothesis can choose a preauthorized repair without the final model request. Preserve the one-use tool limits and independent verification. A fresh SWE run needs separate authorization.
 
-The dated reports link to local evidence under `/home/lain/reports`. Those links work on the original machine. Private traces, provider responses, dashboard exports and the SWE archive stay outside this repository.
+The dated reports link to local evidence under `$HOME/reports`. Those links work on the original machine. Private traces, provider responses, dashboard exports and the SWE archive stay outside this repository.
 
 ## Executable tutorial
 

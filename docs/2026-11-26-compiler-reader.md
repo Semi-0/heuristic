@@ -23,4 +23,4 @@ All four calls returned the expected values (15,800, 20,000, 21,050 and
 completion tokens, including 9,469 reasoning tokens. The scripted reader
 action made no provider call. This demonstrates direct compiler feedback on
 one draft. The receipts are in
-`/home/lain/reports/lain-compiler-diagnostics-20261126/flash/repair-cli/`.
+`$HOME/reports/lain-compiler-diagnostics-20261126/flash/repair-cli/`.

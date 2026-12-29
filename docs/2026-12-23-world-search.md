@@ -6,7 +6,7 @@ The [standalone experiment](../experiments/world-search/README.md) runs against 
 
 ## Baseline
 
-December 23, 17:46 UTC. The ten composition checks in the earlier [probe](/home/lain/reports/ddb-comparison-20261223/lain-composition/check.clj) reproduced. The stock three-source repair solver returned eight answers for b² = c over 1 through 4 with 73 withdrawals. The separate precise-certificate adapter then failed with “Exhausted choices require a resolved no-good”. The stock solver remains the comparison arm.
+December 23, 17:46 UTC. The ten composition checks in the earlier probe (`$HOME/reports/ddb-comparison-20261223/lain-composition/check.clj`) reproduced. The stock three-source repair solver returned eight answers for b² = c over 1 through 4 with 73 withdrawals. The separate precise-certificate adapter then failed with “Exhausted choices require a resolved no-good”. The stock solver remains the comparison arm.
 
 ## API audit and design
 

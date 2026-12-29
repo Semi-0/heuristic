@@ -6,7 +6,7 @@ The [subsequent live pilot](2026-12-26-open-blazux.md) has its own freeze. The a
 
 December 26, 2026. **The earlier SWE comparison has two shared successes. The interrupted DeepSWE pilot has none.** This read-only audit used existing grades and offline controls. It made no model requests, launched no campaign, and changed no hosted replay.
 
-[Historical SWE results](/home/lain/reports/lain-deepswe-20261225/paired-clocks/swe.json) · [Archived DeepSWE status](/home/lain/reports/lain-deepswe-20261225/paired-clocks/archived.json) · [Verification](/home/lain/reports/lain-deepswe-20261225/paired-clocks/verified.txt)
+Historical SWE results (`$HOME/reports/lain-deepswe-20261225/paired-clocks/swe.json`) · Archived DeepSWE status (`$HOME/reports/lain-deepswe-20261225/paired-clocks/archived.json`) · Verification (`$HOME/reports/lain-deepswe-20261225/paired-clocks/verified.txt`)
 
 ## What the earlier SWE result measures
 
@@ -37,11 +37,11 @@ The [scorer](../experiments/world-search/observatory/deepswe/pilot_metrics.py) a
 
 The nine omissions drop a whole repository each. Omitting HTTPX drops pairs 2 and 4 together. The original pair numbers remain stable. Interrupted and pending arms have explicit counts and contribute no timing ratios. An empty matched set has no speed estimate.
 
-The current runner hash differs from the original SCC runner. The [first check](/home/lain/reports/lain-deepswe-20261225/paired-clocks/before/old.err) rejected that mismatch. The [archive check](/home/lain/reports/lain-deepswe-20261225/paired-clocks/archive.py) copied the archived tree to a temporary directory, added only the offline scoring changes and reproduced the original frozen inputs byte for byte. All prior per-arm fields and comparisons matched. [SCC](2026-12-26-pilot.md) ended interrupted after 3,520.203 seconds of wall. The other nine DDB and ten Autolith arms were unstarted. There are zero graded pairs. No comparison to Autolith follows from this archive.
+The current runner hash differs from the original SCC runner. The first check (`$HOME/reports/lain-deepswe-20261225/paired-clocks/before/old.err`) rejected that mismatch. The archive check (`$HOME/reports/lain-deepswe-20261225/paired-clocks/archive.py`) copied the archived tree to a temporary directory, added only the offline scoring changes and reproduced the original frozen inputs byte for byte. All prior per-arm fields and comparisons matched. [SCC](2026-12-26-pilot.md) ended interrupted after 3,520.203 seconds of wall. The other nine DDB and ten Autolith arms were unstarted. There are zero graded pairs. No comparison to Autolith follows from this archive.
 
 ## Reproduction and limits
 
-- Heuristic base `55e2c88` with [local source hashes](/home/lain/reports/lain-deepswe-20261225/paired-clocks/sources.sha256). Clean runtime `9f8516b`. Zero kernel changes.
-- All 20 offline client bindings and the [open inputs](/home/lain/reports/lain-deepswe-20261225/paired-clocks/open.json) matched the previous snapshot. Settings include four available slots, 512 calls per assignment, 131,072 context tokens, 12,288 output tokens per call and temperature 1.0. No new sample was drawn.
-- [278 DeepSWE tests](/home/lain/reports/lain-deepswe-20261225/paired-clocks/python.log) and [six SWE scoring tests](/home/lain/reports/lain-deepswe-20261225/paired-clocks/swe-tests.log) passed. Controls cover clock order, invalid grades, late verification, ties, stable identities, repository omissions and missing terminal evidence.
-- The [read-only verifier](/home/lain/reports/lain-deepswe-20261225/paired-clocks/check.sh) rechecks hashes, stored test logs, bindings, the earlier evidence chain and both archives. It does not execute solvers. Live effectiveness of the new author remains unmeasured.
+- Heuristic base `55e2c88` with local source hashes (`$HOME/reports/lain-deepswe-20261225/paired-clocks/sources.sha256`). Clean runtime `9f8516b`. Zero kernel changes.
+- All 20 offline client bindings and the open inputs (`$HOME/reports/lain-deepswe-20261225/paired-clocks/open.json`) matched the previous snapshot. Settings include four available slots, 512 calls per assignment, 131,072 context tokens, 12,288 output tokens per call and temperature 1.0. No new sample was drawn.
+- 278 DeepSWE tests (`$HOME/reports/lain-deepswe-20261225/paired-clocks/python.log`) and six SWE scoring tests (`$HOME/reports/lain-deepswe-20261225/paired-clocks/swe-tests.log`) passed. Controls cover clock order, invalid grades, late verification, ties, stable identities, repository omissions and missing terminal evidence.
+- The read-only verifier (`$HOME/reports/lain-deepswe-20261225/paired-clocks/check.sh`) rechecks hashes, stored test logs, bindings, the earlier evidence chain and both archives. It does not execute solvers. Live effectiveness of the new author remains unmeasured.

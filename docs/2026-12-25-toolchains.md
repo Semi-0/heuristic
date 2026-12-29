@@ -6,7 +6,7 @@ The [December 26 follow-up](2026-12-26-pilot.md) binds both tool profiles to a s
 
 **Both layouts passed the offline project checks for all nine ARM64 images covering ten tasks.** The original matrix passed 16 of 18 checks. Both ytt commands rejected the forced Go 1.25.5 compiler. Separate checks passed with the project's already cached Go 1.25.7. No solver, model or private grading suite ran. The GX10 pilot remains at **0 of 10 pairs**.
 
-[Private replay](/home/lain/reports/lain-deepswe-20261225/toolchains/replay.html#event-10) · [Initial results](/home/lain/reports/lain-deepswe-20261225/toolchains/initial.json) · [Complete audit](/home/lain/reports/lain-deepswe-20261225/toolchains/audit.json) · [Launch gates](2026-12-25-deepswe.md#proposed-controls-and-launch-gates)
+Private replay (`$HOME/reports/lain-deepswe-20261225/toolchains/replay.html#event-10`) · Initial results (`$HOME/reports/lain-deepswe-20261225/toolchains/initial.json`) · Complete audit (`$HOME/reports/lain-deepswe-20261225/toolchains/audit.json`) · [Launch gates](2026-12-25-deepswe.md#proposed-controls-and-launch-gates)
 
 ## What ran
 
@@ -34,7 +34,7 @@ Times in seconds. Tool time includes shell checks. Wall time includes disk provi
 | Wasmi | 69.864 | 81.079 | 61.633 | 63.934 | Rust test binaries compiled |
 | ytt with cached project Go | 38.283 | 43.237 | 29.845 | 30.940 | Go build passed |
 
-The [first matrix](/home/lain/reports/lain-deepswe-20261225/toolchains/matrix/terminal.json) took 284.824 s. The separate [compiler diagnostic](/home/lain/reports/lain-deepswe-20261225/toolchains/project-go/terminal.json) took 74.350 s. Only the diagnostic removed `GOTOOLCHAIN=local`. The proxy stayed off. The failed ytt rows remain visible. Rust compiled the same 54 packages in a different order with different elapsed times. Other paired streams were byte-identical. Python checks covered imports, pip dependency checks and pytest availability. No project test suite ran.
+The first matrix (`$HOME/reports/lain-deepswe-20261225/toolchains/matrix/terminal.json`) took 284.824 s. The separate compiler diagnostic (`$HOME/reports/lain-deepswe-20261225/toolchains/project-go/terminal.json`) took 74.350 s. Only the diagnostic removed `GOTOOLCHAIN=local`. The proxy stayed off. The failed ytt rows remain visible. Rust compiled the same 54 packages in a different order with different elapsed times. Other paired streams were byte-identical. Python checks covered imports, pip dependency checks and pytest availability. No project test suite ran.
 
 Summing the nine passing rows gives 168.035 s tool and 207.178 s wall for the DDB layout versus 135.871 s tool and 144.033 s wall for native. The differences between wall and tool time were 39.142 s and 8.162 s using unrounded values. This measures workspace overhead in a single fixed order. The active commands had different CPU grants and may have seen different cache warmth. It cannot establish a solver speedup or resolution rate.
 
@@ -44,18 +44,18 @@ All nine pairs agreed on paths or absence for 21 names. No image exposed `rg`. O
 
 The opt-in [tool profile](../experiments/world-search/observatory/deepswe/tool_facts.py) requires passing observations from both layouts, equal paths, an exact command vocabulary and matching workspace identities. [Assignment](../experiments/world-search/observatory/deepswe/task_owner.py) and [verification](../experiments/world-search/observatory/deepswe/submission.py) use the same [task constructor](../experiments/world-search/observatory/deepswe/task_input.py). Only names enter the task. The prompt digest covers the new text. The original task body, collection command, deadline, base and grader image stay intact. Omitting the profile preserves the previous contract.
 
-The [binding test](../experiments/world-search/observatory/deepswe/test_tool_facts.py) read the ten pinned instructions into memory and stopped each client before solver startup and each grading path before reading verifier inputs. All [twenty bindings](/home/lain/reports/lain-deepswe-20261225/toolchains/bindings.json) agreed across clients and after serialization and reconstruction. This checks the shared task text. Each client still constructs its own system and tool messages.
+The [binding test](../experiments/world-search/observatory/deepswe/test_tool_facts.py) read the ten pinned instructions into memory and stopped each client before solver startup and each grading path before reading verifier inputs. All twenty bindings (`$HOME/reports/lain-deepswe-20261225/toolchains/bindings.json`) agreed across clients and after serialization and reconstruction. This checks the shared task text. Each client still constructs its own system and tool messages.
 
 ## Verification and limits
 
-The [receipt audit](../experiments/world-search/observatory/deepswe/audit_tools.py) rechecked source digests, clean baselines, tool streams, disk ownership, all 60 tool retirements and zero calls. Read-only host inspection found no remaining control containers, resource groups or mounts. The [local replay](../experiments/world-search/observatory/deepswe/tool_replay.clj) passed [Firefox checks](../experiments/world-search/observatory/deepswe/tool_replay.cjs) at 1344 and 390 pixels. [Focused regressions](/home/lain/reports/lain-deepswe-20261225/toolchains/final-reg.log) passed 178 DeepSWE and 17 Flash tests. The [archive check](/home/lain/reports/lain-deepswe-20261225/toolchains/archived.log) verified 26 earlier manifests against preserved snapshots.
+The [receipt audit](../experiments/world-search/observatory/deepswe/audit_tools.py) rechecked source digests, clean baselines, tool streams, disk ownership, all 60 tool retirements and zero calls. Read-only host inspection found no remaining control containers, resource groups or mounts. The [local replay](../experiments/world-search/observatory/deepswe/tool_replay.clj) passed [Firefox checks](../experiments/world-search/observatory/deepswe/tool_replay.cjs) at 1344 and 390 pixels. Focused regressions (`$HOME/reports/lain-deepswe-20261225/toolchains/final-reg.log`) passed 178 DeepSWE and 17 Flash tests. The archive check (`$HOME/reports/lain-deepswe-20261225/toolchains/archived.log`) verified 26 earlier manifests against preserved snapshots.
 
-Heuristic 55e2c88 with local changes, Lain runtime 9f8516b, Wired a0ee540 and Autolith 0.77.3. [Source and receipt manifest](/home/lain/reports/lain-deepswe-20261225/toolchains/sources.sha256). No inference, context window, generation sampling or kernel changes were involved. Before the paired pilot, bind the selected DDB policy, both resource budgets and the common prompt to the same timed assignment path. Charge workspace startup, planning, feedback, collection and verification. The live strategy revision question remains open independently.
+Heuristic 55e2c88 with local changes, Lain runtime 9f8516b, Wired a0ee540 and Autolith 0.77.3. Source and receipt manifest (`$HOME/reports/lain-deepswe-20261225/toolchains/sources.sha256`). No inference, context window, generation sampling or kernel changes were involved. Before the paired pilot, bind the selected DDB policy, both resource budgets and the common prompt to the same timed assignment path. Charge workspace startup, planning, feedback, collection and verification. The live strategy revision question remains open independently.
 
 ```sh
 cd experiments/world-search/observatory
-root=/home/lain/reports/lain-deepswe-20261225/toolchains
-hpy=/home/lain/.local/opt/harbor-eval/bin/python3
+root=$HOME/reports/lain-deepswe-20261225/toolchains
+hpy=$HOME/.local/opt/harbor-eval/bin/python3
 cd deepswe
 python3 -B "$root/../assembly/check_archived.py" toolchains
 "$hpy" -B audit_tools.py "$root" | cmp - "$root/audit.json"

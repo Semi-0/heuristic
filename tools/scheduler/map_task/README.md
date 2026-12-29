@@ -47,10 +47,10 @@ Codex message and launches no benchmark. It tests completion, deadline, open-lis
 extension, admission replay, duplicate completed identity, continued clock ticks,
 no polling after retirement, rejected late callback and parent cancellation.
 
-Initial evidence: `/home/lain/reports/heuristic-scheduler-20261115/map-task-1/`.
+Initial evidence: `$HOME/reports/heuristic-scheduler-20261115/map-task-1/`.
 The initial run passed with four created/retired children, four subscribed/unsubscribed
 clock listeners, one shared clock and three expected alerts. Final verification after the race fix and added network probe passed under
-`/home/lain/reports/heuristic-scheduler-20261115/map-task-2/`: zero live weak owner
+`$HOME/reports/heuristic-scheduler-20261115/map-task-2/`: zero live weak owner
 references, zero live weak final-network references, zero active scopes and zero
 subscribers. Formatting/lint reported zero errors/warnings. The combined quality
 and test job exited 0: 45.853 s wall, 44.782 s CPU, 257.4 MiB peak memory. Runtime

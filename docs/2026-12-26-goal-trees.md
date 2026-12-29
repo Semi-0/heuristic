@@ -2,11 +2,11 @@
 
 The [combined replay](2026-12-26-goal-refinement.md) connects the original Django parent and child in one policy and checks the results against their journal.
 
-The [later comparison](2026-12-26-goal-batches.md) measures the same task after changing how Lain resolves reports. Its [audit](/home/lain/reports/lain-deepswe-20261225/goal-batches/check.sh) rechecks this evidence using the archived source.
+The [later comparison](2026-12-26-goal-batches.md) measures the same task after changing how Lain resolves reports. Its audit (`$HOME/reports/lain-deepswe-20261225/goal-batches/check.sh`) rechecks this evidence using the archived source.
 
 December 26, 2026. **A plan can supply its own dependencies and separately decide which workers to invite.** The short direct form is still sufficient. Three historical Flash programs gave the same open tasks at every available checkpoint. A separate local fixture carried a graph all the way to a checked submission.
 
-[Private replay](/home/lain/reports/lain-deepswe-20261225/goal-trees/replay.html) · [Desktop](/home/lain/reports/lain-deepswe-20261225/goal-trees/graph-1344.png) · [Phone](/home/lain/reports/lain-deepswe-20261225/goal-trees/graph-390.png) · [Checks](/home/lain/reports/lain-deepswe-20261225/goal-trees/verified.txt)
+Private replay (`$HOME/reports/lain-deepswe-20261225/goal-trees/replay.html`) · Desktop (`$HOME/reports/lain-deepswe-20261225/goal-trees/graph-1344.png`) · Phone (`$HOME/reports/lain-deepswe-20261225/goal-trees/graph-390.png`) · Checks (`$HOME/reports/lain-deepswe-20261225/goal-trees/verified.txt`)
 
 ## Author interface
 
@@ -28,7 +28,7 @@ The [planner brief](../experiments/world-search/observatory/deepswe/open_prompt.
 
 ## Historical source check
 
-The [extractor](/home/lain/reports/lain-deepswe-20261225/goal-trees/extract.py) checked all three task journals in `graph-2rum4eoy`. It matched accepted source byte for byte to the corresponding compressed model response and checked the request ID, author, stop and sampling. The original model was `qwen3.8-flash-next`, temperature 1, thinking enabled, xhigh effort, 12,288 completion tokens. No new model sampled a plan.
+The extractor (`$HOME/reports/lain-deepswe-20261225/goal-trees/extract.py`) checked all three task journals in `graph-2rum4eoy`. It matched accepted source byte for byte to the corresponding compressed model response and checked the request ID, author, stop and sampling. The original model was `qwen3.8-flash-next`, temperature 1, thinking enabled, xhigh effort, 12,288 completion tokens. No new model sampled a plan.
 
 | Accepted Flash source | Jobs | Recorded states matched | Observed dependency behavior |
 | --- | ---: | ---: | --- |
@@ -36,7 +36,7 @@ The [extractor](/home/lain/reports/lain-deepswe-20261225/goal-trees/extract.py) 
 | Django probe split | 3 | 4/4 | Three independent checks open initially, then each receipt removes one. |
 | SymPy root | 5 | 1/1 | Three available initially. No later child receipt in this journal. |
 
-Sphinx had no accepted plan. The nested and parent programs were replayed separately. The [isolated check](/home/lain/reports/lain-deepswe-20261225/goal-trees/rebuild.clj) forks the exact source, uses a controlled responsibility-to-worker assignment and supplies each recorded receipt prefix as reported IDs. It compares all four original fields on every leaf and pending ID sets independent of order. These are scheduling proposals on fresh ready rosters. No historical command ran, and no new scores, autonomous use or speed comparison follow from this check.
+Sphinx had no accepted plan. The nested and parent programs were replayed separately. The isolated check (`$HOME/reports/lain-deepswe-20261225/goal-trees/rebuild.clj`) forks the exact source, uses a controlled responsibility-to-worker assignment and supplies each recorded receipt prefix as reported IDs. It compares all four original fields on every leaf and pending ID sets independent of order. These are scheduling proposals on fresh ready rosters. No historical command ran, and no new scores, autonomous use or speed comparison follow from this check.
 
 Five additional controlled changes passed. Withdrawing the Django map blocked the draft despite its old report. Restoring the map with one slot opened two tasks and invited one worker. The nested three-way split also respected one slot. Reporting only SymPy source evidence opened drafting while two unrelated checks remained open. With four slots, another ranker chose just the last of three eligible workers.
 
@@ -60,7 +60,7 @@ Seven scripted requests included planning. The two measurement workers received 
 
 ## Verification and limits
 
-The workspace was based on `55e2c88` with local changes, runtime `9f8516b`, no kernel edits. The [source pins](/home/lain/reports/lain-deepswe-20261225/goal-trees/sources.sha256), [archive pins](/home/lain/reports/lain-deepswe-20261225/goal-trees/archive.sha256) and [read-only audit](/home/lain/reports/lain-deepswe-20261225/goal-trees/check.sh) cover the inputs, prior evidence chain and saved results. The historical hashes identify the local inputs. The audit checks saved evaluator results without rerunning the evaluator.
+The workspace was based on `55e2c88` with local changes, runtime `9f8516b`, no kernel edits. The source pins (`$HOME/reports/lain-deepswe-20261225/goal-trees/sources.sha256`), archive pins (`$HOME/reports/lain-deepswe-20261225/goal-trees/archive.sha256`) and read-only audit (`$HOME/reports/lain-deepswe-20261225/goal-trees/check.sh`) cover the inputs, prior evidence chain and saved results. The historical hashes identify the local inputs. The audit checks saved evaluator results without rerunning the evaluator.
 
 * Re-evaluated all seven recorded product orders including task descriptions, then 21 decisions from four earlier [selection controls](2026-12-26-select.md), including direct work. Forced evaluator replacement after four uses matched the recorded offers. The final boundary checks include ordered dependency validation.
 * Passed 56 focused Python tests and 28 assertions in three Clojure tests. Firefox at 390 and 1,344 pixels checked replay, task edges, code, progress, backward scrubbing and staged feed updates. The hosted instance was unchanged.

@@ -16,7 +16,7 @@ zero notification effects. Each owner had one clock subscription, cleaned up onl
 on owner close. Invoking each retained callback after closure returned :closed.
 The complete test exited zero; 31.252 s wall, 24.964 s CPU, 294.9 MiB peak memory.
 
-Evidence: /home/lain/reports/heuristic-scheduler-20261115/full-1/ contains
+Evidence: $HOME/reports/heuristic-scheduler-20261115/full-1/ contains
 full-result.edn, run.log, quality.log and per-task observed/state/notification JSON.
 The notification subsequently arrived as a user-channel event, and the agent read
 and verified both receipts. This proves delivery and follow-up review in this thread;

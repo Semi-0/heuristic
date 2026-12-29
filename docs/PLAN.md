@@ -545,7 +545,7 @@ A concurrent waiting task did not block a deadline alert. Fresh-owner completed
 replay was suppressed; unfinished disk records were not automatically restarted.
 Injected persistence failure retained the active task. Format/lint: 0 errors and
 0 warnings. Guarded combined job exited 0, 50.240 s wall, 48.698 s CPU, 288.9 MiB
-peak. Evidence: `/home/lain/reports/heuristic-scheduler-20261115/disk-tasks-2/`.
+peak. Evidence: `$HOME/reports/heuristic-scheduler-20261115/disk-tasks-2/`.
 
 This is controlled IO, not real notification integration or deployment. Remaining
 gates: real durable notification adapter; process-kill/restart and reconciliation
@@ -574,10 +574,10 @@ format/lint passed. One real Codex smoke queued message
 and retired the child. The queued self-test subsequently arrived in this conversation and its recorded result was reviewed. This confirms delivery and follow-up in this thread, not disconnected-client or daemon-restart recovery.
 
 The replacement service uses the same name, `heuristic-experiment-scheduler.service`,
-with config `/home/lain/.local/state/lain-scheduler/config.json`. It monitors only;
+with config `$HOME/.local/state/lain-scheduler/config.json`. It monitors only;
 no experiment-launch capability. The previous pilot is finished and not requeued.
 Deployment health/result and backup unit are under
-`/home/lain/reports/heuristic-scheduler-20261115/deployment/`. Read its result.json
+`$HOME/reports/heuristic-scheduler-20261115/deployment/`. Read its result.json
 for confirmed service state; pre-deployment historical sections above are superseded.
 
 Remaining operational boundaries: ambiguous external delivery still needs verified
@@ -596,7 +596,7 @@ runner lease. `map-tasks` still selects the registered `:watch-task` Lain module
 it is not an arbitrary closure-taking operator.
 
 Independent queue/runtime observation streams connect to `log:append`. Logs are
-immutable JSON event files under `/home/lain/.local/state/lain-scheduler/queue/log/`.
+immutable JSON event files under `$HOME/.local/state/lain-scheduler/queue/log/`.
 A compiled negative control kept a request untouched without ingress; adding the
 network admitted it. Attaching observers later drained prior events. An injected
 sink failure did not stop a task. Command replay and duplicate-runner rejection
@@ -611,7 +611,7 @@ history claim. Observer failure retains the event until restart. Worker renewal,
 priority among admitted tasks, durable replay and manual ambiguity reconciliation
 remain unchanged.
 
-Evidence: `/home/lain/reports/heuristic-scheduler-20261115/ingress-final/`,
+Evidence: `$HOME/reports/heuristic-scheduler-20261115/ingress-final/`,
 `ingress-lease/`, `ingress-real/`. Formatting/lint, concurrent producers, fresh-process
 replay and crash/reconciliation checks passed. Deployment health/rollback is in
 `ingress-deployment/`; the previous disk scheduler is preserved. No experiment
@@ -632,7 +632,7 @@ both idle wait and transport. The harness/seeds remain byte-identical to correct
 Retained will not be rerun: its historical 3/3 correct result is the comparison arm.
 It produced no reusable callable; q1/q2 constructed separate networks, so cumulative
 reuse is not yet shown. Evidence and automatic side-by-side report:
-`/home/lain/reports/heuristic-cumulative-20261114/fresh-rerun-20261115/`.
+`$HOME/reports/heuristic-cumulative-20261114/fresh-rerun-20261115/`.
 The deployed Lain scheduler watches the terminal receipt. No automatic retry,
 watchdog reset, kernel/heuristic implementation change, commit or push.
 
@@ -653,7 +653,7 @@ exception occurred. Job receipt: exit 0, not interrupted, 12 min 19.995 s wall,
 noncontemporaneous arm timings are not a performance comparison.
 
 Side-by-side report:
-`/home/lain/reports/heuristic-cumulative-20261114/fresh-rerun-20261115/RESULTS.md`.
+`$HOME/reports/heuristic-cumulative-20261114/fresh-rerun-20261115/RESULTS.md`.
 The scheduler delivered the terminal event and receipts were reviewed. No additional
 attempt, restart, kernel change, commit or push. Next scientific question is whether
 a task/context elicits a reusable abstraction; no new experiment is authorized here.
@@ -661,29 +661,29 @@ a task/context elicits a reusable abstraction; no new experiment is authorized h
 
 ## Staged cumulative pilot — November 15
 
-User authorized a staged pilot and, if successful, 150 questions. Gate scaling on correct answers, complete/admitted implementations, and actual retained callable reuse across the numeric questions. Frozen scale-selection.json chooses the first 150 of the existing 160 rule-family entries; preserve IDs and report pilot overlap separately. Evidence and executable Lain: [/home/lain/reports/heuristic-cumulative-20261114/staged-20261115](/home/lain/reports/heuristic-cumulative-20261114/staged-20261115/README.md).
+User authorized a staged pilot and, if successful, 150 questions. Gate scaling on correct answers, complete/admitted implementations, and actual retained callable reuse across the numeric questions. Frozen scale-selection.json chooses the first 150 of the existing 160 rule-family entries; preserve IDs and report pilot overlap separately. Evidence and executable Lain: $HOME/reports/heuristic-cumulative-20261114/staged-20261115 (`$HOME/reports/heuristic-cumulative-20261114/staged-20261115/README.md`).
 
 Checkpoint 2026-11-15T08:50:17.768984+00:00: controlled retained/fresh checks passed (nine stages each; shared versus separate callable identities verified). Real-Qwen two-arm pilot launched as `lain-test-5b43220bebde45628f6a4dad4867c960.service`; acceptance and scale gate pending.
 
 
 ## Staged pilot terminal review — November 15
 
-The staged cumulative pilot did not pass the gate. Keep the frozen 150-item selection pending; do not scale based on successful HTTP calls or planning claims. Potential next isolated experiments: disambiguate final answer versus current phase output, and check implementation against its own chosen interface. These have not been run. See [reviewed evidence](/home/lain/reports/heuristic-cumulative-20261114/staged-20261115/RESULTS.md). Prior running checkpoints are superseded.
+The staged cumulative pilot did not pass the gate. Keep the frozen 150-item selection pending; do not scale based on successful HTTP calls or planning claims. Potential next isolated experiments: disambiguate final answer versus current phase output, and check implementation against its own chosen interface. These have not been run. See reviewed evidence (`$HOME/reports/heuristic-cumulative-20261114/staged-20261115/RESULTS.md`). Prior running checkpoints are superseded.
 
 
 ## Print-shop scale campaign — November 16
 
-User authorized scaling the successful print-shop condition. Freeze 30 matched five-question episodes (150 questions per arm), alternate arm order, preserve all failed episode tails in denominator. After controlled wiring compatibility, run the campaign without a new real-model success gate. A 48-hour wall bound, disk floor and watchdog may leave a documented partial campaign; no automatic restart. [Frozen plan and evidence](/home/lain/reports/heuristic-printshop-scale-20261116/PLAN.md).
+User authorized scaling the successful print-shop condition. Freeze 30 matched five-question episodes (150 questions per arm), alternate arm order, preserve all failed episode tails in denominator. After controlled wiring compatibility, run the campaign without a new real-model success gate. A 48-hour wall bound, disk floor and watchdog may leave a documented partial campaign; no automatic restart. Frozen plan and evidence (`$HOME/reports/heuristic-printshop-scale-20261116/PLAN.md`).
 
 
 ### Scale launch checkpoint — November 16
 
-Controlled compatibility gate passed; authorized scale campaign now launched without another small real-model gate. Review all outcomes and incomplete denominators at terminal/deadline; do not restart interrupted work automatically. [Evidence](/home/lain/reports/heuristic-printshop-scale-20261116/CHECKPOINT.md). Earlier prepared/control-running checkpoints are superseded.
+Controlled compatibility gate passed; authorized scale campaign now launched without another small real-model gate. Review all outcomes and incomplete denominators at terminal/deadline; do not restart interrupted work automatically. Evidence (`$HOME/reports/heuristic-printshop-scale-20261116/CHECKPOINT.md`). Earlier prepared/control-running checkpoints are superseded.
 
 
 ## Print-shop scale terminal review — November 16
 
-Scale campaign terminal and incomplete: retain all evaluated failures, 18 unreached retained episode tails, unstarted questions and one executed/unscored fresh session. Future work would need readable diagnostic serialization and bounded repair context before any separately authorized continuation. Do not treat 150 per arm as completed. [Reviewed report](/home/lain/reports/heuristic-printshop-scale-20261116/RESULTS.md).
+Scale campaign terminal and incomplete: retain all evaluated failures, 18 unreached retained episode tails, unstarted questions and one executed/unscored fresh session. Future work would need readable diagnostic serialization and bounded repair context before any separately authorized continuation. Do not treat 150 per arm as completed. Reviewed report (`$HOME/reports/heuristic-printshop-scale-20261116/RESULTS.md`).
 
 
 ## Pi model extension — November 16
@@ -693,7 +693,7 @@ Evaluate one five-question retained episode per backend on print-shop. Count act
 
 ## Pi comparison terminal review — November 17
 
-Small Pi/direct comparison terminal, not pending. Do not scale based on integration success alone. A potential next comparison is bounded planning-validation feedback or shared typed plan submission under Lain; neither was implemented or run during review. [Full evidence](/home/lain/reports/heuristic-pi-20261116/RESULTS.md). Previous running checkpoints are superseded.
+Small Pi/direct comparison terminal, not pending. Do not scale based on integration success alone. A potential next comparison is bounded planning-validation feedback or shared typed plan submission under Lain; neither was implemented or run during review. Full evidence (`$HOME/reports/heuristic-pi-20261116/RESULTS.md`). Previous running checkpoints are superseded.
 
 ## Queryable context acceptance gate — November 17
 

@@ -28,7 +28,7 @@ or selects alerts. The host's bounded waits only drive/assert the test scenario.
 - Zero clock cleanups during task completion; one cleanup when the owner closes.
 - Managed owner reports no failures; runner exit 0.
 
-Local evidence: `/home/lain/reports/heuristic-scheduler-20261115/live-queue-1.edn`
+Local evidence: `$HOME/reports/heuristic-scheduler-20261115/live-queue-1.edn`
 and `live-queue-1.log`. Recorded managed process: 20.127 seconds wall, 15.441 seconds
 CPU, 247.1 MiB peak memory. These are whole-test readings, not a steady-state benchmark.
 Source imports were subsequently cleaned up. The first lint check found a directory/namespace naming mismatch; the directory was corrected to `live_queue` and lint rerun.

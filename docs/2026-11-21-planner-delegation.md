@@ -2,7 +2,7 @@
 
 The print-shop pilot gives a planner two optional assignment ports. Flash writes executable Lain to express its decision. Each nonempty assignment can drive one private worker runtime after the planner's completed response has been admitted. The branch models receive only their assigned text and a common callable interface. Lain exposes their assignments, returned callables, compilation receipts and child environments as ports. The host publishes the problem and held-out invoices and observes the resulting network.
 
-[Orchestration](../experiments/delegation/pricing.lain) · [Session probe](../experiments/delegation/probe.clj) · [Numerical and support checks](../experiments/delegation/evaluate.clj) · [Local evidence](/home/lain/reports/heuristic-delegation-20261121)
+[Orchestration](../experiments/delegation/pricing.lain) · [Session probe](../experiments/delegation/probe.clj) · [Numerical and support checks](../experiments/delegation/evaluate.clj) · Local evidence (`$HOME/reports/heuristic-delegation-20261121`)
 
 Run the fixed-source control first. Both branches must reproduce the two prior invoices, predict different prices for the planner's chosen quantity, and remain undecided before the new invoice arrives. Publish alternative invoices into isolated verification cells in the same session. Require the correct branch to produce a 140-copy quote, with the branch, invoice and target quantity among its TTMS supports. Each wrong branch should remain silent on its quote port. The alternatives represent two hypothetical worlds. Neither world shares an invoice port with the other.
 
@@ -30,4 +30,4 @@ After the session closes, the probe leaves local records of the requests, genera
 
 Follow the planner's source to its assignment ports, then the worker requests to the admitted callables. Compare the snapshots before the probe invoice, after the first invoice and after both hypothetical worlds have been checked. The reviewed evaluator scores correctness of verification separately from coverage of the two interpretations. The fixed-source control passed 8/8 checks. The executable real-model trial passed 7/8, with coverage as the failed check. The matched worker requests overlapped by 7.146 seconds.
 
-Local run directories under `/home/lain/reports/heuristic-delegation-20261121/` are `control1` for fixed responses, `ambiguous` and `clear` for the two decision probes, and `executable2` for the real worker pair. The earlier `executable` directory preserves the pre-inference import failure.
+Local run directories under `$HOME/reports/heuristic-delegation-20261121/` are `control1` for fixed responses, `ambiguous` and `clear` for the two decision probes, and `executable2` for the real worker pair. The earlier `executable` directory preserves the pre-inference import failure.

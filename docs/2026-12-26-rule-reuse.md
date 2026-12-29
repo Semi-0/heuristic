@@ -2,11 +2,11 @@
 
 The [later layout example](2026-12-26-expansion.md) combines source retention across decisions with reuse of solutions and contradictions inside a single experiment.
 
-The [later replay capture](2026-12-26-rule-view.md) adds an optional private HTML export and an [updated receipt check](/home/lain/reports/lain-deepswe-20261225/rule-view/check.sh) that includes the original sources and timings below.
+The [later replay capture](2026-12-26-rule-view.md) adds an optional private HTML export and an updated receipt check (`$HOME/reports/lain-deepswe-20261225/rule-view/check.sh`) that includes the original sources and timings below.
 
 December 26, 2026. **Keeping two ordering rules reduced the cost of a scripted eight-decision schedule.** Each version produced the same seven grants and one idle decision. The second comparison reversed execution order. These are local planning costs on one synthetic problem. No provider, repository task or grade was involved.
 
-[First pair](/home/lain/reports/lain-deepswe-20261225/rule-reuse/pair.log) · [Reverse order](/home/lain/reports/lain-deepswe-20261225/rule-reuse/reverse.log) · [Timing breakdown](/home/lain/reports/lain-deepswe-20261225/rule-reuse/results.json) · [Verification](/home/lain/reports/lain-deepswe-20261225/rule-reuse/verified.txt)
+First pair (`$HOME/reports/lain-deepswe-20261225/rule-reuse/pair.log`) · Reverse order (`$HOME/reports/lain-deepswe-20261225/rule-reuse/reverse.log`) · Timing breakdown (`$HOME/reports/lain-deepswe-20261225/rule-reuse/results.json`) · Verification (`$HOME/reports/lain-deepswe-20261225/rule-reuse/verified.txt`)
 
 ## What the author chooses
 
@@ -60,12 +60,12 @@ The full wall differences were 101.006 and 103.882 seconds. Decision 4, where bo
 
 Each arm retained just two source definitions, checkpointed on decisions 2 and 4, and finished with one credit left. All offers, observations, source actions, checkpoint labels and worker assignments matched. The test replayed all 24 lease events in each arm and compared both sequences after removing elapsed time.
 
-The [negative control](/home/lain/reports/lain-deepswe-20261225/rule-reuse/laws.log) gives the memoizer a learner that would define an existing name twice. The learner is skipped on hits. Rewriting the stored network changes its output. Applying it to a new argument changes the output again. An unknown version reaches the failing learner as expected. The [earlier specialist checks](/home/lain/reports/lain-deepswe-20261225/rule-reuse/regression.log) passed with the extended library, as did [46 focused tests](/home/lain/reports/lain-deepswe-20261225/rule-reuse/suite.log).
+The negative control (`$HOME/reports/lain-deepswe-20261225/rule-reuse/laws.log`) gives the memoizer a learner that would define an existing name twice. The learner is skipped on hits. Rewriting the stored network changes its output. Applying it to a new argument changes the output again. An unknown version reaches the failing learner as expected. The earlier specialist checks (`$HOME/reports/lain-deepswe-20261225/rule-reuse/regression.log`) passed with the extended library, as did 46 focused tests (`$HOME/reports/lain-deepswe-20261225/rule-reuse/suite.log`).
 
 ## Limits and history
 
-- An [early version](/home/lain/reports/lain-deepswe-20261225/rule-reuse/probe.log) forced a restart on every support change, including known keys. A [comparison using recursive action histories](/home/lain/reports/lain-deepswe-20261225/rule-reuse/probe2.log) stalled on the first new constraint. [Local lineage comparison](/home/lain/reports/lain-deepswe-20261225/rule-reuse/probe3.log) preserved the warm continuation after either rule was available.
+- An early version (`$HOME/reports/lain-deepswe-20261225/rule-reuse/probe.log`) forced a restart on every support change, including known keys. A comparison using recursive action histories (`$HOME/reports/lain-deepswe-20261225/rule-reuse/probe2.log`) stalled on the first new constraint. Local lineage comparison (`$HOME/reports/lain-deepswe-20261225/rule-reuse/probe3.log`) preserved the warm continuation after either rule was available.
 - The author owns the key contract and can choose another policy entirely. The runtime does not infer missing dependencies, certify a strategy, share results across solves or remove outdated rules. Source retention remains bounded to 16 actions and fewer than 24,000 printed characters per retained path. A rule is advice. It cannot grant a lease or verify an objective.
 - The same workload ran twice, with overlapping offline checks on the host. This is a mechanism check. It cannot establish a typical latency, reliability or a model-driven speed advantage over Heuristic. No change was made to the benchmark prompt, provider, kernel or sampling. The [SCC interruption](2026-12-26-pilot.md#scc-interrupted-by-request) stands.
 
-Worktree base `55e2c88`, embedded runtime `9f8516b`. [Source pins](/home/lain/reports/lain-deepswe-20261225/rule-reuse/sources.sha256) · [Receipt audit](/home/lain/reports/lain-deepswe-20261225/rule-reuse/check.sh) · [Repeat offline](/home/lain/reports/lain-deepswe-20261225/rule-reuse/offline.sh). The first run used the same measurement code as the final check. The second also ran the negative control before measuring and reversed the order.
+Worktree base `55e2c88`, embedded runtime `9f8516b`. Source pins (`$HOME/reports/lain-deepswe-20261225/rule-reuse/sources.sha256`) · Receipt audit (`$HOME/reports/lain-deepswe-20261225/rule-reuse/check.sh`) · Repeat offline (`$HOME/reports/lain-deepswe-20261225/rule-reuse/offline.sh`). The first run used the same measurement code as the final check. The second also ran the negative control before measuring and reversed the order.

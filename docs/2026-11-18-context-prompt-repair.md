@@ -28,7 +28,7 @@ a new matched comparison or an acceptance run. No interrupted run is restarted.
 
 Settings remain direct Qwen, thinking enabled, 8,192 output tokens and 12,000 input
 tokens including template. Tokenizer calibration precedes the new provider probe.
-Evidence: `/home/lain/reports/heuristic-context-20261118/`.
+Evidence: `$HOME/reports/heuristic-context-20261118/`.
 
 Late asynchronous application failures are not fixed by these prompt edits.
 The public admission boundary catches extension failures, but a callable resolved
@@ -95,7 +95,7 @@ Counts exclude replayed preparation and the separate calibration (one call,
 30 input / 38 output tokens). The original preparation was reused unchanged;
 these are prompt diagnostics, not newly prepared matched controls. Detailed stage
 costs, evidence reads and topology checks are in
-[summary.json](/home/lain/reports/heuristic-context-20261118/summary.json).
+summary.json (`$HOME/reports/heuristic-context-20261118/summary.json`).
 The reporting tool now accepts optional condition directory names, retaining its
 original defaults. Its guarded offline run passed (`report.log`).
 

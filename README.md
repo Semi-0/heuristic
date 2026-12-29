@@ -76,11 +76,11 @@
 
 [Planner feedback and recovery](docs/2026-12-27-plan-transfer.md) follows a refuted candidate through a planner decision and compares four saved plans on different repairs.
 
-[DeepSWE SCC pair](docs/2026-12-28-scc-pair.md) · [Private graph](https://100.83.165.122:8451/#deepswe)
+[DeepSWE SCC pair](docs/2026-12-28-scc-pair.md) · [Private graph](https://research-host-1.example.invalid:8451/#deepswe)
 
 [GX10 status](docs/2026-12-27-autolith-host.md) records the verified host configuration.
 
-[Optional worker review](docs/2026-12-27-worker-review.md) lets a worker send partial evidence to the planner. The [current candidate](/home/lain/reports/lain-deepswe-20261225/worker-review-option/catalog.json) has passed offline binding checks.
+[Optional worker review](docs/2026-12-27-worker-review.md) lets a worker send partial evidence to the planner. The current candidate (`$HOME/reports/lain-deepswe-20261225/worker-review-option/catalog.json`) has passed offline binding checks.
 
 [DeepSWE comparison](docs/2026-12-27-autolith-comparison.md) shows DDB and Autolith side by side at the two-hour checkpoint and full budget. The recorded SCC task remains interrupted.
 
@@ -203,7 +203,7 @@ Heuristic explores executable agent memory: a model builds Lain networks that la
 | [Scheduling cost](docs/2026-12-26-agenda.md#matched-scheduling-cost) | Compare time to proof and replay the matched offline decisions. |
 | [Agent-chosen teams](docs/2026-12-26-agenda.md) | Follow the first authored decision, dependency reports, backjump and cancellation in offline replay. |
 | [Adaptive allocation](docs/2026-12-26-adaptive.md) | See which workers received grants, how Lain can revise the team and how the audit measures overlap. |
-| [DeepSWE on Meshnet](https://100.83.165.122:8451/#deepswe) | [Review the SCC audit and scheduler checks](docs/2026-12-27-scc-pair.md) or [the earlier stopped attempt](docs/2026-12-26-pilot.md#scc-interrupted-by-request). |
+| [DeepSWE on Meshnet](https://research-host-1.example.invalid:8451/#deepswe) | [Review the SCC audit and scheduler checks](docs/2026-12-27-scc-pair.md) or [the earlier stopped attempt](docs/2026-12-26-pilot.md#scc-interrupted-by-request). |
 | [Named portfolios](docs/2026-12-26-assembly.md) | Replay a strategy revision, winning patch and independent grade on a synthetic repository |
 | [Worker-first opening](docs/2026-12-26-foreground.md) | Trace a concurrent strategy revision and compare proof and release times |
 | [DeepSWE pilot](docs/2026-12-25-deepswe.md) | Review ten proposed pairs, nine GX10 builds, [verifier results](docs/2026-12-25-deepswe.md#native-verifier-controls), [parallel workspaces](docs/2026-12-25-deepswe.md#parallel-workspace-controls), [inference budgets](docs/2026-12-25-deepswe.md#shared-inference-budget), [combined offline checks](docs/2026-12-25-combined.md), [worker delegation](docs/2026-12-25-dialogue.md) and [feedback timing](docs/2026-12-25-latency.md) |

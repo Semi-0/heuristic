@@ -44,7 +44,7 @@ Queue admission and runtime start/create/retire events are published as immutabl
 pending records. `queue:updates` and `runtime:updates` expose them to Lain. The
 separate observer network forwards them to `log:append`, a file-IO capability.
 
-Log location: `/home/lain/.local/state/lain-scheduler/queue/log/*.json`.
+Log location: `$HOME/.local/state/lain-scheduler/queue/log/*.json`.
 Each file contains `id`, `kind`, `action`, `at`, and `data`. One atomic JSON file per
 event gives idempotent append semantics without a partially written JSONL tail.
 Pending events are removed only after the log record is persisted. Observers can
@@ -59,7 +59,7 @@ when the shared disk itself is full and queue persistence also fails.
 ## Evidence and growth
 
 Runtime pin: clean `3c3f643`. Local reports:
-`/home/lain/reports/heuristic-scheduler-20261115/ingress-final/` and `ingress-real/`.
+`$HOME/reports/heuristic-scheduler-20261115/ingress-final/` and `ingress-real/`.
 The first attempt (`ingress-1`) failed on a test-only filename collision; preserved.
 `ingress-2` passed after correction.
 
@@ -93,6 +93,6 @@ inbox producers. Python and Clojure formatter/linter checks are included.
 The service entrypoint is `run.sh` / `main.clj`; observation remains a separate Lain
 network. Status JSON is supplementary host diagnostics. No kernel change, experiment
 launch capability, commit or push. Deployment details/rollback live in
-`/home/lain/reports/heuristic-scheduler-20261115/ingress-deployment/`.
+`$HOME/reports/heuristic-scheduler-20261115/ingress-deployment/`.
 
 The ingress self-test event subsequently arrived in this conversation. Its successful receipt and four observer events were reviewed; production status showed an advancing clock, zero active tasks, and no scheduler/observer errors. This confirms follow-up delivery in this thread, not universal recovery guarantees. No experiments were launched or restarted.
