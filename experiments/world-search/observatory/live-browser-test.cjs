@@ -38,6 +38,7 @@ async function connectionWithInterrupt(origin) {
 
 async function main() {
   const url = process.argv[2] || "http://127.0.0.1:8742";
+  const compound = process.argv[3] === "--compound";
   const browser = await firefox.launch();
   const connection = await connectionWithInterrupt(url);
   try {
@@ -65,20 +66,36 @@ async function main() {
     assert.match(await page.locator("#live-status").innerText(), /Connected/);
     assert.ok(await page.locator('svg [data-selected="true"]').count() >= 1);
     assert.match(await page.locator("#workspace").innerText(), /clock-1-enabled/);
-    assert.deepEqual(await page.locator("#workspace h2").allTextContents(), [
-      "Value chart", "Time stream", "Block timeline", "Recorded dependencies", "Network topology", "Upstream tree"
+    assert.deepEqual(await page.locator("#workspace h2").allTextContents(), compound ? [
+      "Observed value", "Value chart", "Cell timeline", "Time stream", "Recorded dependencies", "Network topology", "Upstream tree"
+    ] : [
+      "Value chart", "Time stream", "Cell timeline", "Recorded dependencies", "Network topology", "Upstream tree", "Observed value"
     ]);
+    const observed = page.getByRole("region", {name: "Observed value"});
+    if (compound) {
+      assert.match(await observed.innerText(), /Demo sensor/);
+      assert.match(await observed.innerText(), /online/);
+      assert.deepEqual(await page.locator(".cell-timeline tbody th").allTextContents(), ["reading", "adjusted", "beat"]);
+      const simultaneous = await page.locator(".cell-timeline tbody tr").evaluateAll(rows => {
+        const latest = rows.map(row => Array.from(row.cells).findLastIndex(cell => cell.querySelector("button")));
+        return latest.every(index => index > 0) && new Set(latest).size === 1;
+      });
+      assert.ok(simultaneous, "cells observed together share a timeline column");
+    }
     await page.locator('section[aria-labelledby="live-chart"] svg .mark-symbol').first().waitFor();
     const blocks = page.locator('section[aria-labelledby="live-timeline"] button');
     await blocks.nth(2).waitFor();
     await blocks.and(page.locator('[aria-pressed="false"]')).last().click();
     const pinned = blocks.and(page.locator('[aria-pressed="true"]'));
     const pinnedId = await pinned.getAttribute("data-sample-id");
+    const pinnedValue = await observed.innerText();
     const revision = Number(await page.locator("#live").getAttribute("data-revision"));
     await page.waitForFunction(previous => Number(document.querySelector("#live").dataset.revision) > previous, revision);
     assert.equal(await pinned.getAttribute("data-sample-id"), pinnedId);
+    assert.equal(await observed.innerText(), pinnedValue);
     await page.getByRole("button", {name: "Follow live"}).click();
     assert.notEqual(await pinned.getAttribute("data-sample-id"), pinnedId);
+    assert.notEqual(await observed.innerText(), pinnedValue);
     assert.equal(await page.evaluate(() => performance.getEntriesByType("navigation").length), 1);
     assert.deepEqual(errors, []);
 
@@ -96,6 +113,7 @@ async function main() {
     await point.waitFor();
     await page.waitForFunction(() => document.querySelector('.chart-surface svg').clientWidth < 390);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+    await point.scrollIntoViewIfNeeded();
     const {x, y, width, height} = await point.boundingBox();
     await page.mouse.click(x + width / 2, y + height / 2);
     await page.getByRole("button", {name: "Follow live"}).waitFor();
