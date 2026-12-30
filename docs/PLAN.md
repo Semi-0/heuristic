@@ -1,6 +1,18 @@
 # Plan and acceptance gates
 
+Check [UUID reuse](2026-12-30-ttms-validation.md) across forks and peers before changing accessor addressing. Require the exact same ID for each derivation and a bound on retained data.
+
+Use the [combined profile](2026-12-30-queue-profile.md) to test exact-field validation, application indexing and accessor ID reuse separately. Check dynamic returns, ambiguity and decision traces before adopting any of these proposals.
+
+For further [lexical lookup](2026-12-30-nearest-cell.md) work, check whether indexing fallback candidates pays for its maintenance while preserving dynamic ambiguity, pending cells and shadowing.
+
+Check [allocation hotspots](2026-12-30-search-memory.md) with one change per run and verify ordering, answers and learned conflicts.
+
+Use the [opt-in intensity comparison](2026-12-30-intensity.md) as a local reference for future profiling. Compare complete decision traces and all six answer sets before attributing any change to search policy.
+
 Compare future [World Search profiles](2026-12-30-lexical-removal.md) against the migrated kernel using identical witnesses, no-good checks and setup counts.
+
+Use the [December 30 measurements](2026-12-30-world-search-costs.md) to check optimizations on both a conflict-free query and Pythagorean search. Preserve validated answers, proof soundness, search counts and the distinction between first success and exhaustion.
 
 The [first-answer gate](2026-12-30-goal-cells.md#first-answer-and-branch-skipping) separates termination at a witness, early rejection of a subtree and pruning via a learned nogood.
 

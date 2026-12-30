@@ -1,6 +1,16 @@
 # Current design
 
+[Premise validation and cell identity](2026-12-30-ttms-validation.md) describes the local TTMS change and the distinction between an immutable cell version and its stable UUID.
+
+[Direct UUID ordering](2026-12-30-queue-profile.md) preserves deterministic scheduling of ordinary node sets. Sequential inputs keep FIFO order and mixed structural IDs retain printed ordering.
+
+[Nearest lexical cell](2026-12-30-nearest-cell.md) explains why pending local cells shadow parent values and when a runtime candidate scan remains necessary.
+
+[Network-local intensity](2026-12-30-intensity.md) now requires explicit installation in the experimental kernel. Ordinary missing keyword reads can skip compound construction. World Search keeps its existing policy.
+
 [World Search](../experiments/world-search/deps.edn) now uses compiler-2 frame slots directly. Derivation evidence lives in explicit value layers. See the [migration measurements](2026-12-30-lexical-removal.md).
+
+The [benchmark adapter](../experiments/world-search/benchmarks/first_answer.clj) checks the first stable repair tuple before any answer blocker is published. [Phase timing](../experiments/world-search/benchmarks/profile/current.clj) separates application construction and execution from child propagation.
 
 An explicit chooser marks the [model](../experiments/world-search/search/model.clj) for first-answer search. The [answer continuation](../experiments/world-search/search/choice.lain) terminates with `:satisfied` immediately after yielding a witness. Direct domain wires use a downstream observation cell to keep the decision input fresh.
 

@@ -42,7 +42,7 @@
             (recur stats)))
         stats))))
 
-(defn- record [fixture arm]
+(defn record [fixture arm check]
   (let [file (Files/createTempFile "world-search-" ".jfr"
                                    (make-array java.nio.file.attribute.FileAttribute 0))]
     (try
@@ -51,7 +51,7 @@
         (.start r)
         (let [result ((:run arm))]
           (.stop r)
-          (common/check fixture arm (:result result))
+          (check fixture arm (:result result))
           (.dump r file)))
       (totals file (.getId (Thread/currentThread)))
       (finally (Files/deleteIfExists file)))))
@@ -62,6 +62,6 @@
     (doseq [[_ arm] arms] (common/timed f arm false))
     (doseq [trial (range 2)
             [name arm] (if (zero? trial) arms (reverse arms))]
-      (prn {:arm name :trial trial :samples (record f arm)})
+      (prn {:arm name :trial trial :samples (record f arm common/check)})
       (flush)))
   (shutdown-agents))

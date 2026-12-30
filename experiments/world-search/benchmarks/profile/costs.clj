@@ -14,11 +14,11 @@
   '[enter generate-alternatives propose publish classify answer succeeded ascend
     ddb learn-nogood reuse-nogood select-repair accumulate-reason resolve-conflicts finish])
 
-(defn- counters []
+(defn counters [steps]
   (into {} (for [k (into steps [:templates :world :total])]
              [k (long-array 4)])))
 
-(defn- timed [calls rows k f x y]
+(defn timed [calls rows k f x y]
   (let [^longs row (get rows k)
         before @calls b (common/allocated) t (System/nanoTime)
         v (f x y)
@@ -45,7 +45,7 @@
         residual (reduce #(mapv - %1 %2) (:total adjusted) (vals (dissoc adjusted :total)))]
     (assoc adjusted :outside (assoc residual 0 1))))
 
-(defn- profile [fixture calls rows names arm]
+(defn profile [fixture calls rows names arm check repetitions]
   (let [build @#'search/application
         invoke @#'search/invoke
         step (volatile! nil)]
@@ -56,11 +56,12 @@
        #'search/invoke #(timed calls rows @step invoke %1 %2)}
       (fn []
         (binding [runner/*advance-transform* (count-activations calls)
-                  search/*event* (fn [id _] (when-let [k (names id)] (vreset! step k)))]
-          (doseq [trial (range -1 3)]
+                  search/*event* (fn [id _] (when-not (keyword? id) (vreset! step (get names id :local))))]
+          (doseq [trial (range -1 repetitions)]
             (doseq [^longs row (vals rows)] (java.util.Arrays/fill row (long 0)))
             (let [output (timed calls rows :total (fn [run _] (run)) (:run arm) nil)
-                  result (common/check fixture arm (:result output))
+                  result (:result output)
+                  _ (check fixture arm result)
                   metrics (exclusive rows)]
               (assert (= (:tells result) (first (:world metrics))))
               (assert (= (:recoveries result) (first (get metrics 'ddb))))
@@ -69,7 +70,7 @@
 
 (defn -main [& _]
   (let [calls (volatile! 0)
-        rows (counters)
+        rows (counters (conj steps :local))
         add world/extend
         ;; prepare captures its world:extend binding. Restore the Var before running.
         library (with-redefs [world/extend #(timed calls rows :world add %1 %2)]
@@ -78,5 +79,5 @@
                          [(:compiler-2/declaration-id (session/binding-value library sym)) sym]))]
     (doseq [fixture cases/cases]
       (profile fixture calls rows names
-               (measure/additive (search/question library (cases/source fixture))))))
+               (measure/additive (search/question library (cases/source fixture))) common/check 3)))
   (shutdown-agents))

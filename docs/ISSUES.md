@@ -1,6 +1,18 @@
 # Remaining issues and limits
 
+[The UUID reuse probe](2026-12-30-ttms-validation.md) tested only one search. Equality of derivation inputs does not guarantee byte-identical serialization for every slot key.
+
+[Repeated work during classification](2026-12-30-queue-profile.md) includes premise validation, application table reconstruction and repeated ID computation. The exact-field probe only checked inputs reached by this fixture.
+
+[Nearest-cell lookup](2026-12-30-nearest-cell.md) still scans runtime entries on unresolved frames. The count of fallback calls does not equal the number of unique variables.
+
+[Heap measurements](2026-12-30-search-memory.md) cover one bounded search. Retention on larger searches remains open.
+
+The [local kernel experiment](2026-12-30-intensity.md) extends the earlier benchmark-only shortcut. Existing slots and named networks still require their normal semantics. The checked-in World Search runtime pin does not include this patch.
+
 [Scope checks are gone](2026-12-30-lexical-removal.md). Compound construction remains measurable. The shared Observatory worker may exhaust its CPU allowance across a full run.
+
+[First-answer costs](2026-12-30-world-search-costs.md) include considerable work even with no failures. The missing-slot experiment is restricted to a benchmark JVM. It does not establish a general change to compound-object semantics.
 
 A first witness gives no uniqueness guarantee. Final-only constraints can force a visit to every leaf even with DDB enabled.
 

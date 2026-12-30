@@ -1,6 +1,18 @@
 # Current status and evidence
 
+[Direct TTMS validation](2026-12-30-ttms-validation.md) reduced measured allocation inside the predicate from roughly 1.76 GB to 71 MB in separate first-witness runs. The local UUID reuse probe was separate.
+
+[Direct UUID ordering with nearest-cell lookup](2026-12-30-queue-profile.md) reduced median first-witness time from 8.57 s to 7.95 s in local paired trials. All 42,282 multi-element queue batches matched in an order check.
+
+[Nearest-cell lookup](2026-12-30-nearest-cell.md) reduced candidate scans from 17,032 to 7,087 in separate first-witness traces with local compiler changes.
+
+[Heap checkpoints](2026-12-30-search-memory.md) show stable live heap after setup on the first Pythagorean search despite 17.75 GB of temporary allocation.
+
+[World Search with opt-in intensity](2026-12-30-intensity.md) reached the same first Pythagorean witness in 9.74 s median with the missing-field shortcut, down from 11.68 s. These measurements use a local kernel patch.
+
 [Removing scope candidates](2026-12-30-lexical-removal.md) preserved all six World Search answer sets and reduced compound construction in the traced first-answer run.
+
+[World Search and repair](2026-12-30-world-search-costs.md) were compared on six first-answer and exhaustive questions. The diagnostic slot lookup control and phase profile are complete.
 
 [First-answer tests](2026-12-30-goal-cells.md#first-answer-and-branch-skipping) cover numeric domains, chained calls, early rejection and reuse of a learned conflict.
 
