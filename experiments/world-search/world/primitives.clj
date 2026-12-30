@@ -104,6 +104,21 @@
     (let [d (stamp/next-source-datum id prior value :active)]
       (session/cell-input id (publication/content (assoc d :premise-state (:support d)))))))
 
+(defn merge-facts
+  "Publish fixed scalar facts as independent root premises. Use the same
+   support collection merge and strongest handler as a child situation tell."
+  [s facts]
+  (let [w (current s)
+        inputs (mapv (fn [[port x]]
+                       (let [action (tell port x)]
+                         (when-not (valid-action? w action)
+                           (throw (ex-info "Expected a scalar world fact" {})))
+                         (addition w action))) facts)
+        turn (session/advance s inputs)]
+    (when (or (seq (:next-inputs turn)) (seq (:requests turn)))
+      (throw (ex-info "World propagation must be pure" {})))
+    (:session turn)))
+
 (defn extend [^World w action]
   (when-not (valid-action? w action)
     (throw (ex-info "Invalid world action" {:op (:op action)})))

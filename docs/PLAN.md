@@ -1,5 +1,7 @@
 # Plan and acceptance gates
 
+The [wire gate](2026-12-30-goal-cells.md#local-strategies-and-bidirectional-constraints) checks that local order preserves answers and the strongest handler distinguishes agreement, contradiction and a fixed target alone.
+
 The [shared-choice gate](2026-12-30-goal-cells.md#shared-input-choices) requires one decision per family, rejection of incompatible calls and early repair while another predicate is pending.
 
 The branch-budget gate covers zero, exact exhaustion, partial answers, unsatisfiability, and nogood reuse at the last tell. Lazy-answer gates cover a forward slot consumer and a later implementation delivered through a partial object. [Executable controls](../experiments/world-search/tests/search_test.clj)

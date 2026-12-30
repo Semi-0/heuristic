@@ -352,3 +352,39 @@
     (is (= [4 1] ((juxt :tells :jumps) report)))
     (is (= '[[x 1]] (get-in report [:tree 0 :nogood :literals])))
     (is (= '[[y 3]] (get-in report [:tree 2 :nogood :literals])))))
+
+(deftest local-choice-and-supported-wires
+  (let [source (slurp (io/resource "examples/choose.lain"))
+        seen (atom #{})
+        report (binding [search/*event*
+                         (fn [_ state]
+                           (when-let [goal (get-in state [:test :goal])]
+                             (when-let [w (get-in state [:situation :world])]
+                               (let [{:keys [status evidence value]} (world/observe w goal)]
+                                 (swap! seen conj [status (count evidence) value])))))]
+                 (solve source))
+        reversed (solve (.replace source "(choose transform)" "(choose transform data:reverse)"))
+        incompatible (solve (.replace source "(<-> (transform 5) 10)" "(<-> 6 (transform 5))"))
+        proof (get-in report [:tree 0 :nogood])]
+    (is (= '[:completed [[double]] 2 1] ((juxt :status :answers :tells :recoveries) report)))
+    (is (contains? @seen [:ready 1 10]))
+    (is (contains? @seen [:ready 2 10]))
+    (is (contains? @seen [:contradiction 2 value/contradiction]))
+    (is (= '[[transform increment]] (:literals proof)))
+    (is (= 1 (count (:context proof))))
+    (is (= :active (:premises-status (first (:context proof)))))
+    (is (= ['{transform increment} '{transform increment}] (mapv :premises (:conflicts report))))
+    (is (every? #(value/contradiction? (:result %)) (:conflicts report)))
+    (is (= [:answer :conflict] (mapv :status (:tree reversed))))
+    (is (= (:answers report) (:answers reversed)))
+    (is (= [:unsatisfiable []] ((juxt :status :answers) incompatible)))
+    (is (thrown? Exception (solve (.replace source "(choose transform)" "(choose unknown)"))))))
+
+(deftest wire-needs-a-choice-supported-answer
+  (let [query "(domain n (list 1 2))
+               (choose n)
+               (define answer (= n 1))
+               (<-> answer false)"
+        report (solve query)]
+    (is (= [[2]] (:answers report)))
+    (is (= 1 (count (:conflicts report))))))

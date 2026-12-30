@@ -5,6 +5,7 @@
             [propagators.compiler-2.session :as session]
             [propagators.ids :as ids]
             [search.hypotheses :as hypo]
+            [world.primitives :as world]
             [world.program :as program]))
 
 (defn- head [x] (when (seq? x) (first x)))
@@ -88,14 +89,25 @@
 (defn- attach-to [{:keys [ports choices selectors options definitions] :as model} goal-id result-name raw budgets]
   (let [goal (some (fn [[n _]] (when (= goal-id (ports n)) n)) definitions)
         goals (or (:required model) [goal])
+        links (:links model)
+        watch (fn [n]
+                (if (get links n)
+                  (list 'data:record :wire true :goal (reference n)
+                        :event (reference (list 'on-contradiction n)))
+                  (list 'require n)))
         checks (for [n goals]
-                 (list 'data:record :expression (pr-str (definitions n)) :cell (reference n)
+                 (list 'data:record :expression (pr-str (or (:form (get links n)) (definitions n)))
+                       :wire (contains? links n) :cell (reference n)
                        :operands (vector-form (map reference (get (:comparisons model) n)))))
         names (cons 'data:record (mapcat #(vector (reference (selectors %)) (list 'quote %)) choices))
-        test (cond-> (list 'data:put (list 'require goal) :checks (vector-form checks) :names names)
-               (next goals) (concat [:requirements (vector-form (map #(list 'require %) (next goals)))])
+        test (cond-> (list 'data:put (watch goal) :checks (vector-form checks) :names names)
+               (next goals) (concat [:requirements (vector-form (map watch (next goals)))])
                (seq budgets) (concat [:max-branches (list 'ddb:branch-limit (first budgets))]))
-        domains (for [n choices] (list 'domain (reference (selectors n)) (list 'data:items (options n))))
+        domains (for [n choices
+                      :let [ref (reference (selectors n)) xs (list 'data:items (options n))]]
+                  (if-let [strategy (get (:strategies model) n)]
+                    (list 'choose ref xs strategy)
+                    (list 'domain ref xs)))
         solve (list 'solve-traced 'ddb (list 'world:current) (vector-form domains) test
                     (vector-form (map (comp reference selectors) choices)))]
     (when-not goal (throw (ex-info "Expected a Boolean definition cell from this model" {})))
@@ -110,23 +122,60 @@
   (let [rhs (if (= 'define (head form)) (nth form 2 nil) form)]
     (when (and (= 'ddb:solve (head rhs)) (<= 2 (count rhs) 3) (symbol? (second rhs))) rhs)))
 
-(defn requirement? [form] (= 'require (head form)))
+(defn requirement? [form] (contains? #{'require '<->} (head form)))
+
+(defn- constraint [form]
+  (case (head form)
+    require (do
+              (when-not (= 2 (count form))
+                (throw (ex-info "Expected one predicate per require" {})))
+              {:goal (gensym "requirement") :expr (second form)})
+    <-> (let [[_ lhs rhs] form
+              literal? #(and (not (symbol? %)) (world/scalar? %))
+              [expr x] (if (literal? lhs) [rhs lhs] [lhs rhs])]
+          (when-not (and (= 3 (count form)) (literal? x) (or (symbol? expr) (seq? expr)))
+            (throw (ex-info "Expected (<-> expression scalar) or its reverse" {:form form})))
+          {:goal (if (symbol? expr) expr (gensym "endpoint"))
+           :expr expr :fact (gensym "fact") :value x :form form})))
 
 (defn- normalize-question [forms]
-  (let [requirements (filterv requirement? forms)]
-    (if (empty? requirements)
-      [forms nil]
-      (do
-        (when (or (some solve-call forms) (some #(not= 2 (count %)) requirements))
-          (throw (ex-info "Use one predicate per require and omit explicit ddb:solve" {})))
-        (let [goals (mapv (fn [_] (gensym "requirement")) requirements)
-              predicates (map #(list 'define %1 (second %2)) goals requirements)]
-          [(concat (remove requirement? forms) predicates [(list 'ddb:solve (first goals))]) goals])))))
+  (let [choosers (filter #(= 'choose (head %)) forms)
+        strategies (into {} (map (fn [[_ n f :as form]]
+                                   (when-not (and (symbol? n) (<= 2 (count form) 3))
+                                     (throw (ex-info "Expected (choose name [strategy])" {})))
+                                   [n (if (= 2 (count form)) 'order-choices f)]) choosers))
+        forms (remove #(= 'choose (head %)) forms)
+        checks (mapv constraint (filter requirement? forms))
+        goals (mapv :goal checks)
+        links (into {} (for [c checks :when (:fact c)] [(:goal c) c]))]
+    (when (or (not= (count strategies) (count choosers))
+              (not= (count goals) (count (distinct goals)))
+              (and (seq checks) (some solve-call forms)))
+      (throw (ex-info "Use one chooser per input and one constraint per endpoint; omit explicit solve with constraints" {})))
+    {:forms (if (seq checks)
+              (concat (remove requirement? forms)
+                      (for [{:keys [goal expr]} checks :when (not= goal expr)] (list 'define goal expr))
+                      [(list 'ddb:solve (first goals))])
+              forms)
+     :strategies strategies :required (not-empty goals) :links links}))
+
+(defn- wire-model [library body raw {:keys [strategies links] :as plan}]
+  (let [model (apply declare-model library body raw (map :fact (vals links)))
+        ports (:ports model)]
+    (when-not (and (every? (:selectors model) (keys strategies))
+                   (every? #(contains? (:definitions model) %) (keys links)))
+      (throw (ex-info "Expected a declared choice and defined wire endpoints" {})))
+    (cond-> (merge model (dissoc plan :forms))
+      (seq links)
+      (update :session world/merge-facts
+              (into {} (for [{:keys [fact value]} (vals links)] [(ports fact) value])))
+      (seq links)
+      (install "constraints" (for [[goal {:keys [fact]}] links] (list '<-> goal fact))))))
 
 (defn prepare-question
-  "Compile declarations, one goal-cell solve and any ordinary consumers of its named result."
+  "Compile a model with wire constraints, predicates or an explicit goal-cell solve."
   [library source]
-  (let [[forms required] (normalize-question (program/forms source))
+  (let [{:keys [forms] :as plan} (normalize-question (program/forms source))
         [declarations [form & consumers]] (split-with (complement solve-call) forms)
         goal (second (solve-call form))
         named? (= 'define (head form))
@@ -137,7 +186,7 @@
     (let [raw (gensym "solver-result")
           forms (if report (cons (list 'define report (list 'ddb:report raw)) declarations) declarations)
           body (text forms)
-          declared (assoc (declare-model library body raw) :required required)
+          declared (wire-model library body raw plan)
           bodies (implementations body)
           build (fn [budgets]
                   (let [attached (attach-to declared (get (:ports declared) goal) report raw budgets)

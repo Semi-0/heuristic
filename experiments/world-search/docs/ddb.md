@@ -55,6 +55,22 @@ A choice frame has `:choose`, `:source`, `:values`, `:remaining`, `:prefix`, `:r
 
 Counters include tells, handler calls (`:recoveries`), proposals skipped via knowledge (`:pruned`), levels bypassed (`:jumps`, including unentered suffixes) and exhausted choices resolved. In the multiple-repair fixture a partial assignment can lose a key when jumping. The [counter](../benchmarks/measure.clj) compares the union of keys at successive checks so removals count as changes.
 
+## Local strategies and wires
+
+[Choose a definition](../examples/choose.lain) with `(choose transform)`.
+Use `(choose transform data:reverse)` to reverse just that domain. A Lain
+strategy takes a vector of options and returns a permutation. Dropping
+an alternative would invalidate the proof of domain exhaustion.
+
+A top-level `(<-> (transform 5) 10)` installs a bidirectional link.
+The scalar may appear on either side. Each target has its own fixed
+root premise. The application supplies the choice premise. The TTMS
+strongest handler projects their merged cell. A ready value needs
+decision support to count as a solution. A contradiction must have a
+matching event before DDB can learn from it. The model accepts one such
+wire per named TTMS output. An arbitrary network does not gain an inverse
+by connecting its output.
+
 ## Named hypothetical networks
 
 In a [model file](../examples/shared.lain), write one or more top-level

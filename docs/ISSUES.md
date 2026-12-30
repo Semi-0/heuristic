@@ -1,5 +1,7 @@
 # Remaining issues and limits
 
+The finite model adapter currently watches a TTMS-supported expression linked to a fixed scalar. General relational inversion and continuous re-solving are outside this experiment.
+
 Input choosers run under a single World Search traversal. Independent concurrent solvers coordinating mutable choices remain outside this experiment.
 
 The model fixes the set of premise labels before search. Each solve samples a settled checkpoint. Subscribing an already-returned search report to later project edits remains open.

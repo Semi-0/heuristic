@@ -115,9 +115,9 @@
   (let [observe #(world/observe (:world s) %)
         assignment (sit/assignments s)]
     (into []
-          (keep (fn [{:keys [cell expression operands]}]
+          (keep (fn [{:keys [cell expression operands wire]}]
                   (let [o (observe cell)]
-                    (when (sit/failure? s o)
+                    (when (and (or (not wire) (= :contradiction (:status o))) (sit/failure? s o))
                       {:requirement expression :result (:value o)
                        :operands (mapv (comp :value observe) operands)
                        :premises (into (sorted-map) (for [{:keys [source]} (:evidence o)

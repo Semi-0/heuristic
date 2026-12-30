@@ -1,5 +1,7 @@
 # Current design
 
+For [bidirectional constraints](2026-12-30-goal-cells.md#local-strategies-and-bidirectional-constraints), [root facts](../experiments/world-search/world/primitives.clj) and child choices enter the same TTMS merge. The strongest handler projects the value. The [local chooser](../experiments/world-search/search/choice.lain) orders the domain.
+
 Each [domain](../experiments/world-search/search/choice.lain) owns a Lain chooser closed over its input reference. World Search schedules it with the current branch frame and learned proofs. [Classification](../experiments/world-search/search/contradiction.lain) checks requirements separately after a tell.
 
 A named report reserves its compound object before compiling source consumers. A branch budget gates the attempt to publish a fresh decision after the nogood check. [Model lowering](../experiments/world-search/search/model.clj) · [Decision policy](../experiments/world-search/search/choice.lain)

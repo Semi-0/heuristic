@@ -83,3 +83,28 @@ step without a result in both new tests. The retained version checks for
 a ready failure before accepting a pending predicate. Both focused tests
 passed after this change.
 The complete World Search suite passed 50 tests with 458 assertions.
+
+## Local strategies and bidirectional constraints
+
+The [choice model](../experiments/world-search/examples/choose.lain)
+connects two application outputs to 10 and 16. Directly mixing a raw
+scalar and a supported collection gave a merge error even for 10 against
+10. An empty-support target was dominated by a candidate and let 6 replace
+10. The retained experiment publishes the targets independently in the
+root session using the same TTMS publication path as child tells. The
+existing cell merge retains incomparable support. Its strongest handler
+projects agreement or contradiction before the search observes the cell.
+
+Increment failed on both wires. DDB retained the target as fixed context
+and learned the single choice literal for increment. Double satisfied both.
+Reversing the local order reversed the two visits without changing the
+answer. Requiring 6 and 16 left no shared definition. A Boolean false
+target selected n = 2 for the output of (= n 1). These are deterministic
+local tests of the finite solver, with no external providers.
+
+A custom Lain strategy reversing transform and a second domain spare
+with choices 1 and 2 visited double first, then spare 1 and spare 2 in
+their original order. Increment failed before either spare choice. The
+trace recorded four tells and one jump. A strategy returning only the
+first option was rejected because it omitted a declared alternative.
+The full World Search suite passed 52 tests with 473 assertions.

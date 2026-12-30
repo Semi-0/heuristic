@@ -2,7 +2,7 @@
 ;; The caller supplies the branch's immutable frame and learned knowledge.
 (define domain
   (network [ref xs]
-    (define choose
+    (define propose
       (network [s]
         (define stack (data:get s :stack))
         (define frame (data:peek stack))
@@ -20,7 +20,14 @@
         (flow:next s :stack (data:add (data:pop stack) rest-frame)
           :assignment assignment :proof match :proposal (world:tell ref candidate)
           :next (data:pick (data:equal? :none match) attempt reuse-nogood))))
-    (data:record :cell ref :values xs :choose choose)))
+    (data:record :cell ref :values xs :choose propose)))
+
+;; A strategy reorders only this selector's alternatives. Preserve the
+;; complete domain so resolution can certify exhausted choices.
+(define choose
+  (network [ref xs strategy]
+    (domain ref (ddb:ordered-domain xs (strategy xs)))))
+
 (define order-choices (network [choices] choices))
 
 (define enter

@@ -194,6 +194,10 @@
    'proof:match proof/applicable
    'proof:backjump proof/backjump
    'proof:coverage proof/coverage
+   'ddb:ordered-domain (fn [xs ordered]
+                         (when-not (and (vector? ordered) (= (frequencies xs) (frequencies ordered)))
+                           (throw (ex-info "A choice strategy must permute the domain" {})))
+                         ordered)
    'data:at nth
    'data:merge merge
    'data:peek peek

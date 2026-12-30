@@ -1,5 +1,7 @@
 # Current status and evidence
 
+World Search accepts [local choice strategies and scalar wires](2026-12-30-goal-cells.md#local-strategies-and-bidirectional-constraints).
+
 World Search now supports [shared choices across calls](2026-12-30-goal-cells.md#shared-input-choices) with top-level requirements.
 
 The goal-cell solver accepts a child-situation budget and publishes its results through connected Lain fields. [Bounded and late-bound search](2026-12-30-goal-cells.md#branch-budgets-and-late-bound-answers)
