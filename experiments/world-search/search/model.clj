@@ -87,12 +87,13 @@
 
 (defn- attach-to [{:keys [ports choices selectors options definitions] :as model} goal-id result-name raw budgets]
   (let [goal (some (fn [[n _]] (when (= goal-id (ports n)) n)) definitions)
-        expr (definitions goal)
-        observed (get (:comparisons model) goal)
-        checks (list 'data:record :expression (pr-str expr) :cell (reference goal)
-                     :operands (vector-form (map reference observed)))
+        goals (or (:required model) [goal])
+        checks (for [n goals]
+                 (list 'data:record :expression (pr-str (definitions n)) :cell (reference n)
+                       :operands (vector-form (map reference (get (:comparisons model) n)))))
         names (cons 'data:record (mapcat #(vector (reference (selectors %)) (list 'quote %)) choices))
-        test (cond-> (list 'data:put (list 'require goal) :checks (vector-form [checks]) :names names)
+        test (cond-> (list 'data:put (list 'require goal) :checks (vector-form checks) :names names)
+               (next goals) (concat [:requirements (vector-form (map #(list 'require %) (next goals)))])
                (seq budgets) (concat [:max-branches (list 'ddb:branch-limit (first budgets))]))
         domains (for [n choices] (list 'domain (reference (selectors n)) (list 'data:items (options n))))
         solve (list 'solve-traced 'ddb (list 'world:current) (vector-form domains) test
@@ -109,10 +110,24 @@
   (let [rhs (if (= 'define (head form)) (nth form 2 nil) form)]
     (when (and (= 'ddb:solve (head rhs)) (<= 2 (count rhs) 3) (symbol? (second rhs))) rhs)))
 
+(defn requirement? [form] (= 'require (head form)))
+
+(defn- normalize-question [forms]
+  (let [requirements (filterv requirement? forms)]
+    (if (empty? requirements)
+      [forms nil]
+      (do
+        (when (or (some solve-call forms) (some #(not= 2 (count %)) requirements))
+          (throw (ex-info "Use one predicate per require and omit explicit ddb:solve" {})))
+        (let [goals (mapv (fn [_] (gensym "requirement")) requirements)
+              predicates (map #(list 'define %1 (second %2)) goals requirements)]
+          [(concat (remove requirement? forms) predicates [(list 'ddb:solve (first goals))]) goals])))))
+
 (defn prepare-question
   "Compile declarations, one goal-cell solve and any ordinary consumers of its named result."
   [library source]
-  (let [[declarations [form & consumers]] (split-with (complement solve-call) (program/forms source))
+  (let [[forms required] (normalize-question (program/forms source))
+        [declarations [form & consumers]] (split-with (complement solve-call) forms)
         goal (second (solve-call form))
         named? (= 'define (head form))
         report (when named? (second form))]
@@ -122,7 +137,7 @@
     (let [raw (gensym "solver-result")
           forms (if report (cons (list 'define report (list 'ddb:report raw)) declarations) declarations)
           body (text forms)
-          declared (declare-model library body raw)
+          declared (assoc (declare-model library body raw) :required required)
           bodies (implementations body)
           build (fn [budgets]
                   (let [attached (attach-to declared (get (:ports declared) goal) report raw budgets)

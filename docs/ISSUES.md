@@ -1,5 +1,7 @@
 # Remaining issues and limits
 
+Input choosers run under a single World Search traversal. Independent concurrent solvers coordinating mutable choices remain outside this experiment.
+
 The model fixes the set of premise labels before search. Each solve samples a settled checkpoint. Subscribing an already-returned search report to later project edits remains open.
 
 Named hypothetical networks take finite, fixed-arity alternatives. Running the public REPL solver produces a report for one question. Live changes to a choice can update the underlying TTMS network. A previously returned report is a snapshot. [Experiment](2026-12-30-hypotheses.md)

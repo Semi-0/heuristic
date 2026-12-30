@@ -1,5 +1,7 @@
 # Current design
 
+Each [domain](../experiments/world-search/search/choice.lain) owns a Lain chooser closed over its input reference. World Search schedules it with the current branch frame and learned proofs. [Classification](../experiments/world-search/search/contradiction.lain) checks requirements separately after a tell.
+
 A named report reserves its compound object before compiling source consumers. A branch budget gates the attempt to publish a fresh decision after the nogood check. [Model lowering](../experiments/world-search/search/model.clj) · [Decision policy](../experiments/world-search/search/choice.lain)
 
 A model reserves an implementation cell per premise and a choice cell per closure family. Ordinary finite domains use the same choice protocol. The model file selects its goal with `(ddb:solve name)` shared by the runner, renderer and terminal bridge. The solver attaches to the Boolean goal before the implementation cells receive their networks. Its continuation observer records ordered decision prefixes and checked conflicts. [Model compiler](../experiments/world-search/search/model.clj) · [Search tree](../experiments/world-search/search/tree.clj)

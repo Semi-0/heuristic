@@ -51,19 +51,27 @@ Frames retain the declared values, remaining alternatives, prefix literals, fail
 | `(ddb:resolve choice failures)` | Returns the union of failure literals minus the pivot and the union of compatible external conditions. Requires a completed, unsuccessful choice and exactly one compatible proof per distinct declared value under one prefix and root. Rejects duplicates, omissions, remaining values, successful branches and inconsistent contexts. |
 | `(ddb:backjump s explanation)` | Returns the parent of the deepest tell participating in a current applicable explanation. An empty explanation gives `:none`. Rejects mismatched literals, roots or versions. |
 
-A choice has `:source`, `:values`, `:remaining`, `:prefix`, `:root-id` and `:successful?`. Use the original declared domain and proofs from the library, as in [proofs.lain](../examples/proofs.lain). Records are trusted in-process data. Structural checks cannot certify a caller who replaces the original domain or fabricates proof provenance. Use one fixed problem and set of requirements per knowledge value. The compact returned `:knowledge` is a projection from literals to versions for inspection, without a live world.
+A choice frame has `:choose`, `:source`, `:values`, `:remaining`, `:prefix`, `:root-id` and `:successful?`. Use the original declared domain and proofs from the library, as in [proofs.lain](../examples/proofs.lain). Records are trusted in-process data. Structural checks cannot certify a caller who replaces the original domain or fabricates proof provenance. Use one fixed problem and set of requirements per knowledge value. The compact returned `:knowledge` is a projection from literals to versions for inspection, without a live world.
 
 Counters include tells, handler calls (`:recoveries`), proposals skipped via knowledge (`:pruned`), levels bypassed (`:jumps`, including unentered suffixes) and exhausted choices resolved. In the multiple-repair fixture a partial assignment can lose a key when jumping. The [counter](../benchmarks/measure.clj) compares the union of keys at successive checks so removals count as changes.
 
 ## Named hypothetical networks
 
-Call `(ddb:solve clauses)` with a quoted vector of `define` and `require`
+In a [model file](../examples/shared.lain), write one or more top-level
+`(require predicate)` forms to start a shared search. Every call to the
+same named network sees the same implementation within a situation.
+Each requirement retains a separate contradiction marker so a false
+predicate can reject a prefix while another is pending. For a named
+report or a branch budget, use an explicit `(ddb:solve goal)` or
+`(ddb:solve goal n)` instead of top-level requirements.
+
+For the quoted interface, call `(ddb:solve clauses)` with a quoted vector of `define` and `require`
 forms. The solver groups repeated definitions by lexical name and returns
 the winning premise names in first-declaration order. An optional second
 argument selects the output columns, for example `'[c a]`.
 
 Each `((hypo-net 'premise) [arguments] body ...)` declares a fixed-arity
-candidate. The solver tells a fresh choice cell in each child situation.
+candidate. Each family’s chooser proposes a tell to its shared selector in a fresh child situation.
 The TTMS application runtime attaches that cell's versioned support to the
 selected callable. Its result carries that support together with the
 support of its inputs. This also applies to a single candidate and to

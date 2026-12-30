@@ -1,4 +1,26 @@
-(define domain (network [ref xs] (data:record :cell ref :values xs)))
+;; Each input owns a chooser closed over its cell and alternatives.
+;; The caller supplies the branch's immutable frame and learned knowledge.
+(define domain
+  (network [ref xs]
+    (define choose
+      (network [s]
+        (define stack (data:get s :stack))
+        (define frame (data:peek stack))
+        (define remaining (data:get frame :remaining))
+        (define candidate (data:first remaining))
+        (define assignment (data:put (data:get frame :prefix) ref candidate))
+        (define match (proof:match (data:get s :knowledge) (data:get s :situation) assignment))
+        (define rest-frame (data:put frame :remaining (data:rest remaining)))
+        (define test (data:get s :test))
+        (define attempt
+          (if (data:has? test :max-branches)
+            (data:pick (data:equal? (data:get s :tells) (data:get test :max-branches))
+                       search:branch-limit (data:get s :attempt))
+            (data:get s :attempt)))
+        (flow:next s :stack (data:add (data:pop stack) rest-frame)
+          :assignment assignment :proof match :proposal (world:tell ref candidate)
+          :next (data:pick (data:equal? :none match) attempt reuse-nogood))))
+    (data:record :cell ref :values xs :choose choose)))
 (define order-choices (network [choices] choices))
 
 (define enter
@@ -7,7 +29,7 @@
     (define choice (data:get (data:get s :choices) (data:count stack)))
     (define situation (data:get s :situation))
     (define frame
-      (data:record :source (data:get choice :cell) :values (data:get choice :values)
+      (data:record :choose (data:get choice :choose) :source (data:get choice :cell) :values (data:get choice :values)
                    :remaining (data:get choice :values) :prefix (situation:facts situation)
                    :root-id (situation:root-id situation)
                    :successful? false :failures (data:vector)))
@@ -19,32 +41,11 @@
     (flow:next s :next
       (data:pick (data:empty? (data:get top :remaining))
         (data:pick (data:get top :successful?) ascend resolve-conflicts)
-        propose))))
-
-(define propose
-  (network [s]
-    (define stack (data:get s :stack))
-    (define frame (data:peek stack))
-    (define xs (data:get frame :remaining))
-    (define source (data:get frame :source))
-    (define assignment (data:put (data:get frame :prefix) source (data:first xs)))
-    (define rest-frame (data:put frame :remaining (data:rest xs)))
-    (define match (proof:match (data:get s :knowledge) (data:get s :situation) assignment))
-    (define test (data:get s :test))
-    (define attempt
-      (if (data:has? test :max-branches)
-        (data:pick (data:equal? (data:get s :tells) (data:get test :max-branches))
-                   search:branch-limit (data:get s :attempt))
-        (data:get s :attempt)))
-    (flow:next s :stack (data:add (data:pop stack) rest-frame)
-      :assignment assignment :proof match
-      :next (data:pick (data:equal? :none match) attempt reuse-nogood))))
+        (data:get top :choose)))))
 
 (define publish
   (network [s]
-    (define source (data:get (data:peek (data:get s :stack)) :source))
-    (define a (world:tell source (data:get (data:get s :assignment) source)))
-    (flow:next s :signal :ok :situation (extend (data:get s :situation) a)
+    (flow:next s :signal :ok :situation (extend (data:get s :situation) (data:get s :proposal))
       :tells (data:inc (data:get s :tells)))))
 
 (define answer

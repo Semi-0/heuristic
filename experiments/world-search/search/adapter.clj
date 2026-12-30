@@ -287,7 +287,7 @@
   [text] (expand-as text 'solve))
 
 (defn question [s text]
-  (if (some model/solve-call (reader/source-forms text))
+  (if (some (some-fn model/solve-call model/requirement?) (reader/source-forms text))
     (:session (model/prepare-question s text))
     (world/source s "question" (expand text))))
 

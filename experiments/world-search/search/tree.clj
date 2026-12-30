@@ -82,5 +82,6 @@
            ".node{display:inline-block;background:white;border:1px solid #ccc;padding:.25em .6em;border-radius:.3em}"
            "small{text-transform:uppercase;letter-spacing:.05em}.answer{color:#176037}.conflict,.error{color:#9e3327}code{font-size:.87em}</style>"
            "<main><h1>DDB search tree</h1><p>" (escape-text (name status)) " · " tells
-           " tells · " recoveries " recoveries · " (count answers) (if (= 1 (count answers)) " answer</p>" " answers</p>")
+           (if (= 1 tells) " tell · " " tells · ") recoveries
+           (if (= 1 recoveries) " recovery · " " recoveries · ") (count answers) (if (= 1 (count answers)) " answer</p>" " answers</p>")
            "<b>Root situation</b>" (subtree []) "</main></html>"))))

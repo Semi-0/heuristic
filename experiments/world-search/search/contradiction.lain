@@ -7,12 +7,35 @@
       (data:record :goal (cell:reference goal)
                    :event (cell:reference (on-contradiction agreement))))))
 
+;; Keep each predicate's own evidence. A false predicate can reject a
+;; prefix even while another predicate still waits for a later choice.
+(define prefer-failure
+  (network [pending situation other]
+    (if (data:matches? (data:record :status :ready :value false)
+                       (observe situation (data:get other :goal)))
+      other pending)))
+
+(define select-requirement
+  (network [situation test others]
+    (define o (observe situation (data:get test :goal)))
+    (if (or (data:empty? others)
+            (data:matches? (data:record :status :ready :value false) o))
+      test
+      (if (data:matches? (data:record :status :ready :value true) o)
+        (select-requirement situation (data:first others) (data:rest others))
+        (prefer-failure test situation
+          (select-requirement situation (data:first others) (data:rest others)))))))
+
 ;; Classify every settled prefix. Only the required goal, with a matching
 ;; contradiction marker, can fail into the enclosing recovery handler.
 (define classify
   (network [s]
     (define situation (data:get s :situation))
-    (define test (data:get s :test))
+    (define initial (data:get s :test))
+    (define test
+      (if (data:has? initial :requirements)
+        (select-requirement situation initial (data:get initial :requirements))
+        initial))
     (define o (observe situation (data:get test :goal)))
     (define marker (observe situation (data:get test :event)))
     (define remaining (- (data:count (data:get s :choices)) (data:count (data:get s :stack))))

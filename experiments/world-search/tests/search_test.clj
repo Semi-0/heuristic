@@ -331,3 +331,24 @@
                            '[status answer])))]
     (is (= [[:pending value/nothing] [:pending '[one]] [:completed '[one]]]
            (mapv snapshot (reductions model/supply wired (model/implementations source)))))))
+
+(deftest shared-world-choice
+  (let [source (slurp (io/resource "examples/shared.lain"))
+        report (solve source)
+        incompatible (solve (.replace source "(= a 10)" "(= a 6)"))]
+    (is (= '[:completed [[double]] 2 1] ((juxt :status :answers :tells :recoveries) report)))
+    (is (= '[[[transform increment]] [[transform double]]] (mapv :path (:tree report))))
+    (is (= '[[transform increment]] (get-in report [:tree 0 :nogood :literals])))
+    (is (= [:unsatisfiable [] 2 2] ((juxt :status :answers :tells :recoveries) incompatible)))
+    (is (= #{["(= a 6)" [10 6]] ["(= b 16)" [9 16]]}
+           (set (map (juxt :requirement :operands) (:conflicts incompatible)))))))
+
+(deftest pending-requirement-does-not-hide-independent-conflict
+  (let [report (solve "(domain x (list 1 2))
+                       (domain y (list 3 4))
+                       (require (= y 4))
+                       (require (= x 2))")]
+    (is (= '[[2 4]] (:answers report)))
+    (is (= [4 1] ((juxt :tells :jumps) report)))
+    (is (= '[[x 1]] (get-in report [:tree 0 :nogood :literals])))
+    (is (= '[[y 3]] (get-in report [:tree 2 :nogood :literals])))))

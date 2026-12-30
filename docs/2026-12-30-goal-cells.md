@@ -57,3 +57,29 @@ slot is pending. With one successful branch it carries the winning tuple.
 A staged run also returns a proven tuple with pending status when another
 declared callable body has yet to be supplied. The search samples immutable
 checkpoints and currently requires the set of labels to be finite and known.
+
+## Shared input choices
+
+The [two-call model](../experiments/world-search/examples/shared.lain)
+checks whether one premise can explain both observed outputs. The chooser
+captures the selector for the whole family. A tell establishes that selector
+in one child situation, and both applications inherit its TTMS support.
+The scheduler still controls traversal and repair. These are finite,
+single-process tests using the existing World Search runtime without
+provider calls or kernel changes.
+
+With inputs 5 and 8, increment gave 6 and 9. Both requirements rejected
+that assignment. One recovery tried double, which gave 10 and 16. The
+trace contains exactly two child situations. Changing the first target to
+6 left no answer, even though each target could be met independently.
+
+The independent-domain control requires y = 4 before x = 2, with x in
+[1, 2] chosen before y in [3, 4]. While y was pending, x = 1 immediately
+eliminated both descendants. The run used four tells and one jump. The
+second conflict depended only on y = 3. See the [regression tests](../experiments/world-search/tests/search_test.clj).
+
+An attempted accumulator version of requirement selection left the tail
+step without a result in both new tests. The retained version checks for
+a ready failure before accepting a pending predicate. Both focused tests
+passed after this change.
+The complete World Search suite passed 50 tests with 458 assertions.
