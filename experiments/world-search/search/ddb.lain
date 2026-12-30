@@ -1,17 +1,27 @@
 (define ddb
   (network [s]
     (define proof (ddb:explain (data:get s :situation) (data:get s :failure)))
-    (flow:next s :signal :ok :proof proof :value learn-nogood
-                :recoveries (data:inc (data:get s :recoveries)))))
+    (define next-step
+      (flow:next s :signal :ok :proof proof :value learn-nogood
+                   :recoveries (data:inc (data:get s :recoveries))))
+    (if (data:has? (data:get s :test) :checks)
+      (flow:next next-step :conflicts
+        (data:concat (data:get s :conflicts)
+                     (proof:conflicts (data:get s :situation) (data:get s :test))))
+      next-step)))
 
 (define search:continue (network [s] (flow:next s :next (data:get s :value))))
 (define search:result
   (network [s status]
-    (data:record :done
+    (define result
       (data:put (data:select s
         (data:vector :outputs :tells :recoveries :pruned :jumps :resolutions :direct-evidence))
         :knowledge (data:get (data:get s :knowledge) :entries)
-        :answers (data:distinct (data:get s :answers)) :status status))))
+        :answers (data:distinct (data:get s :answers)) :status status))
+    (data:record :done
+      (if (data:has? (data:get s :test) :checks)
+        (data:put result :conflicts (data:get s :conflicts))
+        result))))
 (define finish
   (network [s] (search:result s
     (data:pick (data:empty? (data:get s :answers)) :unsatisfiable :completed))))
@@ -26,7 +36,7 @@
                  :situation initial :choices (order-choices choices)
                  :stack (data:vector) :answers (data:vector)
                  :knowledge (data:record :root-id (situation:root-id initial) :entries (data:record))
-                 :recoveries 0 :tells 0 :pruned 0 :jumps 0 :resolutions 0)))
+                 :conflicts (data:vector) :recoveries 0 :tells 0 :pruned 0 :jumps 0 :resolutions 0)))
 
 (define search:begin
   (network [policy root choices test outputs]

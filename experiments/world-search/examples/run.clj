@@ -13,6 +13,6 @@
       ("join" "proofs" "sequence" "alternatives" "recovery" "develop" "improve" "compete")
       (let [s (world/start (world/source (search/prepare) "example" text))]
         (prn (world/base (world/result s "example"))))
-      ("one" "pythagorean")
+      ("one" "pythagorean" "hypotheses")
       (prn (dissoc (search/run (search/question (search/prepare) text)) :outputs :knowledge))))
   (shutdown-agents))

@@ -54,3 +54,21 @@ Frames retain the declared values, remaining alternatives, prefix literals, fail
 A choice has `:source`, `:values`, `:remaining`, `:prefix`, `:root-id` and `:successful?`. Use the original declared domain and proofs from the library, as in [proofs.lain](../examples/proofs.lain). Records are trusted in-process data. Structural checks cannot certify a caller who replaces the original domain or fabricates proof provenance. Use one fixed problem and set of requirements per knowledge value. The compact returned `:knowledge` is a projection from literals to versions for inspection, without a live world.
 
 Counters include tells, handler calls (`:recoveries`), proposals skipped via knowledge (`:pruned`), levels bypassed (`:jumps`, including unentered suffixes) and exhausted choices resolved. In the multiple-repair fixture a partial assignment can lose a key when jumping. The [counter](../benchmarks/measure.clj) compares the union of keys at successive checks so removals count as changes.
+
+## Named hypothetical networks
+
+A `hypotheses` question groups repeated definitions by lexical name. The form
+`((hypo-net 'premise) [arguments] body ...)` declares a fixed-arity network
+under a named premise. For each family, search tells a fresh choice cell in
+a child situation. The selected native `premise-closure` contributes a
+distributed TMS claim. `ddb:project` checks the active label and epoch against
+the tell, then combines that decision's evidence with the result's upstream
+support. Compare the epoch-mismatch and unrelated-choice controls in the
+[tests](../tests/search_test.clj).
+
+`(solve ddb a b c)` returns premise names in the specified order. A checked
+failed requirement contributes an entry to `:conflicts` containing the
+expression, its result and the participating named decisions. Binary scalar
+comparisons also report both observed operands. Entries describe failures
+actually visited. One entry may explain an entire skipped subtree.
+[Three-stage problem](../examples/hypotheses.lain) · [Benchmark](../benchmarks/hypotheses.clj)

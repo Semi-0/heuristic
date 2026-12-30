@@ -1,5 +1,7 @@
 # Plan and acceptance gates
 
+The hypothetical-network fixture checks every combination against a separate arithmetic oracle, an unreachable target, a stale claim and an irrelevant decision. [Executable checks](../experiments/world-search/tests/search_test.clj)
+
 **Paused on December 28 for [architecture review](2026-12-28-ddb-evidence.md#where-the-current-design-departs-from-the-goal).** The remaining gates document research questions. The user stopped the SCC campaign and deferred a redesign. Leave the decoder unchanged and start no further runs pending a new decision.
 
 ## Archived SCC plans and acceptance gates

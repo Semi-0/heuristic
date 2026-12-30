@@ -20,6 +20,7 @@
             [propagators.stdlib.premise-state :as state]
             [search.flow :as flow]
             [search.goals :as goals]
+            [search.hypotheses :as hypotheses]
             [search.proof :as proof]
             [world.program :as program]
             [world.rows :as rows]
@@ -171,6 +172,7 @@
    'situation:facts sit/assignments
    'situation:root-id sit/root-id
    'goal:open goals/unresolved
+   'proof:conflicts hypotheses/conflicts
    'proof:support proof/checked-support
    'proof:entries proof/entries
    'proof:match proof/applicable
@@ -204,6 +206,7 @@
     :bindings (into [['on-contradiction conflict-observer]
                      ['flow:iterate (execution-operator 'flow:iterate flow/drive)]
                      ['flow:step (execution-operator 'flow:step flow/step)]
+                     ['ddb:project hypotheses/project-result]
                      ['data:items items]]
                     (map (fn [[sym f]] [sym (world/data-operator f)])) data-ops)}))
 
@@ -220,13 +223,15 @@
 
 (defn- expand-as [text entry]
   (let [[form & more] (reader/source-forms text)
+        hypotheses (when (= 'hypotheses (head form)) (hypotheses/plan form))
+        form (or (:form hypotheses) form)
         [_ cells & body] form
         [_ policy & outputs :as call] (last body)
         clauses (butlast body)
         domains (filter #(= 'domain (head %)) clauses)
         names (mapv second domains)
         literal-wire? #(and (= '-> (head %)) (= 3 (count %))
-                            (world/scalar? (last %)))
+                            (not (symbol? (last %))) (world/scalar? (last %)))
         required? #(or (= 'require (head %)) (literal-wire? %))
         requirements (filter required? clauses)
         ordinary (remove #(or (= 'domain (head %)) (required? %)) clauses)]
@@ -248,9 +253,13 @@
           goal (reduce #(list 'and %1 %2) goals)
           choices (map (fn [[_ name xs]] (list 'domain (ref-form name) (list 'data:items xs)))
                        domains)
+          required (list 'require goal)
+          test (if hypotheses
+                 (list 'data:put required :checks (:checks hypotheses) :names (:names hypotheses))
+                 required)
           solve (list entry policy (list 'world:current)
                       (cons 'data:vector choices)
-                      (list 'require goal)
+                      test
                       (cons 'data:vector (map ref-form outputs)))]
       (pr-str (list* 'let-cell cells (concat ordinary [solve]))))))
 

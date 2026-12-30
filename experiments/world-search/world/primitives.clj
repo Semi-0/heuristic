@@ -81,7 +81,7 @@
 (defn tell [target v] {:op :tell :cell target :value v})
 
 (defn scalar? [v]
-  (or (number? v) (string? v) (boolean? v) (keyword? v)))
+  (or (number? v) (string? v) (boolean? v) (keyword? v) (symbol? v)))
 
 (defn- valid-action? [w {:keys [op cell value name] :as action}]
   ;; Only compact actions can enter history. Never retain a handle in a

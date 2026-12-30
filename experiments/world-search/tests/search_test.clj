@@ -104,3 +104,54 @@
     (is (= 1 (:recoveries r))))
   (is (= [[2]] (:answers (solve "(let-cell [x] (domain x (list 1 2 3))
                           (require (> x 1)) (require (< x 3)) (solve ddb x))")))))
+
+(def chain (delay (slurp (io/resource "examples/hypotheses.lain"))))
+
+(deftest premise-closures-in-a-chain
+  (let [rows (for [[a f] [['plus-one inc] ['plus-ten #(+ 10 %)]]
+                   [b g] [['double #(* 2 %)] ['triple #(* 3 %)]]
+                   [c h] [['minus-one dec] ['minus-four #(- % 4)]]]
+               [{ 'a a 'b b 'c c} (h (g (f 5)))])]
+    (doseq [target [41 99]]
+      (let [source (.replace ^String @chain "41" (str target))
+            {:keys [answers conflicts status]} (solve source)]
+        (is (= (if (= target 41) :completed :unsatisfiable) status))
+        (is (= (vec (for [[choices n] rows :when (= target n)]
+                      (mapv choices '[a b c]))) answers))
+        (is (= (set (for [[choices n] rows :when (not= n target)]
+                      {:requirement (str "(= (c (b (a 5))) " target ")")
+                       :result false :operands [n target] :premises choices}))
+               (set conflicts)))
+        (is (= (- 8 (count answers)) (count conflicts)))))))
+
+(deftest only-supporting-premises-explain-a-failure
+  (let [source " (hypotheses
+                  (define a ((hypo-net 'one) [x] (+ x 1)))
+                  (define a ((hypo-net 'two) [x] (+ x 2)))
+                  (define unused ((hypo-net 'red) [x] x))
+                  (define unused ((hypo-net 'blue) [x] x))
+                  (require (= (a 0) 2)) (solve ddb a unused))"
+        result (solve source)]
+    (is (= '[[two red] [two blue]] (:answers result)))
+    (is (= [{:requirement "(= (a 0) 2)" :result false :operands [1 2]
+             :premises '{a one}}] (:conflicts result)))
+    (is (pos? (:jumps result)))))
+
+(deftest supported-closure-requires-its-own-current-premise
+  (let [query (fn [epoch]
+                (format "(let-cell [choice]
+                           (domain choice (list 'one))
+                           (define step (premise-closure (network [x] (+ x 1)) 'one %s))
+                           (require (= (ddb:project (step 5) choice) 6))
+                           (solve ddb choice))" epoch))]
+    (is (= '[[one]] (:answers (solve (query 1)))))
+    (is (= :pending (:status (solve (query 2)))))))
+
+(deftest invalid-hypotheses
+  (doseq [ctor ["((hypo-net x) [z] z)" "((hypo-net 'p) [x x] x)"]]
+    (is (thrown? clojure.lang.ExceptionInfo
+                 (search/expand (str "(hypotheses (define n " ctor ") (require true) (solve ddb n))")))))
+  (doseq [candidate ["((hypo-net 'p) [x] x)" "((hypo-net 'q) [x y] x)"]]
+    (is (thrown? clojure.lang.ExceptionInfo
+                 (search/expand (str "(hypotheses (define n ((hypo-net 'p) [x] x))"
+                                     "(define n " candidate ") (require true) (solve ddb n))"))))))

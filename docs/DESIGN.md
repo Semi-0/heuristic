@@ -1,5 +1,7 @@
 # Current design
 
+A finite hypothetical-network query lowers each named closure family to a decision cell. Its output crosses from a distributed premise claim into the situation solver only when the selected label and epoch agree with the tell. The solver retains the input evidence of preceding stages. [Implementation](../experiments/world-search/search/hypotheses.clj)
+
 **December 28 checkpoint.** The [opening policy](../experiments/world-search/observatory/deepswe/full_solve_opening.lain) asks for a JSON action. The [host adapter](../experiments/world-search/observatory/dialogue.py#L426) decodes named workers, commands and checks. An empty selection passes the original reply to the [proposal path](../experiments/world-search/observatory/portfolio_runner.lain#L63). The [final SCC run](2026-12-28-scc-pair.md) never got beyond that handoff. The [architecture review](2026-12-28-ddb-evidence.md#where-the-current-design-departs-from-the-goal) explains the distance from a solver directed by the goal graph.
 
 [Assistant entry estimates](../experiments/world-search/observatory/context_io.clj) require a user prefix for the local template. That prefix belongs only to the per-entry estimate. The [counted turn](../experiments/world-search/observatory/turn.clj) measures and forwards the actual conversation. [Two historical inputs](2026-12-28-ddb-evidence.md) exercise this path with the serving tokenizer.
