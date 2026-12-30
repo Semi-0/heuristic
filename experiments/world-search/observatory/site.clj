@@ -1,6 +1,7 @@
 (ns observatory.site
   "Standalone offline export and loopback-only read observer."
-  (:require [clojure.java.io :as io]
+  (:require [clojure.edn :as edn]
+            [clojure.java.io :as io]
             [clojure.string :as str]
             [observatory.trace :as trace])
   (:import [com.sun.net.httpserver HttpHandler HttpServer HttpExchange]
@@ -63,18 +64,23 @@
                     ;; A record may still be flushing. Retry on the next poll.
                     (catch Exception _ nil))) (files dir))))
 
-(defn- events! [^HttpExchange exchange dir]
+(defn- stream! [^HttpExchange exchange sample]
   (.set (.getResponseHeaders exchange) "Content-Type" "text/event-stream")
   (.sendResponseHeaders exchange 200 0)
   (with-open [out (io/writer (.getResponseBody exchange) :encoding "UTF-8")]
     (loop [previous nil tick 0]
-      (let [stamp (mapv #(vector (.getName %) (.length %)) (files dir))
+      (let [[stamp read-data] (sample)
             changed (not= previous stamp)]
         (when (or changed (zero? (mod tick 30)))
-          (.write out (if changed (str "data: " (trace/encode (catalog dir)) "\n\n") ": heartbeat\n\n"))
+          (.write out (if changed (str "data: " (trace/encode (read-data)) "\n\n") ": heartbeat\n\n"))
           (.flush out))
         (Thread/sleep 350)
         (recur stamp (inc tick))))))
+
+(defn- events! [exchange dir]
+  (stream! exchange
+           #(vector (mapv (fn [file] [(.getName file) (.length file)]) (files dir))
+                    (fn [] (catalog dir)))))
 
 (defn handle! [^HttpExchange exchange dir]
   (try
@@ -99,3 +105,70 @@
     (.start server)
     (println (str "Observing " dir " at http://127.0.0.1:" port))
     @(promise)))
+
+(defn- read-view [file]
+  (try
+    (when (and (.isFile file) (<= (.length file) (* 2 1024 1024)))
+      (let [view (edn/read-string (slurp file :encoding "UTF-8"))]
+        (when (and (= 1 (:schema view)) (string? (:session view))
+                   (pos-int? (:revision view)) (map? (:cell view)) (map? (:views view)))
+          view)))
+    (catch java.io.IOException _ nil)
+    (catch RuntimeException _ nil)))
+
+(defn- write-response! [^HttpExchange exchange status content-type body]
+  (let [bytes (.getBytes ^String body "UTF-8")]
+    (.set (.getResponseHeaders exchange) "Content-Type" content-type)
+    (.sendResponseHeaders exchange status (alength bytes))
+    (with-open [out (.getResponseBody exchange)] (.write out bytes))))
+
+(defn start-views!
+  "Serve exactly one explicitly selected view snapshot on loopback.
+  Returns the listening port and a function that closes the server."
+  [file port]
+  (let [file (io/file file)
+        renderer (io/file (or (System/getenv "LAIN_RENDERER_WEB_ROOT")
+                              (str (System/getProperty "user.home") "/projects/lain-renderer/web")))
+        assets {"/" ["live.html" "text/html"]
+                "/style.css" ["style.css" "text/css"]
+                "/live.js" ["live.js" "text/javascript"]
+                "/vega.js" ["charts/dist/vega.js" "text/javascript"]}
+        _ (doseq [[path [asset]] assets]
+            (when-not (.isFile (io/file renderer asset))
+              (throw (ex-info "Build the lain-renderer web assets before serving live views"
+                              {:asset path :renderer (str renderer)}))))
+        executor (Executors/newFixedThreadPool 12)
+        server (HttpServer/create (InetSocketAddress. "127.0.0.1" (int port)) 0)]
+    (.createContext
+     server "/"
+     (reify HttpHandler
+       (handle [_ exchange]
+         (try
+           (.set (.getResponseHeaders exchange) "Cache-Control" "no-store")
+           (.set (.getResponseHeaders exchange) "X-Content-Type-Options" "nosniff")
+           (if (= "GET" (.getRequestMethod exchange))
+             (let [path (.getPath (.getRequestURI exchange))]
+               (if (= path "/live/events")
+                 (stream! exchange #(let [view (read-view file)]
+                                      [(when view [(:session view) (:revision view)]) (constantly view)]))
+                 (if-let [[asset media-type] (get assets path)]
+                   (write-response! exchange 200 (str media-type "; charset=utf-8")
+                                    (slurp (io/file renderer asset) :encoding "UTF-8"))
+                   (.sendResponseHeaders exchange 404 -1))))
+             (.sendResponseHeaders exchange 405 -1))
+           (catch java.io.IOException _ nil)
+           (finally (.close exchange))))))
+    (.setExecutor server executor)
+    (.start server)
+    {:port (.getPort (.getAddress server))
+     :close (fn [] (.stop server 0) (.shutdownNow executor))}))
+
+(defn -main [& args]
+  (when-not (<= 1 (count args) 2)
+    (throw (ex-info "Usage: observatory.site SNAPSHOT.edn [PORT]" {})))
+  (let [[file port] args
+        server (start-views! file (if port (Long/parseLong port) 8742))]
+    (try
+      (println "Observing live Lain views at" (str "http://127.0.0.1:" (:port server) "/"))
+      @(promise)
+      (finally ((:close server))))))

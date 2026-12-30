@@ -370,6 +370,17 @@ The digit decoder passes four local examples, then the interaction returns 10 in
 
 Select **Recovery** to find each backjump. Select an event to inspect the failed version combination and surviving jobs. Numbers after `#` identify exact source versions within this solve. The TTMS panel shows premise timestamps separately. A `recheck` reuses a saved implementation. If the dependencies and source are byte-identical to a previous local check, that observation can be reused. A `reopen` marked as a reused failure came from Lain's learned proof. The final verifier always runs the full suite. Held-out expressions enter only this last check.
 
+## Live Lain views
+
+Run `./observatory/run.sh serve-views /path/to/view.edn` to serve the snapshot
+published by `propagators.runtime.live-dashboard`. The process serves a read-only
+dashboard and SSE for that file. Build the browser bundle first with `npm ci`
+and `npm run build` in `lain-renderer/web/charts`. Set `LAIN_RENDERER_WEB_ROOT`
+to the checkout's `web` directory if it is outside
+`$HOME/projects/lain-renderer`. `OBS_PORT` selects the loopback port and
+defaults to 8742. The API reference covers the publisher, trace binding,
+layout, and example program. [Lain API reference](https://github.com/Semi-0/lain/blob/main/docs/reference/live-dashboard.md)
+
 ## Traces and views
 
 A tracer projects one public event to a smaller event or no match. A view is a description interpreted by the [browser](web/app.js). [The layout](fixtures/layout.lain) names a composition of both. The [journal](trace.clj) records sequence numbers and matching view names. [Semantic capture](scene.clj) selects topology directly from a frozen compiler-2 observation. Vijual lays out the bounded upstream graph and the first available nested application. At most 48 nodes per scope are projected. The job-level graph is laid out by dependency stage.

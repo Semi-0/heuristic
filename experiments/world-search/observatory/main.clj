@@ -69,6 +69,7 @@
 (defn- dispatch [mode arg]
   (case mode
     "serve" (site/serve! dir (or (some-> arg parse-long) 8742))
+    "serve-views" (site/-main arg (or (System/getenv "OBS_PORT") "8742"))
     "export" (site/export! (or arg (str dir "/index.html")) (site/catalog dir))
     "test" (do (require 'observatory.test)
                (test/successful? (test/run-tests 'observatory.test)))
@@ -100,7 +101,7 @@
           (println path)
           (every? #(= :accepted (:type (last (:events %)))) runs))
         (finally (isolate/close! p))))
-    (throw (ex-info "Use demo [TASK], test, test-allocation, test-allocated-team, test-loss, test-recovery, test-outcomes, test-pending, test-coverage, test-sessions, test-editor, replay FILE, live [TASK], bench [N], serve [PORT] or export [PATH]" {}))))
+    (throw (ex-info "Use demo [TASK], test, test-allocation, test-allocated-team, test-loss, test-recovery, test-outcomes, test-pending, test-coverage, test-sessions, test-editor, replay FILE, live [TASK], bench [N], serve [PORT], serve-views SNAPSHOT.edn or export [PATH]" {}))))
 
 (defn -main [& [mode arg]]
   (let [ok (try (dispatch (or mode "demo") arg) (finally (shutdown-agents)))]
