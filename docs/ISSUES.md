@@ -1,5 +1,7 @@
 # Remaining issues and limits
 
+[TTMS costs overlap graph maintenance](2026-12-30-uuid-reuse.md). A support sample alone does not establish that the solver needed that operation to learn a failure.
+
 [The UUID reuse probe](2026-12-30-ttms-validation.md) tested only one search. Equality of derivation inputs does not guarantee byte-identical serialization for every slot key.
 
 [Repeated work during classification](2026-12-30-queue-profile.md) includes premise validation, application table reconstruction and repeated ID computation. The exact-field probe only checked inputs reached by this fixture.

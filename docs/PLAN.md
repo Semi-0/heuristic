@@ -1,5 +1,7 @@
 # Plan and acceptance gates
 
+Use the [call-graph cost breakdown](2026-12-30-uuid-reuse.md) to test demand-driven graph maintenance. Verify late inspection, call graph completeness, stale support and search answers together.
+
 Check [UUID reuse](2026-12-30-ttms-validation.md) across forks and peers before changing accessor addressing. Require the exact same ID for each derivation and a bound on retained data.
 
 Use the [combined profile](2026-12-30-queue-profile.md) to test exact-field validation, application indexing and accessor ID reuse separately. Check dynamic returns, ambiguity and decision traces before adopting any of these proposals.

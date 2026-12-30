@@ -1,5 +1,7 @@
 # Current design
 
+[Accessor identity and World Search](2026-12-30-uuid-reuse.md) describes the bounded per-run UUID cache, situation-local TTMS evidence and the separate support used to maintain the call graph.
+
 [Premise validation and cell identity](2026-12-30-ttms-validation.md) describes the local TTMS change and the distinction between an immutable cell version and its stable UUID.
 
 [Direct UUID ordering](2026-12-30-queue-profile.md) preserves deterministic scheduling of ordinary node sets. Sequential inputs keep FIFO order and mixed structural IDs retain printed ordering.

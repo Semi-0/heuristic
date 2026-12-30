@@ -1,4 +1,4 @@
 {:paths ["."]
  :deps {io.github.Semi-0/datalog-research
         {:git/url "https://github.com/Semi-0/datalog-research.git"
-         :git/sha "3b2e30eb6d1c371ce3def14fa592ca62e3940b73"}}}
+         :git/sha "c530fb0e14602234e7675e0cdfa12eb18ab083e8"}}}

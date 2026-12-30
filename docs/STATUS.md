@@ -1,5 +1,7 @@
 # Current status and evidence
 
+[Accessor UUID reuse](2026-12-30-uuid-reuse.md) preserves all 247,284 checked IDs and reduces median allocation from 10.82 to 9.86 GB. Runtime timings depend on measurement order. The pinned research kernel now includes the changes.
+
 [Direct TTMS validation](2026-12-30-ttms-validation.md) reduced measured allocation inside the predicate from roughly 1.76 GB to 71 MB in separate first-witness runs. The local UUID reuse probe was separate.
 
 [Direct UUID ordering with nearest-cell lookup](2026-12-30-queue-profile.md) reduced median first-witness time from 8.57 s to 7.95 s in local paired trials. All 42,282 multi-element queue batches matched in an order check.
