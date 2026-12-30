@@ -1,17 +1,20 @@
 (ns search.render
-  "Render one finite model's actual search to an offline HTML file."
+  "Run a complete finite DDB model and optionally render its decision tree."
   (:require [search.adapter :as search]
             [search.model :as model]
-            [search.tree :as tree]))
+            [search.tree :as tree]
+            [world.primitives :as world]))
 
-(defn -main [& [file goal output]]
-  (when-not (and file goal output)
-    (throw (ex-info "Usage: -m search.render MODEL GOAL TREE.html" {})))
-  (let [source (slurp file)
-        m (model/declare-model (search/prepare) source)
-        attached (model/attach m (get (:ports m) (symbol goal)))
-        ready (reduce model/supply attached (model/implementations source))
-        report (tree/run (:session ready))]
-    (spit output (tree/html report))
+(defn -main [& args]
+  (when-not (<= 1 (count args) 2)
+    (throw (ex-info "Usage: MODEL.lain [TREE.html]" {})))
+  (let [[file output] args
+        {session :session view :output} (model/prepare-question (search/prepare) (slurp file))
+        settled (world/start session)
+        report (world/base (world/result settled "question"))]
     (prn (select-keys report [:status :answers :tells :recoveries]))
-    (println (count (:tree report)) "visited or pruned decision prefixes")))
+    (when (= view "projection")
+      (println (world/base (world/result settled view))))
+    (when output
+      (spit output (tree/html report))
+      (println (count (:tree report)) "visited or pruned decision prefixes"))))

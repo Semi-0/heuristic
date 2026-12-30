@@ -8,7 +8,7 @@
         _ (when-not (pos-int? n) (throw (ex-info "Expected positive trial count" {})))
         library (search/prepare)
         chain (if model-file
-                (str (slurp model-file) "\n(ddb:solve goal)")
+                (slurp model-file)
                 (slurp (io/resource "examples/hypotheses.lain")))
         full-check (if model-file "(= result 41)" "(= (c (b (a 5))) 41)")
         cases [["chain" chain '[[plus-ten triple minus-four]]]

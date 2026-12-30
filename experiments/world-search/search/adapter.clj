@@ -2,7 +2,6 @@
   "Session bindings for finite data, contradiction observation and tail calls.
    Choice, learning and the continuation to invoke all come from Lain."
   (:require [clojure.set :as set]
-            [clojure.string :as str]
             [propagators.cells.value :as value]
             [propagators.compiler-2.language.reader :as reader]
             [propagators.compiler-2.model.operator-value :as op]
@@ -24,6 +23,7 @@
             [search.goals :as goals]
             [search.hypotheses :as hypotheses]
             [search.model :as model]
+            [search.tree :as tree]
             [search.proof :as proof]
             [world.program :as program]
             [world.rows :as rows]
@@ -153,6 +153,19 @@
                 (let [p (world/data-operator #(execute n % flow/drive))]
                   ((op/operator-activate p) n ctx ins out)))}))
 
+(def traced-search
+  (op/propagator-operator
+   {:name 'flow:trace-search
+    :activate (fn [n ins [out] ctx]
+                (when (value/nothing? (net/network-cell-strongest n out))
+                  (let [drive (fn [machine stages]
+                                (tree/record-run stages (get-in machine [:ready 0 :state])
+                                  (fn [observe]
+                                    (let [prior *event*]
+                                      (binding [*event* (fn [k state] (prior k state) (observe k state))]
+                                        (execute n machine flow/drive))))))]
+                    ((op/operator-activate (world/data-operator drive)) n ctx ins out))))}))
+
 (def items
   (op/propagator-operator
    {:name 'data:items
@@ -210,6 +223,8 @@
                      ['flow:iterate (execution-operator 'flow:iterate flow/drive)]
                      ['flow:step (execution-operator 'flow:step flow/step)]
                      ['ddb:project hypotheses/project-result]
+                     ['flow:trace-search traced-search]
+                     ['ddb:tree (world/data-operator #(tree/drawing (:tree %)))]
                      ['data:items items]]
                     (map (fn [[sym f]] [sym (world/data-operator f)])) data-ops)}))
 
@@ -271,14 +286,10 @@
   [text] (expand-as text 'solve))
 
 (defn question [s text]
-  (let [forms (reader/source-forms text)
-        [entry goal :as call] (when (seq? (last forms)) (last forms))]
-    (if (and (= 'ddb:solve entry) (= 2 (count call)) (symbol? goal))
-      (let [source (str/join "\n" (map pr-str (butlast forms)))
-            declared (model/declare-model s source)
-            wired (model/attach declared (get (:ports declared) goal))]
-        (:session (reduce model/supply wired (model/implementations source))))
-      (world/source s "question" (expand text)))))
+  (if (some model/solve-call (reader/source-forms text))
+    (:session (model/prepare-question s text))
+    (world/source s "question" (expand text))))
+
 (defn run [s]
   (let [v (world/base (world/result (world/start s) "question"))]
     (cond

@@ -1,6 +1,6 @@
 # Current status and evidence
 
-December 30. A prebuilt goal network accepts late hypothetical implementations and the situation solver records the branches it visits. [Goal-cell experiment](2026-12-30-goal-cells.md)
+December 30. The model file selects its own goal with `(ddb:solve name)`. Its prebuilt goal network accepts late hypothetical implementations and the situation solver records the branches it visits. [Goal-cell experiment](2026-12-30-goal-cells.md)
 
 December 30. The direct `ddb:solve` form selects TTMS-supported hypothetical networks. The chain experiment also checks withdrawal, restoration, and replacement of a selected closure. [Measurements and controls](2026-12-30-hypotheses.md)
 

@@ -80,9 +80,7 @@
       (throw (ex-info "Unknown or already supplied hypothetical definition" {:choice k})))
     (-> model (install (str port ".lain") [(list '-> closure port)]) (update :supplied (fnil conj #{}) k))))
 
-(defn attach
-  "Attach the existing Situation DDB solver to a named Boolean cell by identity."
-  [{:keys [ports choices selectors options definitions] :as model} goal-id]
+(defn- attach-to [{:keys [ports choices selectors options definitions] :as model} goal-id result-name]
   (let [goal (some (fn [[n _]] (when (= goal-id (ports n)) n)) definitions)
         expr (definitions goal)
         observed (get (:comparisons model) goal)
@@ -91,7 +89,34 @@
         names (cons 'data:record (mapcat #(vector (reference (selectors %)) (list 'quote %)) choices))
         test (list 'data:put (list 'require goal) :checks (vector-form [checks]) :names names)
         domains (for [n choices] (list 'domain (reference (selectors n)) (list 'data:items (options n))))
-        solve (list 'solve 'ddb (list 'world:current) (vector-form domains) test
+        solve (list 'solve-traced 'ddb (list 'world:current) (vector-form domains) test
                     (vector-form (map (comp reference selectors) choices)))]
     (when-not goal (throw (ex-info "Expected a Boolean definition cell from this model" {})))
-    (install model "question" [solve])))
+    (install model "question" (if result-name [(list 'define result-name solve) result-name] [solve]))))
+
+(defn attach
+  "Attach the situation solver to an existing model cell before supplying closures."
+  [model goal-id] (attach-to model goal-id nil))
+
+(defn solve-call [form]
+  (let [rhs (if (= 'define (head form)) (nth form 2 nil) form)]
+    (when (and (= 'ddb:solve (head rhs)) (= 2 (count rhs)) (symbol? (second rhs))) rhs)))
+
+(defn prepare-question
+  "Compile declarations, one goal-cell solve and any ordinary consumers of its named result."
+  [library source]
+  (let [[declarations [form & consumers]] (split-with (complement solve-call) (program/forms source))
+        goal (second (solve-call form))
+        named? (= 'define (head form))
+        report (when named? (second form))]
+    (when-not (and goal (or (not named?) (and (symbol? report) (= 3 (count form))))
+                   (or report (empty? consumers)) (not-any? solve-call consumers))
+      (throw (ex-info "Expected one (ddb:solve goal-cell); bind the report to use it in later forms" {})))
+    (let [body (text declarations)
+          declared (declare-model library body)
+          _ (when (contains? (:ports declared) report)
+              (throw (ex-info "Report name is already defined" {:name report})))
+          attached (attach-to declared (get (:ports declared) goal) report)
+          wired (cond-> attached (seq consumers) (install "projection" consumers))]
+      {:goal goal :output (if (seq consumers) "projection" "question")
+       :session (:session (reduce supply wired (implementations body)))})))

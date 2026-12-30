@@ -27,3 +27,19 @@ of already-returned reports are outside this experiment.
 The world-search test runner completed 41 tests with 413 assertions and zero
 failures or errors. The experiment used the datalog-research revision pinned in
 [deps.edn](../experiments/world-search/deps.edn). It made no provider calls.
+
+The complete model binds the result of `(ddb:solve goal)` and renders it with `(ddb:tree report)`. The runner reads the
+selected cell from that expression. The terminal exports the same named
+cell for interactive inspection, and HTML rendering uses the same prepared
+session. The regression fixture declares two Boolean cells and explicitly
+selects the second one.
+
+The traced solver records actual decisions. A conflict links to the proof
+passed to learning. Reuse links to the matched proof, and the final minimized
+knowledge is exposed separately. With an upstream-only goal, the rejected
+first closure has no descendants, giving eight tells in place of fourteen.
+A mixed numeric and closure search makes five tells, learns one conflict and
+skips one attempted choice using the same single-premise nogood.
+
+The suite with the named report, drawing, early-conflict and proof-reuse
+checks passed 44 tests and 430 assertions.

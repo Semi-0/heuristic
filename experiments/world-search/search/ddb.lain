@@ -44,3 +44,9 @@
 (define solve
   (network [policy root choices test outputs]
     (flow:iterate (search:begin policy root choices test outputs))))
+
+(define solve-traced
+  (network [policy root choices test outputs]
+    (flow:trace-search (search:begin policy root choices test outputs)
+      (data:record :visited classify :answer answer :conflict ddb :learn learn-nogood
+                   :pruned reuse-nogood :pending search:pending :error search:error))))

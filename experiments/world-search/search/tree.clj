@@ -1,37 +1,68 @@
 (ns search.tree
   "Record the decision prefixes actually visited by one situation-based DDB run."
   (:require [clojure.string :as str]
-            [propagators.compiler-2.session :as session]
-            [search.adapter :as search]
             [search.hypotheses :as hypo]))
 
-(defn run [s]
-  (let [stages (into {} (for [[name state] {'classify :visited 'answer :answer 'ddb :conflict
-                                             'reuse-nogood :pruned 'search:pending :pending
-                                             'search:error :error}]
-                          [(:compiler-2/declaration-id (session/binding-value s name)) state]))
-        nodes (volatile! {}) order (volatile! []) prior search/*event*
-        observe (fn [event data]
-                  (prior event data)
-                  (when-let [status (get stages event)]
-                    (let [assignment (:assignment data)
-                          test (:test data)
-                          path (into [] (for [{:keys [cell]} (:choices data)
-                                              :when (contains? assignment cell)]
-                                          [(get (:names test) cell) (get assignment cell)]))
-                          conflicts (when (= status :conflict) (hypo/conflicts (:situation data) test))]
-                      (when-not (contains? @nodes path) (vswap! order conj path))
-                      (vswap! nodes assoc path (cond-> {:path path :status status}
-                                                 (seq conflicts) (assoc :conflicts conflicts))))))
-        result (binding [search/*event* observe] (search/run s))]
-    (assoc result :tree (mapv @nodes @order))))
+(defn- named-values [state values]
+  (let [names (get-in state [:test :names])]
+    (into [] (for [{:keys [cell]} (:choices state) :when (contains? values cell)]
+               [(get names cell) (get values cell)]))))
+
+(defn record-run
+  "Index actual solver continuation events by ordered decision prefix. Capture
+   the proof passed to learning after a direct conflict or matched on reuse."
+  [stages initial run]
+  (let [events (into {} (for [[status f] stages] [(:compiler-2/declaration-id f) status]))
+        nodes (volatile! {}) order (volatile! []) failed-path (volatile! nil)
+        proof (fn [state]
+                (let [{:keys [literals context]} (:proof state)]
+                  {:literals (named-values state literals) :context context}))
+        observe (fn [event state]
+                  (when-let [status (events event)]
+                    (if (= status :learn)
+                      (when-let [path @failed-path]
+                        (vswap! nodes assoc-in [path :nogood] (proof state))
+                        (vreset! failed-path nil))
+                      (let [path (named-values state (:assignment state))]
+                        (when-not (contains? @nodes path) (vswap! order conj path))
+                        (when (= status :conflict) (vreset! failed-path path))
+                        (vswap! nodes assoc path
+                                (cond-> {:path path :status status}
+                                  (= status :pruned) (assoc :nogood (proof state))
+                                  (= status :conflict)
+                                  (assoc :conflicts (hypo/conflicts (:situation state) (:test state)))))))))
+        result (run observe)]
+    (assoc result :tree (mapv @nodes @order)
+           :nogoods (->> (:knowledge result)
+                         (map (fn [[literals context]]
+                                {:literals (named-values initial literals) :context context}))
+                         (sort-by (comp pr-str :literals))
+                         vec))))
+
+(defn- literal-text [[choice label]] (str choice " = " (pr-str label)))
+
+(defn- nogood-text [{:keys [literals context]}]
+  (str "nogood {" (str/join ", " (map literal-text literals)) "}"
+       (when (seq context) (str " with " (count context) " fixed support(s)"))))
+
+(defn drawing [nodes]
+  (let [children (group-by #(pop (:path %)) (filter #(seq (:path %)) nodes))]
+    (letfn [(lines [path prefix]
+              (let [xs (children path)]
+                (mapcat (fn [i {:keys [path status nogood]}]
+                          (let [last? (= (inc i) (count xs))]
+                            (cons (str prefix (if last? "└─ " "├─ ") (literal-text (peek path))
+                                       " · " (name status) (when nogood (str " · " (nogood-text nogood))))
+                                  (lines path (str prefix (if last? "   " "│  "))))))
+                        (range) xs)))]
+      (str/join "\n" (cons "Root situation" (lines [] ""))))))
 
 (defn- escape-text [v]
   (str/escape (str v) {\& "&amp;" \< "&lt;" \> "&gt;" \" "&quot;" \' "&#39;"}))
 
 (defn html [{:keys [status tree tells recoveries answers]}]
   (let [children (group-by #(pop (:path %)) (filter #(seq (:path %)) tree))]
-    (letfn [(branch [{:keys [path status conflicts]}]
+    (letfn [(branch [{:keys [path status conflicts nogood]}]
               (let [[choice label] (peek path)]
                 (str "<li><span class=\"node\"><b>" (escape-text choice) " = " (escape-text label)
                      "</b> <small class=\"" (name status) "\">" (name status) "</small>"
@@ -39,6 +70,7 @@
                                   (str "<br><code>" (escape-text requirement) "</code> &rarr; "
                                        (escape-text result)
                                        (when (seq operands) (str " &middot; " (escape-text (pr-str operands)))))))
+                     (when nogood (str "<br><code>" (escape-text (nogood-text nogood)) "</code>"))
                      "</span>" (subtree path) "</li>")))
             (subtree [path] (when-let [xs (seq (children path))]
                               (str "<ul>" (apply str (map branch xs)) "</ul>")))]

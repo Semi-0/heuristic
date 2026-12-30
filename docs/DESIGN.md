@@ -1,6 +1,6 @@
 # Current design
 
-A model reserves an implementation cell per premise and a choice cell per closure family. Ordinary finite domains use the same choice protocol. The solver attaches to the Boolean goal before the implementation cells receive their networks. Its continuation observer records ordered decision prefixes and checked conflicts. [Model compiler](../experiments/world-search/search/model.clj) · [Search tree](../experiments/world-search/search/tree.clj)
+A model reserves an implementation cell per premise and a choice cell per closure family. Ordinary finite domains use the same choice protocol. The model file selects its goal with `(ddb:solve name)` shared by the runner, renderer and terminal bridge. The solver attaches to the Boolean goal before the implementation cells receive their networks. Its continuation observer records ordered decision prefixes and checked conflicts. [Model compiler](../experiments/world-search/search/model.clj) · [Search tree](../experiments/world-search/search/tree.clj)
 
 A finite hypothetical-network query lowers each closure family to a choice cell and attaches its support to the selected callable with `ttms-premise-closure`. The ordinary application carries that choice and any upstream supports through the chain. [Implementation](../experiments/world-search/search/hypotheses.clj)
 

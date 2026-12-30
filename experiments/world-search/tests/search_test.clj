@@ -204,7 +204,7 @@
         [first-body last-body] (model/implementations source)
         partial (model/supply attached first-body)
         ready (model/supply partial last-body)
-        report (tree/run (:session ready))]
+        report (search/run (:session ready))]
     (doseq [m [attached partial ready]]
       (is (= id (session/scoped-binding-cell (:session m) (:frame m) 'goal))))
     (is (= [:pending :pending] (mapv #(-> % :session search/run :status) [attached partial])))
@@ -221,3 +221,51 @@
     (let [query (str "(domain x (list 1 2 3)) (define goal (= (* x x) " target ")) (ddb:solve goal)")
           result (solve query)]
       (is (= [status answers] [(:status result) (:answers result)])))))
+
+(deftest model-file-selects-its-goal
+  (let [source "(domain x (list 1 2)) (define goal (= x 1)) (define alternative (= x 2))"
+        query (model/prepare-question @library (str source " (ddb:solve alternative)"))]
+    (is (= 'alternative (:goal query)))
+    (is (= [[2]] (:answers (search/run (:session query)))))
+    (is (thrown-with-msg? Exception #"Expected one" (model/prepare-question @library source)))
+    (is (thrown-with-msg? Exception #"Expected a Boolean definition cell"
+                          (model/prepare-question @library (str source " (ddb:solve missing)"))))))
+
+(deftest early-conflict-skips-hypothetical-subtree
+  (let [source "(define a ((hypo-net 'one) [x] (+ x 1)))
+                (define a ((hypo-net 'ten) [x] (+ x 10)))
+                (define b ((hypo-net 'double) [x] (* x 2)))
+                (define b ((hypo-net 'triple) [x] (* x 3)))
+                (define c ((hypo-net 'minus-one) [x] (- x 1)))
+                (define c ((hypo-net 'minus-four) [x] (- x 4)))"
+        run (fn [check] (solve (str source " (define goal " check ") (ddb:solve goal)")))
+        full (run "(= (c (b (a 5))) 41)")
+        early (run "(= (a 5) 6)")
+        losing (filter #(= '[a ten] (first (:path %))) (:tree early))]
+    (is (= 8 (count (filter #(= 3 (count (:path %))) (:tree full)))))
+    (is (= [14 8] (mapv :tells [full early])))
+    (is (= '[[ten triple minus-four]] (:answers full)))
+    (is (= (for [b '[double triple] c '[minus-one minus-four]] ['one b c]) (:answers early)))
+    (is (= [[[['a 'ten]] :conflict {:literals [['a 'ten]] :context #{}}]]
+           (mapv (juxt :path :status :nogood) losing)))
+    (is (= [1 2 0] ((juxt :recoveries :jumps :pruned) early)))))
+
+(deftest mixed-domain-reuses-a-premise-nogood
+  (let [query "(domain batch (list 1 2))
+               (define shift ((hypo-net 'one) [x] (+ x 1)))
+               (define shift ((hypo-net 'ten) [x] (+ x 10)))
+               (define goal (= (shift 5) 6))
+               (define report (ddb:solve goal))
+               (ddb:tree report)"
+        s (:session (model/prepare-question @library query))
+        settled (world/start s)
+        report (world/base (world/result settled "question"))
+        printed (world/base (world/result settled "projection"))
+        rejected (filter #(#{:conflict :pruned} (:status %)) (:tree report))]
+    (is (= '[[1 one] [2 one]] (:answers report)))
+    (is (= [5 1 1] ((juxt :tells :recoveries :pruned) report)))
+    (is (= [:conflict :pruned] (mapv :status rejected)))
+    (is (= (:nogoods report) [(:nogood (first rejected))]))
+    (is (= #{'{:literals [[shift ten]] :context #{}}} (set (map :nogood rejected))))
+    (is (= (tree/drawing (:tree report)) printed))
+    (is (re-find #"shift = ten · pruned · nogood \{shift = ten\}" printed))))
