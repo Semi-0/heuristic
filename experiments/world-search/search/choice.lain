@@ -61,7 +61,8 @@
     (define seen (data:get s :answers))
     (if (data:includes? seen tuple)
       (flow:next s :next succeeded)
-      (flow:next s :answers (data:add seen tuple) :next succeeded
+      (flow:next s :answers (data:add seen tuple)
+        :next (data:pick (data:has? (data:get s :test) :first-answer) search:satisfied succeeded)
         :signal :yield :yield tuple))))
 
 ;; Returning to a successful choice must permanently disable resolution there.

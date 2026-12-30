@@ -366,7 +366,7 @@
         reversed (solve (.replace source "(choose transform)" "(choose transform data:reverse)"))
         incompatible (solve (.replace source "(<-> (transform 5) 10)" "(<-> 6 (transform 5))"))
         proof (get-in report [:tree 0 :nogood])]
-    (is (= '[:completed [[double]] 2 1] ((juxt :status :answers :tells :recoveries) report)))
+    (is (= '[:satisfied [[double]] 2 1] ((juxt :status :answers :tells :recoveries) report)))
     (is (contains? @seen [:ready 1 10]))
     (is (contains? @seen [:ready 2 10]))
     (is (contains? @seen [:contradiction 2 value/contradiction]))
@@ -375,7 +375,7 @@
     (is (= :active (:premises-status (first (:context proof)))))
     (is (= ['{transform increment} '{transform increment}] (mapv :premises (:conflicts report))))
     (is (every? #(value/contradiction? (:result %)) (:conflicts report)))
-    (is (= [:answer :conflict] (mapv :status (:tree reversed))))
+    (is (= [:answer] (mapv :status (:tree reversed))))
     (is (= (:answers report) (:answers reversed)))
     (is (= [:unsatisfiable []] ((juxt :status :answers) incompatible)))
     (is (thrown? Exception (solve (.replace source "(choose transform)" "(choose unknown)"))))))
@@ -388,3 +388,47 @@
         report (solve query)]
     (is (= [[2]] (:answers report)))
     (is (= 1 (count (:conflicts report))))))
+
+(deftest first-numeric-witness
+  (let [direct (solve "(domain x (list 1 2 3)) (choose x) (<-> x 2)")
+        numbers (solve (slurp (io/resource "examples/choose-numbers.lain")))
+        expected (first (for [x [1 2 3] y [1 2 3] :when (= 4 (+ x y))] [x y]))]
+    (is (= [:satisfied [[2]] 2] ((juxt :status :answers :tells) direct)))
+    (is (= [:satisfied [expected] 4 0 0]
+           ((juxt :status :answers :tells :jumps :pruned) numbers)))
+    (is (= [[1] [1 1] [1 2] [1 3]] (mapv #(mapv second (:path %)) (:tree numbers))))))
+
+(deftest early-chain-conflict-skips-a-subtree
+  (let [source (slurp (io/resource "examples/choose-chain.lain"))
+        full (solve (.replace source "(<-> stage 15)" ""))
+        early (solve source)
+        impossible (solve (.replace source "(<-> stage 15)" "(<-> stage 7)"))
+        expected (first (for [[a offset] [['plus-one 1] ['plus-ten 10]]
+                              [b scale] [['double 2] ['triple 3]]
+                              [c amount] [['minus-one 1] ['minus-four 4]]
+                              :when (= 41 (- (* (+ 5 offset) scale) amount))]
+                          [a b c]))
+        leaves #(count (filter (fn [node] (= 3 (count (:path node)))) (:tree %)))]
+    (is (= [expected] (:answers full) (:answers early)))
+    (is (= [14 8 2] (mapv :tells [full early impossible])))
+    (is (= [8 4 0] (mapv leaves [full early impossible])))
+    (is (= [0 2 4] (mapv :jumps [full early impossible])))
+    (is (= '[[a plus-one]] (get-in early [:tree 0 :nogood :literals])))
+    (is (= :unsatisfiable (:status impossible)))))
+
+(deftest reused-choice-conflict-before-first-answer
+  (let [r (solve (slurp (io/resource "examples/choose-reuse.lain")))
+        [failure skipped] (filter #(= '[transform increment] (peek (:path %))) (:tree r))]
+    (is (= '[:satisfied [[2 double]] 5 1] ((juxt :status :answers :tells :pruned) r)))
+    (is (= [:conflict :pruned] (mapv :status [failure skipped])))
+    (is (= (:nogood failure) (:nogood skipped)))
+    (is (= '[[transform increment]] (get-in skipped [:nogood :literals])))))
+
+(deftest numeric-resolution-backjumps-over-independent-input
+  (let [report (solve (slurp (io/resource "examples/choose-backjump.lain")))
+        full-paths (for [{:keys [path]} (:tree report) :when (= 3 (count path))]
+                     (mapv second path))]
+    (is (= [:satisfied [[3 7 2]] 12 2 2]
+           ((juxt :status :answers :tells :resolutions :jumps) report)))
+    (is (= [[1 7 1] [1 7 2] [2 7 1] [2 7 2] [3 7 1] [3 7 2]] full-paths))
+    (is (= '#{[[x 1]] [[x 2]] [[x 3] [z 1]]} (set (map :literals (:nogoods report)))))))

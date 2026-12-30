@@ -1,5 +1,7 @@
 # Current design
 
+An explicit chooser marks the [model](../experiments/world-search/search/model.clj) for first-answer search. The [answer continuation](../experiments/world-search/search/choice.lain) terminates with `:satisfied` immediately after yielding a witness. Direct domain wires use a downstream observation cell to keep the decision input fresh.
+
 For [bidirectional constraints](2026-12-30-goal-cells.md#local-strategies-and-bidirectional-constraints), [root facts](../experiments/world-search/world/primitives.clj) and child choices enter the same TTMS merge. The strongest handler projects the value. The [local chooser](../experiments/world-search/search/choice.lain) orders the domain.
 
 Each [domain](../experiments/world-search/search/choice.lain) owns a Lain chooser closed over its input reference. World Search schedules it with the current branch frame and learned proofs. [Classification](../experiments/world-search/search/contradiction.lain) checks requirements separately after a tell.

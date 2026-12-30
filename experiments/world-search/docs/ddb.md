@@ -57,6 +57,12 @@ Counters include tells, handler calls (`:recoveries`), proposals skipped via kno
 
 ## Local strategies and wires
 
+Models with an explicit `choose` stop at the first witness and return
+`:satisfied`. Models without an explicit chooser retain enumeration.
+See [finite numbers](../examples/choose-numbers.lain), [chained functions](../examples/choose-chain.lain)
+and [conflict reuse](../examples/choose-reuse.lain). The [measured traces](../../../docs/2026-12-30-goal-cells.md#first-answer-and-branch-skipping)
+distinguish stopping early from skipping an inconsistent prefix.
+
 [Choose a definition](../examples/choose.lain) with `(choose transform)`.
 Use `(choose transform data:reverse)` to reverse just that domain. A Lain
 strategy takes a vector of options and returns a permutation. Dropping

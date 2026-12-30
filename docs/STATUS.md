@@ -1,5 +1,7 @@
 # Current status and evidence
 
+[First-answer tests](2026-12-30-goal-cells.md#first-answer-and-branch-skipping) cover numeric domains, chained calls, early rejection and reuse of a learned conflict.
+
 World Search accepts [local choice strategies and scalar wires](2026-12-30-goal-cells.md#local-strategies-and-bidirectional-constraints).
 
 World Search now supports [shared choices across calls](2026-12-30-goal-cells.md#shared-input-choices) with top-level requirements.

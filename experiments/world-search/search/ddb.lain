@@ -25,6 +25,7 @@
 (define finish
   (network [s] (search:result s
     (data:pick (data:empty? (data:get s :answers)) :unsatisfiable :completed))))
+(define search:satisfied (network [s] (search:result s :satisfied)))
 (define search:branch-limit (network [s] (search:result s :branch-limit)))
 (define search:pending (network [s] (search:result s :pending)))
 (define search:error (network [s] (search:result s :error)))

@@ -1,5 +1,7 @@
 # Plan and acceptance gates
 
+The [first-answer gate](2026-12-30-goal-cells.md#first-answer-and-branch-skipping) separates termination at a witness, early rejection of a subtree and pruning via a learned nogood.
+
 The [wire gate](2026-12-30-goal-cells.md#local-strategies-and-bidirectional-constraints) checks that local order preserves answers and the strongest handler distinguishes agreement, contradiction and a fixed target alone.
 
 The [shared-choice gate](2026-12-30-goal-cells.md#shared-input-choices) requires one decision per family, rejection of incompatible calls and early repair while another predicate is pending.

@@ -108,3 +108,44 @@ their original order. Increment failed before either spare choice. The
 trace recorded four tells and one jump. A strategy returning only the
 first option was rejected because it omitted a declared alternative.
 The full World Search suite passed 52 tests with 473 assertions.
+
+## First answer and branch skipping
+
+These local deterministic runs supersede the enumeration behavior above
+for models with an explicit chooser. The baseline was d7f4eb1. No language
+model, provider or external grading service participated. See the [executable
+regressions](../experiments/world-search/tests/search_test.clj).
+
+| Constraint | First answer | Child situations | Full assignments tried | Levels bypassed | Reused nogoods |
+| --- | --- | ---: | ---: | ---: | ---: |
+| x + y = 4, both domains 1 through 3 | 1, 3 | 4 | 3 | 0 | 0 |
+| c(b(a(5))) = 41 | plus-ten, triple, minus-four | 14 | 8 | 0 | 0 |
+| Same chain with a(5) = 15 | plus-ten, triple, minus-four | 8 | 4 | 2 | 0 |
+| Same chain with a(5) = 7 | unsatisfiable | 2 | 0 | 4 | 0 |
+| transform(5) = 10 and transform(5) + batch = 12 | 2, double | 5 | 3 | 0 | 1 |
+
+A direct numeric wire originally failed model validation. The adapter
+now connects the target to a downstream copy, keeping the decision port
+fresh. With x in [1, 2, 3] and x = 2, only 1 and 2 were tried.
+
+The numeric sum stopped at the first witness. Six other pairs went
+unvisited without any DDB prune. The final chain constraint alone provides
+no early contradiction. The intermediate target 15 rules out plus-one
+before b or c is chosen. It skips four leaves and two intermediate
+situations. Target 7 eliminates both subtrees. In the mixed run, increment
+failed for batch 1. Its explanation contained only transform and the
+fixed target, so the same choice at batch 2 was pruned before a tell.
+These observations concern search effort on these fixtures, not a
+general speedup or a claim that arbitrary constraints propagate inverses.
+
+The [numeric backjump](../experiments/world-search/examples/choose-backjump.lain)
+chose x, spare and z in order. For both x = 1 and x = 2, the two z
+failures depended on x and z. Resolution removed z and learned a
+single-literal nogood for x. The solver jumped over spare twice,
+eliminating four assignments before reaching [3 7 2]. The two remaining
+assignments with x = 3 and spare = 8 were unvisited because the first
+answer had already been found. The trace contained twelve tells, six
+complete assignments, two resolutions and two jumps.
+
+The complete run passed 55 tests with 486 assertions. The numeric
+backjump regression added during that run passed separately with three assertions.

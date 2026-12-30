@@ -1,5 +1,7 @@
 # Remaining issues and limits
 
+A first witness gives no uniqueness guarantee. Final-only constraints can force a visit to every leaf even with DDB enabled.
+
 The finite model adapter currently watches a TTMS-supported expression linked to a fixed scalar. General relational inversion and continuous re-solving are outside this experiment.
 
 Input choosers run under a single World Search traversal. Independent concurrent solvers coordinating mutable choices remain outside this experiment.

@@ -101,6 +101,7 @@
                        :operands (vector-form (map reference (get (:comparisons model) n)))))
         names (cons 'data:record (mapcat #(vector (reference (selectors %)) (list 'quote %)) choices))
         test (cond-> (list 'data:put (watch goal) :checks (vector-form checks) :names names)
+               (seq (:strategies model)) (concat [:first-answer true])
                (next goals) (concat [:requirements (vector-form (map watch (next goals)))])
                (seq budgets) (concat [:max-branches (list 'ddb:branch-limit (first budgets))]))
         domains (for [n choices
@@ -145,7 +146,13 @@
                                      (throw (ex-info "Expected (choose name [strategy])" {})))
                                    [n (if (= 2 (count form)) 'order-choices f)]) choosers))
         forms (remove #(= 'choose (head %)) forms)
-        checks (mapv constraint (filter requirement? forms))
+        domains (set (map second (filter #(= 'domain (head %)) forms)))
+        ;; A fixed fact must never prefill the fresh tell port. Observe a
+        ;; downstream copy of a directly constrained domain instead.
+        checks (mapv (fn [form]
+                       (let [c (constraint form)]
+                         (if (domains (:goal c)) (assoc c :goal (gensym "endpoint")) c)))
+                     (filter requirement? forms))
         goals (mapv :goal checks)
         links (into {} (for [c checks :when (:fact c)] [(:goal c) c]))]
     (when (or (not= (count strategies) (count choosers))
