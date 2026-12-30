@@ -114,3 +114,25 @@
              [(assoc choice :values [1 1]) [one one]]]]
       (is (thrown? Exception (proof/coverage frame failures))))
     (is (thrown? Exception (proof/backjump child two)))))
+
+(deftest requirement-isolates-the-goal-from-its-conflict
+  (let [[root prefix hit miss]
+        (evaluate "(let-cell [x y]
+          (define required (require (= (+ x y) 4)))
+          (define root (initial-situation (world:current)))
+          (define prefix (extend root (tell x 1)))
+          (define hit (extend prefix (tell y 3)))
+          (define miss (extend prefix (tell y 2)))
+          (define sample
+            (network [s]
+              (data:vector (observe s (data:get required :goal))
+                           (observe s (data:get required :event)))))
+          (data:vector (sample root) (sample prefix) (sample hit) (sample miss)))")
+        [goal event] miss]
+    (is (= [:pending :pending :ready :ready] (mapv (comp :status first) [root prefix hit miss])))
+    (is (= [:pending :pending :pending :ready] (mapv (comp :status second) [root prefix hit miss])))
+    (is (true? (:value (first hit))))
+    (is (false? (:value goal)))
+    (is (= :conflict (:value event)))
+    (is (= 2 (count (:evidence goal))))
+    (is (= (:evidence goal) (:evidence event)))))
