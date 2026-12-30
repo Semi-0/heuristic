@@ -1,5 +1,7 @@
 # Current status and evidence
 
+December 30. A prebuilt goal network accepts late hypothetical implementations and the situation solver records the branches it visits. [Goal-cell experiment](2026-12-30-goal-cells.md)
+
 December 30. The direct `ddb:solve` form selects TTMS-supported hypothetical networks. The chain experiment also checks withdrawal, restoration, and replacement of a selected closure. [Measurements and controls](2026-12-30-hypotheses.md)
 
 December 28, 20:53:01 CET. **Campaign closed. DDB work remains paused.** The final audit (`$HOME/reports/lain-deepswe-20261225/scc-history-20261228/01-ddb-audited.json`) verified 12 settled calls, 328,128 tokens and no outstanding reservations for this run. Cleanup (`$HOME/reports/lain-deepswe-20261225/scc-history-20261228/01-ddb-cleanup.log`) and the single completion watch (`$HOME/reports/lain-deepswe-20261225/scc-history-20261228/01-ddb-wake-result.json`) finished. The solver is preserved at `1feeb1c`. [Autolith passed task 1 and DDB remains ungraded](2026-12-28-scc-pair.md).

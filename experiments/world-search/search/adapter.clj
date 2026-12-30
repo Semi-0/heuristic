@@ -2,6 +2,7 @@
   "Session bindings for finite data, contradiction observation and tail calls.
    Choice, learning and the continuation to invoke all come from Lain."
   (:require [clojure.set :as set]
+            [clojure.string :as str]
             [propagators.cells.value :as value]
             [propagators.compiler-2.language.reader :as reader]
             [propagators.compiler-2.model.operator-value :as op]
@@ -22,6 +23,7 @@
             [search.flow :as flow]
             [search.goals :as goals]
             [search.hypotheses :as hypotheses]
+            [search.model :as model]
             [search.proof :as proof]
             [world.program :as program]
             [world.rows :as rows]
@@ -268,7 +270,15 @@
   "Expand the final solve of a finite lexical question into ordinary Lain."
   [text] (expand-as text 'solve))
 
-(defn question [s text] (world/source s "question" (expand text)))
+(defn question [s text]
+  (let [forms (reader/source-forms text)
+        [entry goal :as call] (when (seq? (last forms)) (last forms))]
+    (if (and (= 'ddb:solve entry) (= 2 (count call)) (symbol? goal))
+      (let [source (str/join "\n" (map pr-str (butlast forms)))
+            declared (model/declare-model s source)
+            wired (model/attach declared (get (:ports declared) goal))]
+        (:session (reduce model/supply wired (model/implementations source))))
+      (world/source s "question" (expand text)))))
 (defn run [s]
   (let [v (world/base (world/result (world/start s) "question"))]
     (cond

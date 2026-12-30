@@ -1,5 +1,7 @@
 # Plan and acceptance gates
 
+The goal-cell gate covers late implementations, a mixed finite-domain and closure search, an unreachable arithmetic goal and the identity of the compiled cell across publications. [Regression tests](../experiments/world-search/tests/search_test.clj)
+
 The hypothetical-network fixture checks every combination against an arithmetic oracle, a versioned choice through withdrawal and restoration, an unreachable target, and an irrelevant decision. [Executable checks](../experiments/world-search/tests/search_test.clj)
 
 **Paused on December 28 for [architecture review](2026-12-28-ddb-evidence.md#where-the-current-design-departs-from-the-goal).** The remaining gates document research questions. The user stopped the SCC campaign and deferred a redesign. Leave the decoder unchanged and start no further runs pending a new decision.

@@ -8,6 +8,8 @@
             [propagators.ids :as ids]
             [propagators.network :as net]
             [search.adapter :as search]
+            [search.model :as model]
+            [search.tree :as tree]
             [world.primitives :as world]))
 
 (def library (delay (search/prepare)))
@@ -190,3 +192,32 @@
     (is (thrown? clojure.lang.ExceptionInfo
                  (search/expand (str "(ddb:solve '[(define n ((hypo-net 'p) [x] x))"
                                      "(define n " candidate ") (require true)])"))))))
+
+(deftest goal-cell-before-implementations
+  (let [source "(define f ((hypo-net 'one) [x] (+ x 1)))
+                (define f ((hypo-net 'ten) [x] (+ x 10)))
+                (domain n (list 5 6))
+                (define goal (= (f n) 15))"
+        declared (model/declare-model @library source)
+        id (get-in declared [:ports 'goal])
+        attached (model/attach declared id)
+        [first-body last-body] (model/implementations source)
+        partial (model/supply attached first-body)
+        ready (model/supply partial last-body)
+        report (tree/run (:session ready))]
+    (doseq [m [attached partial ready]]
+      (is (= id (session/scoped-binding-cell (:session m) (:frame m) 'goal))))
+    (is (= [:pending :pending] (mapv #(-> % :session search/run :status) [attached partial])))
+    (is (= :completed (:status report)))
+    (is (= '[[ten 5]] (:answers report)))
+    (is (= {:visited 2 :conflict 3 :answer 1} (frequencies (map :status (:tree report)))))
+    (is (= 3 (count (:conflicts report))))
+    (is (every? (comp seq :premises) (:conflicts report)))
+    (is (thrown? Exception (model/supply ready last-body)))
+    (is (thrown? Exception (model/attach declared (ids/new-node-id))))))
+
+(deftest flat-questions-share-a-solver
+  (doseq [[target status answers] [[4 :completed [[2]]] [5 :unsatisfiable []]]]
+    (let [query (str "(domain x (list 1 2 3)) (define goal (= (* x x) " target ")) (ddb:solve goal)")
+          result (solve query)]
+      (is (= [status answers] [(:status result) (:answers result)])))))

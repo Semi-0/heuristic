@@ -48,7 +48,7 @@
 (defn- definition? [form]
   (and (seq? form) (= 'define (first form))))
 
-(defn- candidate [form]
+(defn candidate [form]
   (let [[_ name rhs] form
         [ctor params & body] (when (seq? rhs) rhs)]
     (when-not (and (= 3 (count form)) (symbol? name) (seq? ctor) (= 2 (count ctor)) (= 'hypo-net (first ctor))
@@ -59,7 +59,7 @@
       (throw (ex-info "Expected (define name ((hypo-net 'premise) [parameters] body ...))" {:form form})))
     {:name name :label (second ctor) :params params :closure (list* 'network params body)}))
 
-(defn- dispatch [name choices selector]
+(defn dispatch [name choices selector]
   (let [arity (count (:params (first choices)))
         labels (map :label choices)]
     (when-not (every? #(= arity (count (:params %))) choices)

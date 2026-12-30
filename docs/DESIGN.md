@@ -1,5 +1,7 @@
 # Current design
 
+A model reserves an implementation cell per premise and a choice cell per closure family. Ordinary finite domains use the same choice protocol. The solver attaches to the Boolean goal before the implementation cells receive their networks. Its continuation observer records ordered decision prefixes and checked conflicts. [Model compiler](../experiments/world-search/search/model.clj) · [Search tree](../experiments/world-search/search/tree.clj)
+
 A finite hypothetical-network query lowers each closure family to a choice cell and attaches its support to the selected callable with `ttms-premise-closure`. The ordinary application carries that choice and any upstream supports through the chain. [Implementation](../experiments/world-search/search/hypotheses.clj)
 
 **December 28 checkpoint.** The [opening policy](../experiments/world-search/observatory/deepswe/full_solve_opening.lain) asks for a JSON action. The [host adapter](../experiments/world-search/observatory/dialogue.py#L426) decodes named workers, commands and checks. An empty selection passes the original reply to the [proposal path](../experiments/world-search/observatory/portfolio_runner.lain#L63). The [final SCC run](2026-12-28-scc-pair.md) never got beyond that handoff. The [architecture review](2026-12-28-ddb-evidence.md#where-the-current-design-departs-from-the-goal) explains the distance from a solver directed by the goal graph.
