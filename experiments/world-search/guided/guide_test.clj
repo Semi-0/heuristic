@@ -11,10 +11,10 @@
 (defn- finite [predicate]
   (open (str "(let-cell [x]
                (define ok " predicate ")
-               (define choose
+               (define guided-pick
                  (network [s] (guide:choose s (cell:reference x) (cell:reference ok)
                                              (data:vector \"Pick one\") (data:vector 10 20))))
-               (flow:begin (initial-situation (world:current)) choose))")))
+               (flow:begin (initial-situation (world:current)) guided-pick))")))
 
 (deftest supported-retry
   (let [prompts (atom [])

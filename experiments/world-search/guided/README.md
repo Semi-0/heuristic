@@ -12,7 +12,7 @@ WORLD_OFFLINE=1 ./guided/run.sh test
 The [fleet problem](cycles.lain) asks how many bicycles and tricycles make seven vehicles and seventeen wheels. The two branches solve for their own count. Each can check its answer from the totals before seeing the other branch. Their parent combines checked results and verifies the totals again.
 
 ```scheme
-(then (both bicycles tricycles) (then verify report))
+(then (both bicycles tricycles) (then verify-fleet report))
 ```
 
 The scripted transport returns IDs 4, 2 and 3. The second proposal fails the tricycle predicate. The bicycle result waits at the join. A new request for tricycles excludes 2 and ultimately joins 4 bicycles with 3 tricycles. The demo prints `:status :completed`, `:calls 3`, `:steps 26` and `:proposals [4 2 3]`. Here the values happen to equal their IDs. The [tests](guide_test.clj) also use IDs 0 and 1 for values 10 and 20.

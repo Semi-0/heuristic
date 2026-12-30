@@ -1693,15 +1693,15 @@
               (define b (strategy:revise a \"forecast\" \"(data:record :wind 1 :rain 1 :ice 0)\"))
               (define c (strategy:revise a \"forecast\" \"(data:record :wind 0 :rain 0 :ice 1)\"))
               (define d (strategy:revise a \"forecast\" \"(data:record :wind 0 :rain 0)\"))
-              (define choose (probe:binary \"forecast\" 0 1 probe:strongest))
-              (define first-choice (choose (data:vector a b c d) (data:vector :ice :wind :rain)))
+              (define probe-choice (probe:binary \"forecast\" 0 1 probe:strongest))
+              (define first-choice (probe-choice (data:vector a b c d) (data:vector :ice :wind :rain)))
               (define accepted first-choice)
               (define wake-on (data:vector \"trial\"))
               (define on-wake (network [rows budget]
                 (let-cell [remaining]
                   (define remaining (if (= (data:get (data:first rows) :exit) 1)
                                       (data:vector a b) (data:vector c d)))
-                  (data:record :plan (choose remaining (data:get first-choice :unused))))))"
+                  (data:record :plan (probe-choice remaining (data:get first-choice :unused))))))"
         initial {:observations {} :plan source}
         resume (fn [n] (assoc initial :origin {} :observations
                          {:timeline [{:kind "trial" :id 1 :source "rain" :exit n :ms 25}]}))
@@ -2072,10 +2072,10 @@
   (let [lib (w/library (:library *context*) "observatory/exploration.lain")
         query (search/prepare-query
                 (search/open-flow lib
-                  "(define choose (network [s]
+                  "(define eligible-choice (network [s]
                       (data:record :done (eligible (data:get s :rows)
                         (data:get s :done) (data:get s :prefix)))))
-                   (flow:machine (data:record :next choose))") :next)
+                   (flow:machine (data:record :next eligible-choice))") :next)
         first-task {:id "survey" :needs {}}
         second-task {:id "publish" :needs {"map" true "report" true}}
         third-task {:id "review" :needs {"map" true}}
@@ -2147,10 +2147,10 @@
   (let [lib (controller/with-scheduling (:library *context*))
         resume (search/prepare-query
                  (search/open-flow lib
-                   "(define choose (network [s]
+                   "(define offer-choice (network [s]
                        (data:record :done (schedule:resume (data:get s :offers)
                          :open (data:record) (data:vector) (data:get s :slots) s))))
-                    (flow:machine (data:record :next choose
+                    (flow:machine (data:record :next offer-choice
                       :reducers schedule:reducers))") :next)
         watch {:roles ["survey"] :since 4 :on ["finding"] :limit-ms 50 :target "survey" :since-ms 20}
         offers [{:role "forecast" :watch watch} {:role "independent"}]
@@ -2280,11 +2280,11 @@
         resume (search/prepare-query
                  (search/open-flow lib
                    "(define window (schedule:grace 50))
-                    (define choose (network [s]
+                    (define bounded-choice (network [s]
                        (define h (data:record :grace (window (data:get s :needed) \"sensor\" s)))
                        (data:record :done (schedule:resume (data:get s :offers)
                          :open (data:get s :checking) (data:vector) 5 h))))
-                    (flow:machine (data:record :next choose
+                    (flow:machine (data:record :next bounded-choice
                       :reducers schedule:reducers))") :next)
         offers [{:role "survey" :subject "map" :since-ms 30}
                 {:role "forecast" :subject "weather" :since-ms 10}
@@ -2398,8 +2398,8 @@
         issue (search/prepare-query
                (search/open-flow lib
                  "(define want (feed:matching (data:record :test \"wheels\")))
-                  (define choose (feed:combine want (feed:limit 2 feed:all)))
-                  (define release (schedule:release choose))
+                  (define feed-choice (feed:combine want (feed:limit 2 feed:all)))
+                  (define release (schedule:release feed-choice))
                   (flow:machine (data:record :next release))") :next)
         row (fn [id c t k] {:candidate c :test t :experiment id :kind k})
         history [(row 1 "other" "wheels" "pending") (row 2 "fleet" "seats" "passed")

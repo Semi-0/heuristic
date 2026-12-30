@@ -11,11 +11,11 @@
     (network [s]
       (guide:choose s (cell:reference trikes) (cell:reference trike-check)
                     (data:vector problem "How many tricycles?") (range 0 7))))
-  (define verify (network [s] (flow:check s (cell:reference fleet-check))))
+  (define verify-fleet (network [s] (flow:check s (cell:reference fleet-check))))
   (define report
     (network [s]
       (define joined (data:get s :situation))
       (flow:return s (data:record :bicycles (data:get (observe joined (cell:reference bikes)) :value)
                                   :tricycles (data:get (observe joined (cell:reference trikes)) :value)))))
   (flow:begin (initial-situation (world:current))
-              (then (both bicycles tricycles) (then verify report))))
+              (then (both bicycles tricycles) (then verify-fleet report))))
