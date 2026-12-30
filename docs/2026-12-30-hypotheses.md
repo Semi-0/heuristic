@@ -22,9 +22,9 @@ search and conflict collection in a prepared research session.
 
 | Goal | Answers | Tells | Recoveries | Median | Range |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Full chain equals 41 | 1 | 14 | 7 | 2.813 s 2.791–2.893 s |
-| Full chain equals 99 | 0 | 14 | 8 | 2.669 s 2.638–2.699 s |
-| Only the first stage equals 6 | 4 | 8 | 1 | 1.808 s 1.773–1.815 s |
+| Full chain equals 41 | 1 | 14 | 7 | 2.813 s | 2.791–2.893 s |
+| Full chain equals 99 | 0 | 14 | 8 | 2.669 s | 2.638–2.699 s |
+| Only the first stage equals 6 | 4 | 8 | 1 | 1.808 s | 1.773–1.815 s |
 
 ## Earlier distributed-closure benchmark
 
