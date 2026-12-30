@@ -425,3 +425,26 @@
                            :next)))
     (is (= [9] (shift [] [8] 1)))
     (is (= 0 (get-in cursor [:machine :steps])))))
+
+(deftest shared-inspector-reads-each-child-world
+  (let [cursor (search/cursor @library
+                 "(let-cell [x]
+                    (define checking
+                      (network [s]
+                        (define w (world-of (data:get s :situation)))
+                        (define ref (data:first (data:get s :outputs)))
+                        (flow:next (ddb s) :observed (world:inspect w ref))))
+                    (domain x (list 1 2 3))
+                    (require (= x 3))
+                    (solve checking x))")
+        steps (take-while #(= :running (:status %)) (map :machine (iterate search/step cursor)))
+        states (keep #(get-in % [:ready 0 :state]) steps)
+        samples (map first (partition-by :observed (filter :observed states)))]
+    (is (= [1 2] (mapv (comp :value :observed) samples)))
+    (doseq [{:keys [situation observed]} samples]
+      (let [id (:cell observed)]
+        (is (= observed (world/inspect (:world situation) id)))
+        (is (= :pending (:status (world/observe (get-in situation [:parent :world]) id))))
+        (is (seq (:node/outputs observed)))
+        (is (= #{{:source id :timestamp 1 :premises-status :active}}
+               (:evidence observed) (:versions observed)))))))

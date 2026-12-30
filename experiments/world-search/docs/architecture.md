@@ -18,6 +18,12 @@ sensed session → world W0 → initial situation S0
 3. **Scheduling.** The [FIFO interpreter](../search/flow.clj) expands a description or invokes one unary network. It handles joins, requests and delivery. It has no domain ordering, objective function or rules for learning. The names `then`, `either`, `both` and `recover` denote reusable futures. The design follows the closure of painter composition in Abelson and Sussman's *Structure and Interpretation of Computer Programs*, §2.2.4, and the serial and fan-out composition in Hanson and Sussman's *Software Design for Flexibility*, §2.1.
 4. **Policy.** [DDB](ddb.md) picks a repair using supporting choices. [Development](goal-graphs.md) obtains tasks by following the unresolved network. [Candidate evaluation](self-improvement.md) compares scores on children of an accepted situation.
 
+## Finite search cursors
+
+A [search cursor](../search/adapter.clj) can use the same unary application across several steps. It keeps at most 16 plans under `:search.adapter/plans`, keyed by callable and tied to the identical root network. Each plan is a settled network with an empty input. Each invocation supplies fresh state. A [Lain inspector](../tests/flow_test.clj) can therefore see different child Worlds through the same continuation. Decisions, observations and conflicts still come from the current branch.
+
+A fork shares immutable plans. Changing the root invalidates them. Suspension, termination and overflow drop the registry. Holding old cursors can retain their networks. The bound counts entries, so memory usage depends on the network. Generic `open-flow` callers do not opt into cross-step reuse. The registry is host execution state and is excluded from the logical World.
+
 ## Evidence and knowledge
 
 An observation is a claim about a cell at one checkpoint. A changed value, status, support or version can invalidate it. Each successful checked branch carries its observations into a join. An explanation projects a current failure onto tells and external premises. Learned knowledge is a separate, immutable value scoped to the sampled problem. A subsequent choice sees it only if the caller threads it forward. Branching never changes a sibling or withdraws its premises.

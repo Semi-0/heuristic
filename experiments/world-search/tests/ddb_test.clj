@@ -1,6 +1,10 @@
 (ns tests.ddb-test
   (:require [clojure.test :refer [deftest is]]
+            [propagators.cells.value :as value]
+            [propagators.compiler-2.runtime.application :as app]
+            [propagators.network :as net]
             [search.adapter :as search]
+            [world.primitives :as world]
             [search.proof :as proof]
             [tests.flow-test :refer [evaluate library]]
             [world.situations :as sit]))
@@ -17,6 +21,52 @@
     (is (= 1 (get-in terminal [:done :recoveries])))
     (is (every? #(not-any? (fn [frame] (or (:parent frame) (:world frame)))
                             (get-in % [:ready 0 :state :stack])) states))))
+
+(defn- cursor-observation [event payload]
+  ;; Independently built Worlds have different host identities.
+  (let [state (if (= event :schedule) (get-in payload [:ready 0 :state]) payload)
+        w (get-in state [:situation :world])
+        test (:current-test state)]
+    [event
+     (if (map? state) (select-keys state [:jumps :recoveries :nogoods :tells :answers]) state)
+     (when w (mapv :action (take-while map? (iterate :parent (world/lineage w)))))
+     (when (and w test) (mapv #(world/observe w %) (keep test [:goal :event])))]))
+
+(defn- finish-cursor [cursor]
+  (let [events (volatile! [])]
+    (binding [search/*event* #(vswap! events conj (cursor-observation %1 %2))]
+      (loop [c cursor]
+        (if (= :running (get-in c [:machine :status]))
+          (recur (search/step c))
+          (do (is (not (contains? c ::search/plans)))
+              [(:machine c) @events]))))))
+
+(deftest cursor-reuses-only-input-free-applications
+  (let [start (search/cursor @library
+                "(let-cell [x] (domain x (list 1 2)) (require (= x 2)) (solve ddb x))")
+        replay (fn [c] (contains? (second (::search/plans c))
+                                  (get-in c [:machine :ready 0 :state :next])))
+        seed (first (filter replay (take 32 (iterate search/step start))))
+        [root plans] (::search/plans seed)
+        f (get-in seed [:machine :ready 0 :state :next])
+        {:keys [network in out] :as plan} (get plans f)
+        topology (app/application-topology-for-result network out)
+        retained #(get (second (::search/plans (search/step %))) f)
+        [machine events :as trace] (finish-cursor seed)]
+    (is (identical? root (:network seed)))
+    (is (identical? plan (retained seed)))
+    (is (not (identical? plan (retained (update seed :network vary-meta assoc :revision 1)))))
+    (is (= [in] (:argument-ids topology)))
+    (is (some? (:frame-id topology)))
+    (is (= f (net/network-cell-strongest network (:operator-id topology))))
+    (is (value/nothing? (net/network-cell-strongest network in)))
+    (is (= [[2]] (get-in machine [:done :answers])))
+    (is (some #(some (comp seq :versions) (last %)) events))
+    (is (= trace (finish-cursor seed) (finish-cursor (dissoc seed ::search/plans))))
+    (is (identical? plans (second (::search/plans seed))))
+    (doseq [c [(assoc-in seed [:machine :status] :suspended)
+               (assoc seed ::search/plans [root (zipmap (range 17) (repeat plan))])]]
+      (is (not (contains? (search/step c) ::search/plans))))))
 
 (deftest skip-unassigned-suffix
   (let [q "(let-cell [a b c]

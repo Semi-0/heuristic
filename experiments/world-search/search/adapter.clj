@@ -97,11 +97,10 @@
 ;; captures neither a prior call's state nor the live receipt network.
 (deftype Templates [plans])
 
-(defn- templates [snapshot fs]
+(defn- delayed-plans [network fs & [kind]]
   (when-not (and (vector? fs) (every? app/compiler-callable? fs))
-    (throw (ex-info "Expected a vector of unary Lain networks" {})))
-  (let [n (world/network snapshot)]
-    (Templates. (into {} (for [f fs] [f (delay (application n f))])))))
+    (throw (ex-info (str "Expected a vector of " (or kind "unary Lain networks")) {})))
+  (into {} (for [f fs] [f (delay (application network f))])))
 
 ;; Only a declared reducer may run at the prepared lexical checkpoint.
 ;; The plan contains no input. Every element starts from that same plan.
@@ -121,18 +120,17 @@
                   (if stop (reduced done) done)))
               initial xs))))
 
-(defn- execute [n input run]
-  (let [plans (volatile! {})
-        m (if (:next input) (flow/machine input) input)]
+(defn- execute [n input run & [bank]]
+  (let [plans (or bank (volatile! {}))]
     (binding [flow/*observe* #(*event* :schedule %)]
-      (run m (fn [f state]
-               (let [bank (:templates state)
-                     frozen (when (instance? Templates bank) (get (.-plans ^Templates bank) f))
-                     plan (or (when frozen @frozen)
-                              (get @plans f)
-                              (let [p (application n f)] (vswap! plans assoc f p) p))]
-                 (*event* (:compiler-2/declaration-id f) state)
-                 (invoke plan state)))))))
+      (run (if (:next input) (flow/machine input) input)
+           (fn [f {:keys [templates] :as state}]
+             (let [frozen (when (instance? Templates templates)
+                            (get (.-plans ^Templates templates) f))
+                   plan (or (when frozen @frozen) (get @plans f)
+                            (get (vswap! plans assoc f (application n f)) f))]
+               (*event* (:compiler-2/declaration-id f) state)
+               (invoke plan state)))))))
 
 (defn- execution-operator [name run]
   (op/propagator-operator
@@ -181,7 +179,7 @@
 (def ^:private search-ops
   {'query:fold query-fold
    'flow:machine flow/machine
-   'flow:templates templates
+   'flow:templates (fn [s fs] (Templates. (delayed-plans (world/network s) fs)))
    'flow:requests flow/requests
    'flow:resume flow/resume
    'situation:join sit/join
@@ -316,10 +314,16 @@
     {:network (session/network s) :machine m}))
 
 (defn cursor [library text]
-  (open-flow library (expand-as text 'search:begin)))
+  (assoc (open-flow library (expand-as text 'search:begin)) ::plans []))
 
 (defn step [{:keys [network machine] :as cursor}]
-  (assoc cursor :machine (execute network machine flow/step)))
+  (let [[root saved :as bank] (::plans cursor)
+        plans (volatile! (if (identical? root network) saved {}))
+        m (execute network machine flow/step plans)
+        result (assoc cursor :machine m)]
+    (if (and bank (= :running (:status m)) (<= (count @plans) 16))
+      (assoc result ::plans [network @plans])
+      (dissoc result ::plans))))
 
 (defn prepare-query
   "Run a finite chain of pure unary networks at one lexical checkpoint.
@@ -328,13 +332,8 @@
    suspension or input from a previous call survives."
   [{:keys [network machine]} entry]
   (let [state (get-in machine [:ready 0 :state])
-        rules (get state :reducers [])
-        _ (when-not (and (vector? rules) (every? app/compiler-callable? rules))
-            (throw (ex-info "Expected a vector of Lain reducers" {})))
-        reducers (into {} (for [f rules]
-                            [f (delay (application network f))]))
-        plans (into {} (for [f (vals state) :when (app/compiler-callable? f)]
-                         [f (delay (application network f))]))]
+        reducers (delayed-plans network (get state :reducers []) "Lain reducers")
+        plans (delayed-plans network (filterv app/compiler-callable? (vals state)))]
     (fn [fields]
       (loop [f (get state entry) input fields remaining plans]
         (let [plan (get remaining f)]
