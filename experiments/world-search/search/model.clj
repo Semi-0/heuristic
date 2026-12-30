@@ -30,7 +30,7 @@
 (defn declare-model
   "Reserve choice and implementation cells, and compile ordinary definitions.
    Candidate bodies remain separate publications until supply is called."
-  [library source]
+  [library source & reserved]
   (let [forms (program/forms source)
         _ (when-not (every? #(and (seq? %) (= 3 (count %)) (symbol? (second %))
                                   (#{'define 'domain} (first %))) forms)
@@ -41,7 +41,7 @@
         domains (filter #(= 'domain (head %)) ordinary)
         defs (filter #(= 'define (head %)) ordinary)
         choices (vec (distinct (map second (filter #(or (hypothesis? %) (= 'domain (head %))) forms))))
-        names (concat (map second defs) (map second domains) (keys groups))
+        names (concat (map second defs) (map second domains) (keys groups) reserved)
         selectors (into {} (map (fn [n] [n (if (groups n) (gensym "choice") n)]) choices))
         bodies (into {} (for [{:keys [name label]} candidates] [[name (second label)] (gensym "implementation")]))
         comparisons (into {} (for [[_ n expr] defs :let [refs (comparison-operands expr)] :when refs] [n refs]))
@@ -80,27 +80,34 @@
       (throw (ex-info "Unknown or already supplied hypothetical definition" {:choice k})))
     (-> model (install (str port ".lain") [(list '-> closure port)]) (update :supplied (fnil conj #{}) k))))
 
-(defn- attach-to [{:keys [ports choices selectors options definitions] :as model} goal-id result-name]
+(defn branch-limit [n]
+  (when-not (and (integer? n) (<= 0 n))
+    (throw (ex-info "DDB branch limit must be a nonnegative integer" {:limit n})))
+  n)
+
+(defn- attach-to [{:keys [ports choices selectors options definitions] :as model} goal-id result-name raw budgets]
   (let [goal (some (fn [[n _]] (when (= goal-id (ports n)) n)) definitions)
         expr (definitions goal)
         observed (get (:comparisons model) goal)
         checks (list 'data:record :expression (pr-str expr) :cell (reference goal)
                      :operands (vector-form (map reference observed)))
         names (cons 'data:record (mapcat #(vector (reference (selectors %)) (list 'quote %)) choices))
-        test (list 'data:put (list 'require goal) :checks (vector-form [checks]) :names names)
+        test (cond-> (list 'data:put (list 'require goal) :checks (vector-form [checks]) :names names)
+               (seq budgets) (concat [:max-branches (list 'ddb:branch-limit (first budgets))]))
         domains (for [n choices] (list 'domain (reference (selectors n)) (list 'data:items (options n))))
         solve (list 'solve-traced 'ddb (list 'world:current) (vector-form domains) test
                     (vector-form (map (comp reference selectors) choices)))]
     (when-not goal (throw (ex-info "Expected a Boolean definition cell from this model" {})))
-    (install model "question" (if result-name [(list 'define result-name solve) result-name] [solve]))))
+    (let [model (install model "question" [(list 'define raw solve) raw])]
+      (install model "model-result" [(or result-name (list 'ddb:report raw))]))))
 
 (defn attach
   "Attach the situation solver to an existing model cell before supplying closures."
-  [model goal-id] (attach-to model goal-id nil))
+  [model goal-id] (attach-to model goal-id nil (gensym "solver-result") []))
 
 (defn solve-call [form]
   (let [rhs (if (= 'define (head form)) (nth form 2 nil) form)]
-    (when (and (= 'ddb:solve (head rhs)) (= 2 (count rhs)) (symbol? (second rhs))) rhs)))
+    (when (and (= 'ddb:solve (head rhs)) (<= 2 (count rhs) 3) (symbol? (second rhs))) rhs)))
 
 (defn prepare-question
   "Compile declarations, one goal-cell solve and any ordinary consumers of its named result."
@@ -112,11 +119,15 @@
     (when-not (and goal (or (not named?) (and (symbol? report) (= 3 (count form))))
                    (or report (empty? consumers)) (not-any? solve-call consumers))
       (throw (ex-info "Expected one (ddb:solve goal-cell); bind the report to use it in later forms" {})))
-    (let [body (text declarations)
-          declared (declare-model library body)
-          _ (when (contains? (:ports declared) report)
-              (throw (ex-info "Report name is already defined" {:name report})))
-          attached (attach-to declared (get (:ports declared) goal) report)
-          wired (cond-> attached (seq consumers) (install "projection" consumers))]
-      {:goal goal :output (if (seq consumers) "projection" "question")
-       :session (:session (reduce supply wired (implementations body)))})))
+    (let [raw (gensym "solver-result")
+          forms (if report (cons (list 'define report (list 'ddb:report raw)) declarations) declarations)
+          body (text forms)
+          declared (declare-model library body raw)
+          bodies (implementations body)
+          build (fn [budgets]
+                  (let [attached (attach-to declared (get (:ports declared) goal) report raw budgets)
+                        wired (cond-> attached (seq consumers) (install "projection" consumers))]
+                    (:session (reduce supply wired bodies))))]
+      {:goal goal :output (if (seq consumers) "projection" "model-result")
+       :session (build (drop 2 (solve-call form)))
+       :with-branch-limit (fn [n] (build [(branch-limit n)]))})))

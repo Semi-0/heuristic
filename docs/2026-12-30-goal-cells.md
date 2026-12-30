@@ -43,3 +43,17 @@ skips one attempted choice using the same single-premise nogood.
 
 The suite with the named report, drawing, early-conflict and proof-reuse
 checks passed 44 tests and 430 assertions.
+
+## Branch budgets and late-bound answers
+
+A numeric budget counts new child situations. Matching an existing nogood
+uses no tell. Attempting an additional tell returns `:branch-limit` with
+the answers established so far. Budget exhaustion alone cannot certify
+unsatisfiability. Complete enumeration at exactly the budget can still do so.
+
+The Lain model result is a compound object. One test wires its first-answer
+slot to a source consumer before defining the report. With zero branches the
+slot is pending. With one successful branch it carries the winning tuple.
+A staged run also returns a proven tuple with pending status when another
+declared callable body has yet to be supplied. The search samples immutable
+checkpoints and currently requires the set of labels to be finite and known.

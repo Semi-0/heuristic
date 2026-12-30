@@ -1,5 +1,7 @@
 # Plan and acceptance gates
 
+The branch-budget gate covers zero, exact exhaustion, partial answers, unsatisfiability, and nogood reuse at the last tell. Lazy-answer gates cover a forward slot consumer and a later implementation delivered through a partial object. [Executable controls](../experiments/world-search/tests/search_test.clj)
+
 The goal-cell gate covers late implementations, a mixed finite-domain and closure search, an unreachable arithmetic goal and the identity of the compiled cell across publications. [Regression tests](../experiments/world-search/tests/search_test.clj)
 
 The hypothetical-network fixture checks every combination against an arithmetic oracle, a versioned choice through withdrawal and restoration, an unreachable target, and an irrelevant decision. [Executable checks](../experiments/world-search/tests/search_test.clj)

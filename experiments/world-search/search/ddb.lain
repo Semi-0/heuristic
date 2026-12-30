@@ -25,6 +25,7 @@
 (define finish
   (network [s] (search:result s
     (data:pick (data:empty? (data:get s :answers)) :unsatisfiable :completed))))
+(define search:branch-limit (network [s] (search:result s :branch-limit)))
 (define search:pending (network [s] (search:result s :pending)))
 (define search:error (network [s] (search:result s :error)))
 
@@ -50,3 +51,21 @@
     (flow:trace-search (search:begin policy root choices test outputs)
       (data:record :visited classify :answer answer :conflict ddb :learn learn-nogood
                    :pruned reuse-nogood :pending search:pending :error search:error))))
+
+;; Each public field is a cell. Consumers may connect before search settles.
+(define ddb:report
+  (network [raw]
+    (define answers (data:get raw :answers))
+    (let-cell [report]
+      (p:slot 'status (data:get raw :status) report)
+      (p:slot 'answers answers report)
+      (p:slot 'answer (data:first (switch answers (not (data:empty? answers)))) report)
+      (p:slot 'conflicts (data:get raw :conflicts) report)
+      (p:slot 'nogoods (data:get raw :nogoods) report)
+      (p:slot 'tree (data:get raw :tree) report)
+      (p:slot 'tells (data:get raw :tells) report)
+      report)))
+
+(define ddb:tree
+  (network [report]
+    (ddb:draw-decisions (p:slot 'tree report))))

@@ -3,8 +3,10 @@
             [benchmarks.measure :as measure]
             [clojure.java.io :as io]
             [clojure.test :refer [deftest is testing]]
+            [propagators.cells.value :as value]
             [propagators.compiler-2.session :as session]
             [propagators.datastructures.support-collection :as collection]
+            [propagators.experimental.visualization.data :as data]
             [propagators.ids :as ids]
             [propagators.network :as net]
             [search.adapter :as search]
@@ -255,7 +257,7 @@
                (define shift ((hypo-net 'one) [x] (+ x 1)))
                (define shift ((hypo-net 'ten) [x] (+ x 10)))
                (define goal (= (shift 5) 6))
-               (define report (ddb:solve goal))
+               (define report (ddb:solve goal 5))
                (ddb:tree report)"
         s (:session (model/prepare-question @library query))
         settled (world/start s)
@@ -269,3 +271,63 @@
     (is (= #{'{:literals [[shift ten]] :context #{}}} (set (map :nogood rejected))))
     (is (= (tree/drawing (:tree report)) printed))
     (is (re-find #"shift = ten · pruned · nogood \{shift = ten\}" printed))))
+
+(deftest branch-limit-counts-child-situations
+  (let [source "(domain x (list 1 2 3)) (define goal (< x 3)) "
+        run (fn [n] (solve (str source "(ddb:solve goal " n ")")))]
+    (doseq [[limit status answers tells] [[0 :branch-limit [] 0]
+                                           [1 :branch-limit [[1]] 1]
+                                           [2 :branch-limit [[1] [2]] 2]
+                                           [3 :completed [[1] [2]] 3]
+                                           [4 :completed [[1] [2]] 3]]]
+      (is (= [status answers tells] ((juxt :status :answers :tells) (run limit)))))
+    (let [impossible "(domain x (list 1 2)) (define goal (= x 3)) "]
+      (is (= :branch-limit (:status (solve (str impossible "(ddb:solve goal 1)")))))
+      (is (= :unsatisfiable (:status (solve (str impossible "(ddb:solve goal 2)"))))))
+    (doseq [n [-1 1.5]]
+      (is (thrown? Exception (run n))))))
+
+(deftest compound-report-can-be-connected-before-its-answer
+  (let [src "(define shift ((hypo-net 'one) [x] (+ x 1)))
+             (define shift ((hypo-net 'ten) [x] (+ x 10)))
+             (define goal (= (shift 5) 6))
+             (define early (p:slot 'answer report))
+             (define report (ddb:solve goal 1))
+             early"
+        {:keys [session output with-branch-limit]} (model/prepare-question @library src)
+        done (world/start session)
+        stopped (world/start (with-branch-limit 0))]
+    (is (net/net? (world/result session "model-result")))
+    (is (value/nothing? (world/result session output)))
+    (is (= '[one] (world/base (world/result done output))))
+    (is (= :branch-limit (:status (world/result done "question"))))
+    (is (net/net? (world/result stopped "model-result")))
+    (is (value/nothing? (world/result stopped output)))))
+
+(deftest hypothetical-callable-through-a-partial-object
+  (let [source "(define f ((hypo-net 'one) [x] (+ x 1)))
+                (define f ((hypo-net 'ten) [x] (+ x 10)))
+                (define options (let-cell [owner spare]
+                                  (p:slot 'run f owner) (p:slot 'spare spare owner) owner))
+                (define selected (p:slot 'run options))
+                (define goal (= (selected 5) 15))"
+        declared (model/declare-model @library source)
+        wired (model/attach declared (get-in declared [:ports 'goal]))
+        results (map (comp search/run :session) (reductions model/supply wired (model/implementations source)))]
+    (is (= [:pending :pending :completed] (mapv :status results)))
+    (is (= '[[ten]] (:answers (last results))))
+    (is (= '[[f one]] (get-in (last results) [:nogoods 0 :literals])))))
+
+(deftest proven-answer-before-all-hypotheses-are-supplied
+  (let [source "(define f ((hypo-net 'one) [x] (+ x 1)))
+                (define f ((hypo-net 'ten) [x] (+ x 10)))
+                (define goal (= (f 5) 6))"
+        declared (model/declare-model @library source)
+        wired (model/attach declared (get-in declared [:ports 'goal]))
+        snapshot (fn [m]
+                   (let [s (world/start (:session m))
+                         report (world/result s "model-result")]
+                     (mapv #(world/base (data/slot-value (session/network s) report %))
+                           '[status answer])))]
+    (is (= [[:pending value/nothing] [:pending '[one]] [:completed '[one]]]
+           (mapv snapshot (reductions model/supply wired (model/implementations source)))))))

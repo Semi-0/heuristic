@@ -224,7 +224,8 @@
                      ['flow:step (execution-operator 'flow:step flow/step)]
                      ['ddb:project hypotheses/project-result]
                      ['flow:trace-search traced-search]
-                     ['ddb:tree (world/data-operator #(tree/drawing (:tree %)))]
+                     ['ddb:branch-limit (world/data-operator model/branch-limit)]
+                     ['ddb:draw-decisions (world/data-operator tree/drawing)]
                      ['data:items items]]
                     (map (fn [[sym f]] [sym (world/data-operator f)])) data-ops)}))
 
