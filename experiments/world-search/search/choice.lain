@@ -1,26 +1,23 @@
-;; Each input owns a chooser closed over its cell and alternatives.
-;; The caller supplies the branch's immutable frame and learned knowledge.
+;; Each frame owns its source and alternatives. The proposal network is shared.
+(define propose
+  (network [s]
+    (define stack (data:get s :stack))
+    (define frame (data:peek stack))
+    (define ref (data:get frame :source))
+    (define remaining (data:get frame :remaining))
+    (define candidate (data:first remaining))
+    (define assignment (data:put (data:get frame :prefix) ref candidate))
+    (define match (proof:match (data:get s :knowledge) (data:get s :situation) assignment))
+    (define rest-frame (data:put frame :remaining (data:rest remaining)))
+    (define attempt
+      (data:pick (data:equal? (data:get s :tells) (data:get (data:get s :test) :max-branches))
+                 search:branch-limit (data:get s :attempt)))
+    (flow:next s :stack (data:add (data:pop stack) rest-frame)
+      :assignment assignment :proof match :proposal (world:tell ref candidate)
+      :next (data:pick (data:equal? :none match) attempt reuse-nogood))))
+
 (define domain
-  (network [ref xs]
-    (define propose
-      (network [s]
-        (define stack (data:get s :stack))
-        (define frame (data:peek stack))
-        (define remaining (data:get frame :remaining))
-        (define candidate (data:first remaining))
-        (define assignment (data:put (data:get frame :prefix) ref candidate))
-        (define match (proof:match (data:get s :knowledge) (data:get s :situation) assignment))
-        (define rest-frame (data:put frame :remaining (data:rest remaining)))
-        (define test (data:get s :test))
-        (define attempt
-          (if (data:has? test :max-branches)
-            (data:pick (data:equal? (data:get s :tells) (data:get test :max-branches))
-                       search:branch-limit (data:get s :attempt))
-            (data:get s :attempt)))
-        (flow:next s :stack (data:add (data:pop stack) rest-frame)
-          :assignment assignment :proof match :proposal (world:tell ref candidate)
-          :next (data:pick (data:equal? :none match) attempt reuse-nogood))))
-    (data:record :cell ref :values xs :choose propose)))
+  (network [ref xs] (data:record :cell ref :values xs :choose propose)))
 
 ;; A strategy reorders only this selector's alternatives. Preserve the
 ;; complete domain so resolution can certify exhausted choices.

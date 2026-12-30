@@ -27,10 +27,11 @@ The [adapter](../search/adapter.clj) expands the call into `(solve policy root c
 The [original policy](../reference/search/choice.lain) stored one parent world per frame and classified complete assignments. The caller still writes `(solve ddb a b c)`. The new [choice network](../search/choice.lain) dispatches this reusable attempt for each unpruned proposal.
 
 ```scheme
-(then (recover (then publish classify) policy) search:continue)
+(define submit (data:pick (data:has? test :requirements) publish-many publish))
+(define attempt (then (recover (then submit classify) policy) search:continue))
 ```
 
-Publish extends the current situation once. [Classify](../search/contradiction.lain) inspects every settled prefix. A current false **required** Boolean needs a current contradiction marker with the same evidence. The marker comes from merging that Boolean with true justified by the same premises. A transient marker alone cannot trigger recovery. True still requires enumeration of the remaining domains. Pending at a prefix allows further assignments. The continuation returned in `:value` selects learning, descent, answer or a terminal condition.
+The [initializer](../search/ddb.lain) chooses the publisher once. Both paths extend the situation once. For multiple requirements, `publish-many` selects the current test after propagation so a pending test cannot hide an independent failure. [Classify](../search/contradiction.lain) inspects every settled prefix. A current false **required** Boolean needs a current contradiction marker with the same evidence. The marker comes from merging that Boolean with true justified by the same premises. A transient marker alone cannot trigger recovery. True still requires enumeration of the remaining domains. Pending at a prefix allows further assignments. The continuation returned in `:value` selects learning, descent, answer or a terminal condition.
 
 ```text
 S0 → a=1 → b=4 → failure depending on a alone
@@ -39,7 +40,7 @@ S0 → a=1 → b=4 → failure depending on a alone
                        all a values failed → resolve away a
 ```
 
-Frames retain the declared values, remaining alternatives, prefix literals, failures and a permanent success bit. The situation chain supplies all checkpoints. Knowledge travels in the step, outside the situations. Each solve starts empty. No answer is a failure proof.
+The shared proposal network reads the source from the active frame. Frames retain the declared values, remaining alternatives, prefix literals, failures and a permanent success bit. The situation chain supplies all checkpoints. Knowledge travels in the step, outside the situations. Each solve starts empty. No answer is a failure proof.
 
 ## Proof operations
 

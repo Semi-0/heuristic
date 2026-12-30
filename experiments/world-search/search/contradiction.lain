@@ -11,60 +11,64 @@
 ;; cannot establish that an implementation has supplied its result.
 (define check:failed?
   (network [test o]
-    (if (data:has? test :wire)
-      (data:matches? (data:record :status :contradiction) o)
-      (data:matches? (data:record :status :ready :value false) o))))
+    (data:matches? (data:pick (data:has? test :wire)
+                    (data:record :status :contradiction)
+                    (data:record :status :ready :value false)) o)))
 
 (define check:passed?
   (network [situation test o]
-    (if (data:has? test :wire)
-      (and (data:matches? (data:record :status :ready) o)
-           (not (data:empty?
-                  (data:select (situation:facts situation)
-                    (data:keys (data:index (data:get o :evidence) :source))))))
+    (data:pick (data:has? test :wire)
+      (data:pick (data:empty? (data:select (situation:facts situation)
+                                (data:column (data:get o :evidence) :source)))
+        false (data:equal? (data:get o :status) :ready))
       (data:matches? (data:record :status :ready :value true) o))))
 
 ;; Keep each predicate's own evidence. A false predicate can reject a
 ;; prefix even while another predicate still waits for a later choice.
-(define prefer-failure
-  (network [pending situation other]
-    (if (check:failed? other (observe situation (data:get other :goal)))
-      other pending)))
-
 (define select-requirement
   (network [situation test others]
     (define o (observe situation (data:get test :goal)))
-    (if (or (data:empty? others)
-            (check:failed? test o))
+    (if (data:pick (data:empty? others) true (check:failed? test o))
       test
-      (if (check:passed? situation test o)
-        (select-requirement situation (data:first others) (data:rest others))
-        (prefer-failure test situation
-          (select-requirement situation (data:first others) (data:rest others)))))))
+      (let-cell [other]
+        (-> (select-requirement situation (data:first others) (data:rest others)) other)
+        (data:pick (data:pick (check:passed? situation test o) true
+                     (check:failed? other (observe situation (data:get other :goal))))
+          other test)))))
+
+(define publish-many
+  (network [s]
+    (define published (publish s))
+    (define test (data:get s :test))
+    (flow:next published :current-test
+      (select-requirement (data:get published :situation) test (data:get test :requirements)))))
+
+(define jump-count
+  (network [s kept depth]
+    (define skipped (range (data:inc kept) depth))
+    (data:peek (data:prefix-sums (data:vector (data:get s :jumps) (data:count skipped))))))
 
 ;; Classify every settled prefix. Only the required goal, with a matching
 ;; contradiction marker, can fail into the enclosing recovery handler.
 (define classify
   (network [s]
     (define situation (data:get s :situation))
-    (define initial (data:get s :test))
-    (define test
-      (if (data:has? initial :requirements)
-        (select-requirement situation initial (data:get initial :requirements))
-        initial))
+    (define test (data:get s :current-test))
     (define o (observe situation (data:get test :goal)))
     (define marker (observe situation (data:get test :event)))
-    (define remaining (- (data:count (data:get s :choices)) (data:count (data:get s :stack))))
-    (define complete (data:equal? remaining 0))
+    (define depth (data:count (data:get s :stack)))
+    (define width (data:count (data:get s :choices)))
+    (define complete (data:equal? depth width))
     (define conflict
-      (and (check:failed? test o)
-           (data:matches? (data:record :status :ready :value :conflict
-                                      :evidence (data:get o :evidence)) marker)))
+      (data:pick (check:failed? test o)
+        (data:matches? (data:record :status :ready :value :conflict
+                                    :evidence (data:get o :evidence)) marker)
+        false))
     (define next-step
       (data:pick (check:passed? situation test o)
         (data:pick complete answer enter)
-        (data:pick (or (data:equal? (data:get o :status) :pending)
-                       (and (data:has? test :wire) (data:equal? (data:get o :status) :ready)))
+        (data:pick (data:pick (data:equal? (data:get o :status) :ready)
+                     (data:has? test :wire) (data:equal? (data:get o :status) :pending))
           (data:pick complete search:pending enter) search:error)))
     (flow:next s :signal (data:pick conflict :failed :ok) :failure o :value next-step
-      :jumps (data:pick conflict (+ (data:get s :jumps) remaining) (data:get s :jumps)))))
+      :jumps (jump-count s depth (data:pick conflict width depth)))))

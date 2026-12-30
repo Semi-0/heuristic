@@ -353,6 +353,18 @@
     (is (= '[[x 1]] (get-in report [:tree 0 :nogood :literals])))
     (is (= '[[y 3]] (get-in report [:tree 2 :nogood :literals])))))
 
+(deftest each-situation-selects-its-own-failing-requirement
+  (let [report (solve "(domain x (list 1 2))
+                       (domain y (list 3 4))
+                       (domain z (list 5 6))
+                       (require (= z 6))
+                       (require (= y 4))
+                       (require (= x 2))")]
+    (is (= [[2 4 6]] (:answers report)))
+    (is (= [6 3 3] ((juxt :tells :recoveries :jumps) report)))
+    (is (= '[[[x 1]] [[y 3]] [[z 5]]]
+           (keep #(get-in % [:nogood :literals]) (:tree report))))))
+
 (deftest local-choice-and-supported-wires
   (let [source (slurp (io/resource "examples/choose.lain"))
         seen (atom #{})

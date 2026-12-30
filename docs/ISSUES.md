@@ -1,5 +1,11 @@
 # Remaining issues and limits
 
+[The current trace](2026-12-30-ddb-jumps.md) still measures 439 MB in setup and 1,018 MB in child propagation. Even 87 bare extensions allocated 11.36 MB. The widest early-failure control allocated 3% more than the previous solver.
+
+[Choosing the publication step](2026-12-30-ddb-requirements.md) retains 44 additional graph nodes. The first-answer trace still allocates about 1 GB in child extensions.
+
+[Child world extensions](2026-12-30-ddb-selection.md) allocated about 1.02 GB for 87 tells. Continuation setup alone exceeded the 10 MB first-answer budget. Retained node counts do not measure retained bytes.
+
 The [publisher lookup mismatch](2026-12-30-uuid-reuse.md#what-the-compiler-already-knows) concerns the research implementation. The standalone compiler uses a different publisher.
 
 [TTMS costs overlap graph maintenance](2026-12-30-uuid-reuse.md). A support sample alone does not establish that the solver needed that operation to learn a failure.

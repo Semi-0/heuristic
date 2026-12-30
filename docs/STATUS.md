@@ -1,5 +1,11 @@
 # Current status and evidence
 
+[Jump accounting and shared proposals](2026-12-30-ddb-jumps.md) reduced first-witness allocation from 3.03 to 2.39 GB. The 100 ms and 10 MB targets remain open.
+
+[Requirement selection](2026-12-30-ddb-requirements.md) reduced median first-witness allocation from 3.37 to 3.03 GB in an alternating comparison.
+
+[Search value selection](2026-12-30-ddb-selection.md) reduced paired first-answer allocation from 5.36 GB to 3.37 GB on a fixed kernel. The six exhaustive cases and saved first-answer decision tree matched.
+
 [Call graph controls](2026-12-30-uuid-reuse.md#what-the-compiler-already-knows) found that all 1,965 research publisher topology lookups missed on the first Pythagorean search.
 
 [Accessor UUID reuse](2026-12-30-uuid-reuse.md) preserves all 247,284 checked IDs and reduces median allocation from 10.82 to 9.86 GB. Runtime timings depend on measurement order. The pinned research kernel now includes the changes.

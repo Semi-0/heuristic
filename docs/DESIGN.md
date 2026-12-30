@@ -1,5 +1,11 @@
 # Current design
 
+[The proposal network](2026-12-30-ddb-jumps.md) takes its source from each choice frame. Search metadata counts bypassed levels separately from supported user arithmetic.
+
+[Publication and classification](2026-12-30-ddb-requirements.md) separate the fixed question from the requirement selected in the current situation.
+
+[Search classification and recovery](2026-12-30-ddb-selection.md) use ordinary Lain data selection for available observation fields. Recursive requirement selection still evaluates a suspended branch.
+
 [Accessor identity and World Search](2026-12-30-uuid-reuse.md) describes the bounded per-run UUID cache, situation-local TTMS evidence and the separate support used to maintain the call graph.
 
 [Premise validation and cell identity](2026-12-30-ttms-validation.md) describes the local TTMS change and the distinction between an immutable cell version and its stable UUID.

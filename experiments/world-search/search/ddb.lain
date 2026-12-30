@@ -1,27 +1,20 @@
 (define ddb
   (network [s]
     (define proof (ddb:explain (data:get s :situation) (data:get s :failure)))
-    (define next-step
-      (flow:next s :signal :ok :proof proof :value learn-nogood
-                   :recoveries (data:inc (data:get s :recoveries))))
-    (if (data:has? (data:get s :test) :checks)
-      (flow:next next-step :conflicts
-        (data:concat (data:get s :conflicts)
-                     (proof:conflicts (data:get s :situation) (data:get s :test))))
-      next-step)))
+    (flow:next s :signal :ok :proof proof :value learn-nogood
+      :recoveries (data:inc (data:get s :recoveries))
+      :conflicts (data:concat (data:get s :conflicts)
+                             (proof:conflicts (data:get s :situation) (data:get s :test))))))
 
 (define search:continue (network [s] (flow:next s :next (data:get s :value))))
 (define search:result
   (network [s status]
-    (define result
-      (data:put (data:select s
-        (data:vector :outputs :tells :recoveries :pruned :jumps :resolutions :direct-evidence))
-        :knowledge (data:get (data:get s :knowledge) :entries)
-        :answers (data:distinct (data:get s :answers)) :status status))
+    (define fields (data:vector :outputs :tells :recoveries :pruned :jumps :resolutions :direct-evidence))
+    (define keys (data:pick (data:has? (data:get s :test) :checks) (data:add fields :conflicts) fields))
     (data:record :done
-      (if (data:has? (data:get s :test) :checks)
-        (data:put result :conflicts (data:get s :conflicts))
-        result))))
+      (data:put (data:select s keys)
+        :knowledge (data:get (data:get s :knowledge) :entries)
+        :answers (data:distinct (data:get s :answers)) :status status))))
 (define finish
   (network [s] (search:result s
     (data:pick (data:empty? (data:get s :answers)) :unsatisfiable :completed))))
@@ -33,8 +26,9 @@
 (define search:initial
   (network [policy root choices test outputs]
     (define initial (initial-situation root))
-    (define attempt (then (recover (then publish classify) policy) search:continue))
-    (data:record :next enter :attempt attempt :test test :outputs outputs
+    (define submit (data:pick (data:has? test :requirements) publish-many publish))
+    (define attempt (then (recover (then submit classify) policy) search:continue))
+    (data:record :next enter :attempt attempt :test test :current-test test :outputs outputs
                  :situation initial :choices (order-choices choices)
                  :stack (data:vector) :answers (data:vector)
                  :knowledge (data:record :root-id (situation:root-id initial) :entries (data:record))

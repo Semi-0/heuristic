@@ -1,5 +1,11 @@
 # Plan and acceptance gates
 
+Use the [bare World and depth controls](2026-12-30-ddb-jumps.md) to evaluate the cost of each tell and wide early failures. Preserve the observed branch order, evidence, late binding and compound report fields.
+
+Use the [single-tell controls](2026-12-30-ddb-requirements.md) to isolate costs of connected arithmetic. Preserve evidence and parent isolation. Include setup in the measured search.
+
+Use the [fixed-kernel trace](2026-12-30-ddb-selection.md) to separate setup, child extension and classification. Retain the same evidence, no-goods and independent work. Check branch limits, unsupported wires and late closures before accepting a change.
+
 Check the mapping between the [compiler application ID and structured relation key](2026-12-30-uuid-reuse.md#what-the-compiler-already-knows) before adding a new index. Verify frame and environment identity with late operators.
 
 Use the [call-graph cost breakdown](2026-12-30-uuid-reuse.md) to test demand-driven graph maintenance. Verify late inspection, call graph completeness, stale support and search answers together.

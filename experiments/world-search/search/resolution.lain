@@ -14,7 +14,7 @@
     (define stack (data:get s :stack))
     (define n (data:inc (data:count (situation:facts prefix))))
     (flow:next s :situation prefix :stack (data:take stack n)
-      :jumps (+ (data:get s :jumps) (- (data:count stack) n))
+      :jumps (jump-count s n (data:count stack))
       :next accumulate-reason)))
 
 (define accumulate-reason
