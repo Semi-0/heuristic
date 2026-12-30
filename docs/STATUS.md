@@ -1,5 +1,7 @@
 # Current status and evidence
 
+[Call graph controls](2026-12-30-uuid-reuse.md#what-the-compiler-already-knows) found that all 1,965 research publisher topology lookups missed on the first Pythagorean search.
+
 [Accessor UUID reuse](2026-12-30-uuid-reuse.md) preserves all 247,284 checked IDs and reduces median allocation from 10.82 to 9.86 GB. Runtime timings depend on measurement order. The pinned research kernel now includes the changes.
 
 [Direct TTMS validation](2026-12-30-ttms-validation.md) reduced measured allocation inside the predicate from roughly 1.76 GB to 71 MB in separate first-witness runs. The local UUID reuse probe was separate.

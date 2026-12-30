@@ -146,3 +146,38 @@ pushed kernel still publishes these contributions. This comparison captures
 downstream work triggered by publication, including later activations
 which have no publisher frame on the sampled stack. It cannot establish
 the benefit of a complete demand-driven implementation.
+
+## What the compiler already knows
+
+The [research compiler installs the application and its graph publisher separately](https://github.com/Semi-0/datalog-research/blob/c530fb0/propagators/compiler_2/compiler/declarations.clj#L166-L182).
+The [application installer](https://github.com/Semi-0/datalog-research/blob/c530fb0/propagators/compiler_2/runtime/application.clj#L543-L567)
+uses a compiler node ID for the application alias and a structured GUR
+key for relations such as operator, context and result. The call publisher
+looks up topology by the alias. All 1,965 observed lookups passed a
+non-vector ID and found no topology. The existing publisher consequently
+used fallback information. The standalone compiler's
+[call publisher](https://github.com/Semi-0/lain-compiler/blob/22c1256/src/propagators/compiler/operators/call_graph.clj#L148-L155)
+does not perform this lookup.
+
+In lookup.clj the two fields consumed by the research publisher were
+read by key instead of rebuilding the entire table. Both fields matched
+the original lookup on every call, including misses. With publication
+still enabled, two trials per arm averaged 6.04 versus 5.32 seconds and
+9.84 versus 7.84 GB. This control only preserves the fields read in this
+fixture. It does not repair the mismatch between IDs or implement a
+general replacement for application-topology.
+
+In split.clj a separate three-way comparison averaged 9.86 GB for normal
+execution, 7.49 GB when building the description but dropping it before
+graph union, and 5.44 GB when skipping the application call messages.
+These are two trials per mode. In six.clj suppression reduced allocation
+by 42.5–44.6% across six small fixtures, two trials per mode per case.
+Within each fixture the search trees matched and answer and no-good
+checks passed. The controls did not verify equivalence of graph inspection.
+
+Retain the distinction between the potential graph derived from closure
+syntax and realized calls that depend on a late operator. A demand-driven
+inspector needs enough topology to recover caller, operator, path and
+frame, plus a subscription for later changes. Test graph requests before
+and after binding, and decide whether past calls must survive a discarded
+world. The diagnostic overrides are absent from the pushed implementations.

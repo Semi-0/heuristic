@@ -1,5 +1,7 @@
 # Remaining issues and limits
 
+The [publisher lookup mismatch](2026-12-30-uuid-reuse.md#what-the-compiler-already-knows) concerns the research implementation. The standalone compiler uses a different publisher.
+
 [TTMS costs overlap graph maintenance](2026-12-30-uuid-reuse.md). A support sample alone does not establish that the solver needed that operation to learn a failure.
 
 [The UUID reuse probe](2026-12-30-ttms-validation.md) tested only one search. Equality of derivation inputs does not guarantee byte-identical serialization for every slot key.

@@ -1,5 +1,7 @@
 # Plan and acceptance gates
 
+Check the mapping between the [compiler application ID and structured relation key](2026-12-30-uuid-reuse.md#what-the-compiler-already-knows) before adding a new index. Verify frame and environment identity with late operators.
+
 Use the [call-graph cost breakdown](2026-12-30-uuid-reuse.md) to test demand-driven graph maintenance. Verify late inspection, call graph completeness, stale support and search answers together.
 
 Check [UUID reuse](2026-12-30-ttms-validation.md) across forks and peers before changing accessor addressing. Require the exact same ID for each derivation and a bound on retained data.
