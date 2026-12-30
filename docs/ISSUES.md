@@ -1,5 +1,7 @@
 # Remaining issues and limits
 
+[Scope checks are gone](2026-12-30-lexical-removal.md). Compound construction remains measurable. The shared Observatory worker may exhaust its CPU allowance across a full run.
+
 A first witness gives no uniqueness guarantee. Final-only constraints can force a visit to every leaf even with DDB enabled.
 
 The finite model adapter currently watches a TTMS-supported expression linked to a fixed scalar. General relational inversion and continuous re-solving are outside this experiment.

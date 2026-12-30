@@ -1,5 +1,7 @@
 # Current design
 
+[World Search](../experiments/world-search/deps.edn) now uses compiler-2 frame slots directly. Derivation evidence lives in explicit value layers. See the [migration measurements](2026-12-30-lexical-removal.md).
+
 An explicit chooser marks the [model](../experiments/world-search/search/model.clj) for first-answer search. The [answer continuation](../experiments/world-search/search/choice.lain) terminates with `:satisfied` immediately after yielding a witness. Direct domain wires use a downstream observation cell to keep the decision input fresh.
 
 For [bidirectional constraints](2026-12-30-goal-cells.md#local-strategies-and-bidirectional-constraints), [root facts](../experiments/world-search/world/primitives.clj) and child choices enter the same TTMS merge. The strongest handler projects the value. The [local chooser](../experiments/world-search/search/choice.lain) orders the domain.

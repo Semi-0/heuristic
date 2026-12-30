@@ -1,5 +1,7 @@
 # Plan and acceptance gates
 
+Compare future [World Search profiles](2026-12-30-lexical-removal.md) against the migrated kernel using identical witnesses, no-good checks and setup counts.
+
 The [first-answer gate](2026-12-30-goal-cells.md#first-answer-and-branch-skipping) separates termination at a witness, early rejection of a subtree and pruning via a learned nogood.
 
 The [wire gate](2026-12-30-goal-cells.md#local-strategies-and-bidirectional-constraints) checks that local order preserves answers and the strongest handler distinguishes agreement, contradiction and a fixed target alone.

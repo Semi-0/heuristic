@@ -1,5 +1,7 @@
 # Current status and evidence
 
+[Removing scope candidates](2026-12-30-lexical-removal.md) preserved all six World Search answer sets and reduced compound construction in the traced first-answer run.
+
 [First-answer tests](2026-12-30-goal-cells.md#first-answer-and-branch-skipping) cover numeric domains, chained calls, early rejection and reuse of a learned conflict.
 
 World Search accepts [local choice strategies and scalar wires](2026-12-30-goal-cells.md#local-strategies-and-bidirectional-constraints).

@@ -55,3 +55,43 @@ worker has a cumulative CPU limit. The single-worker run failed on both
 revisions. Grouping tests into batches of eight with fresh workers and
 rerunning the exhausted choosing-observations case alone covered all 83
 tests successfully.
+
+## Regression audit
+
+Both research revisions ran 1,156 tests across 148 namespaces. The audit
+combined the complete `all` selection with `relational-experiments`,
+`rule-fixedpoint`, `ttms-compound`, `network-replay` and `bench-compare-test`.
+Long-running suites were split by namespace and the six harness session
+tests by test var. The failure names and locations matched on both revisions.
+
+| Research suite | Failures | Errors |
+| --- | ---: | ---: |
+| Tracer topology | 10 | 0 |
+| Compound tracer | 50 | 1 |
+| Compound levels | 4 | 0 |
+| Relational Datalog experiment | 0 | 1 |
+| Editor network replay | 2 | 1 |
+| Total on each revision | 66 | 3 |
+
+Passing assertions changed from 11,619 to 11,605. Replacing the retired
+candidate protocol fixtures with ordinary value checks accounts for 13.
+The arity test checks each source form and saw one fewer definition.
+The editor, session and context controls for World Search passed 35, 237 and
+327 assertions respectively.
+
+The release stack passed 189 infrastructure, 216 compiler and 194 runtime
+tests. The separate network facts infrastructure passed 214 tests, and
+the compiler passed 216 tests with that override. The pinned release source
+uses infrastructure `a560530`, compiler `8620101` and runtime `622dc45`.
+The public examples at `d302f90` use the matching source pins. Java extension
+loading, the host dependency example, file premise selection and the five
+local-choice models passed. The project REPL showed the rejected increment
+and accepted double branches.
+
+The ARM64 NixOS test verified a fresh install and upgrade, project
+preservation, timestamped console output, graph export, REPL evaluation
+and recovery from a corrupt download. The x86_64 smoke check used a
+repackaged archive with the x86_64 JRE in an emulated Debian container.
+GNU grep crashed under QEMU, so the clean retry used BusyBox grep and
+verified installation, upgrade, one shell profile entry and a REPL result
+of 42. A native x86_64 check is still outstanding. No release was published.
