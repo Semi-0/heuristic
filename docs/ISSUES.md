@@ -1,6 +1,6 @@
 # Remaining issues and limits
 
-Hypothetical networks currently accept finite, fixed-arity alternatives. The evidence bridge handles one selected distributed definition premise per call and carries the supported arguments across chained calls. Independent distributed contexts with several definition premises on one raw result still require an explicit correspondence to situation inputs. [Experiment](2026-12-30-hypotheses.md)
+Named hypothetical networks take finite, fixed-arity alternatives. Running the public REPL solver produces a report for one question. Live changes to a choice can update the underlying TTMS network. A previously returned report is a snapshot. [Experiment](2026-12-30-hypotheses.md)
 
 **Open at the pause.** The [last SCC trial](2026-12-28-scc-pair.md) sent seven JSON starts with an empty list of checks. The [decoder](../experiments/world-search/observatory/dialogue.py#L238) rejects that list and falls back to parsing the object as Lain source. The planner received a syntax error that obscured the failed condition. The frozen behavior remains reproducible. Even accepting those requests would leave [goal ownership and selective recovery](2026-12-28-ddb-evidence.md#where-the-current-design-departs-from-the-goal) unresolved.
 

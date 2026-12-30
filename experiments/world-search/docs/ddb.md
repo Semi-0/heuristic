@@ -57,16 +57,20 @@ Counters include tells, handler calls (`:recoveries`), proposals skipped via kno
 
 ## Named hypothetical networks
 
-A `hypotheses` question groups repeated definitions by lexical name. The form
-`((hypo-net 'premise) [arguments] body ...)` declares a fixed-arity network
-under a named premise. For each family, search tells a fresh choice cell in
-a child situation. The selected native `premise-closure` contributes a
-distributed TMS claim. `ddb:project` checks the active label and epoch against
-the tell, then combines that decision's evidence with the result's upstream
-support. Compare the epoch-mismatch and unrelated-choice controls in the
-[tests](../tests/search_test.clj).
+Call `(ddb:solve clauses)` with a quoted vector of `define` and `require`
+forms. The solver groups repeated definitions by lexical name and returns
+the winning premise names in first-declaration order. An optional second
+argument selects the output columns, for example `'[c a]`.
 
-`(solve ddb a b c)` returns premise names in the specified order. A checked
+Each `((hypo-net 'premise) [arguments] body ...)` declares a fixed-arity
+candidate. The solver tells a fresh choice cell in each child situation.
+The TTMS application runtime attaches that cell's versioned support to the
+selected callable. Its result carries that support together with the
+support of its inputs. This also applies to a single candidate and to
+closures whose bodies return constants. The separate `ddb:project` operator
+is available for explicitly supplied distributed TMS claims.
+
+A checked
 failed requirement contributes an entry to `:conflicts` containing the
 expression, its result and the participating named decisions. Binary scalar
 comparisons also report both observed operands. Entries describe failures

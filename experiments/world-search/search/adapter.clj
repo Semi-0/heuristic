@@ -11,6 +11,7 @@
             [propagators.core :as core]
             [propagators.datastructures.layered-value :as datum]
             [propagators.experimental.amb.observation :as obs]
+            [propagators.experimental.ttms-application :as ttms-application]
             [propagators.ids :as ids]
             [propagators.message :refer [message]]
             [propagators.network :as net]
@@ -216,14 +217,14 @@
 
 (defn prepare
   ([] (prepare {}))
-  ([inputs] (reduce world/library (world/prepare inputs [extension]) libraries)))
+  ([inputs] (reduce world/library (world/prepare inputs [ttms-application/session-extension extension]) libraries)))
 
 (defn- head [form] (when (seq? form) (first form)))
 (defn- ref-form [x] (list 'cell:reference x))
 
 (defn- expand-as [text entry]
   (let [[form & more] (reader/source-forms text)
-        hypotheses (when (= 'hypotheses (head form)) (hypotheses/plan form))
+        hypotheses (when (= 'ddb:solve (head form)) (hypotheses/plan form))
         form (or (:form hypotheses) form)
         [_ cells & body] form
         [_ policy & outputs :as call] (last body)

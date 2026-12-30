@@ -1,6 +1,6 @@
 # Current design
 
-A finite hypothetical-network query lowers each named closure family to a decision cell. Its output crosses from a distributed premise claim into the situation solver only when the selected label and epoch agree with the tell. The solver retains the input evidence of preceding stages. [Implementation](../experiments/world-search/search/hypotheses.clj)
+A finite hypothetical-network query lowers each closure family to a choice cell and attaches its support to the selected callable with `ttms-premise-closure`. The ordinary application carries that choice and any upstream supports through the chain. [Implementation](../experiments/world-search/search/hypotheses.clj)
 
 **December 28 checkpoint.** The [opening policy](../experiments/world-search/observatory/deepswe/full_solve_opening.lain) asks for a JSON action. The [host adapter](../experiments/world-search/observatory/dialogue.py#L426) decodes named workers, commands and checks. An empty selection passes the original reply to the [proposal path](../experiments/world-search/observatory/portfolio_runner.lain#L63). The [final SCC run](2026-12-28-scc-pair.md) never got beyond that handoff. The [architecture review](2026-12-28-ddb-evidence.md#where-the-current-design-departs-from-the-goal) explains the distance from a solver directed by the goal graph.
 

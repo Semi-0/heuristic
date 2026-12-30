@@ -61,34 +61,34 @@
 
 (defn- dispatch [name choices selector]
   (let [arity (count (:params (first choices)))
-        params (vec (repeatedly arity #(gensym "arg")))
-        _ (when-not (every? #(= arity (count (:params %))) choices)
-            (throw (ex-info "Hypotheses for one name must have equal arity" {:name name})))
-        labels (map :label choices)
-        _ (when-not (= (count labels) (count (distinct labels)))
-            (throw (ex-info "Premise names must be distinct within a definition" {:name name})))
-        branch (fn [{:keys [label closure]}]
-                 [(list '= selector label)
-                  (list 'ddb:project (list* (list 'premise-closure closure label 1) params) selector)])
-        alternatives (map branch choices)]
-    (list 'define name
-          (list 'network params
-                (reduce (fn [tail [condition result]] (list 'if condition result tail))
-                        (second (last alternatives)) (reverse (butlast alternatives)))))))
+        labels (map :label choices)]
+    (when-not (every? #(= arity (count (:params %))) choices)
+      (throw (ex-info "Hypotheses for one name must have equal arity" {:name name})))
+    (when-not (= (count labels) (count (distinct labels)))
+      (throw (ex-info "Premise names must be distinct within a definition" {:name name})))
+    (let [select (fn [fallback {:keys [label closure]}]
+                   (list 'if (list '= selector label) closure fallback))
+          selected (reduce select (:closure (last choices)) (reverse (butlast choices)))]
+      (list 'define name (list 'ttms-premise-closure selected selector)))))
 
-(defn plan [form]
-  (let [[_ & body] form
+(defn- quoted-vector [arg]
+  (when (and (seq? arg) (= 2 (count arg)) (= 'quote (first arg))
+             (vector? (second arg)))
+    (second arg)))
+
+(defn plan [[_ clauses-arg outputs-arg :as call]]
+  (let [body (quoted-vector clauses-arg)
         defs (take-while definition? body)
-        clauses (drop (count defs) body)
+        requirements (drop (count defs) body)
         candidates (mapv candidate defs)
         names (vec (distinct (map :name candidates)))
         groups (group-by :name candidates)
         selectors (zipmap names (repeatedly #(gensym "choice")))
-        [_ policy & outputs :as solve] (last clauses)]
-    (when-not (and (seq defs) (= 'solve (first solve)) (seq outputs)
-                   (every? selectors outputs) (seq (butlast clauses))
-                   (every? #(and (seq? %) (= 'require (first %)) (= 2 (count %))) (butlast clauses)))
-      (throw (ex-info "Expected hypotheses, at least one requirement, then (solve ddb name ...)" {})))
+        outputs (if (= 2 (count call)) names (quoted-vector outputs-arg))]
+    (when-not (and (<= 2 (count call) 3) (seq defs) (seq outputs)
+                   (every? selectors outputs) (seq requirements)
+                   (every? #(and (seq? %) (= 'require (first %)) (= 2 (count %))) requirements))
+      (throw (ex-info "ddb:solve expects quoted [definitions ... requirements ...] and optional quoted [output names ...]" {})))
     (let [checks
           (mapv (fn [[_ expr]]
                   (let [comparison? (and (seq? expr) (#{'= '< '> '<= '>=} (first expr))
@@ -100,13 +100,13 @@
                      :goal id
                      :refs (list 'data:record :expression (pr-str expr) :cell (list 'cell:reference id)
                                  :operands (cons 'data:vector (map #(list 'cell:reference %) operands)))}))
-                (butlast clauses))]
+                requirements)]
       {:form (list* 'let-cell (mapv selectors names)
                     (concat (for [name names] (list 'domain (selectors name) (cons 'list (map :label (groups name)))))
                             (for [name names] (dispatch name (groups name) (selectors name)))
                             (mapcat :definitions checks)
                             (map #(list 'require (:goal %)) checks)
-                            [(list* 'solve policy (map selectors outputs))]))
+                            [(list* 'solve 'ddb (map selectors outputs))]))
        :checks (cons 'data:vector (map :refs checks))
        :names (cons 'data:record
                     (mapcat (fn [name] [(list 'cell:reference (selectors name)) (list 'quote name)]) names))})))

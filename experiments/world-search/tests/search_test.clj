@@ -4,6 +4,7 @@
             [clojure.java.io :as io]
             [clojure.test :refer [deftest is testing]]
             [propagators.compiler-2.session :as session]
+            [propagators.datastructures.support-collection :as collection]
             [propagators.ids :as ids]
             [propagators.network :as net]
             [search.adapter :as search]
@@ -125,17 +126,51 @@
         (is (= (- 8 (count answers)) (count conflicts)))))))
 
 (deftest only-supporting-premises-explain-a-failure
-  (let [source " (hypotheses
-                  (define a ((hypo-net 'one) [x] (+ x 1)))
+  (let [source "(ddb:solve
+                 '[(define a ((hypo-net 'one) [x] (+ x 1)))
                   (define a ((hypo-net 'two) [x] (+ x 2)))
                   (define unused ((hypo-net 'red) [x] x))
                   (define unused ((hypo-net 'blue) [x] x))
-                  (require (= (a 0) 2)) (solve ddb a unused))"
+                  (require (= (a 0) 2))])"
         result (solve source)]
     (is (= '[[two red] [two blue]] (:answers result)))
     (is (= [{:requirement "(= (a 0) 2)" :result false :operands [1 2]
              :premises '{a one}}] (:conflicts result)))
     (is (pos? (:jumps result)))))
+
+(deftest hypothetical-chain-follows-its-current-definition
+  (let [cursor (search/cursor @library @chain)
+        {:keys [outputs situation test]} (get-in cursor [:machine :ready 0 :state])
+        [a b c] outputs
+        result (get-in test [:checks 0 :operands 0])
+        selected (reduce (fn [w [port label]] (world/extend w (world/tell port label)))
+                         (:world situation) [[a 'plus-ten] [b 'triple] [c 'minus-four]])
+        revise (fn [s [epoch status label]]
+                 (let [evidence #{{:source b :timestamp epoch :premises-status status}}
+                       update (collection/content {:base label :support evidence})]
+                   (:session (session/advance s [(session/cell-input b update)]))))
+        revisions [[2 :retracted 'triple] [3 :active 'triple]
+                   [1 :active 'double] [4 :active 'double]]
+        states (reductions revise (world/checkpoint selected) revisions)]
+    (doseq [[s [status result-value epoch]] (map vector states
+                                                 [[:ready 41 1] [:pending nil 2] [:ready 41 3]
+                                                  [:ready 41 3] [:ready 26 4]])]
+      (let [o (world/observe (world/current s) result)]
+        (is (= status (:status o)))
+        (is (= #{{:source a :timestamp 1 :premises-status :active}
+                 {:source b :timestamp epoch :premises-status (if result-value :active :retracted)}
+                 {:source c :timestamp 1 :premises-status :active}}
+               (:versions o)))
+        (when result-value (is (= result-value (:value o))))))))
+
+(deftest direct-solve-output-order
+  (let [clauses "'[(define a ((hypo-net 'first) [] 1))
+                   (define b ((hypo-net 'second) [] 2))
+                   (require (= (+ (a) (b)) 3))]"]
+    (is (= '[[first second]] (:answers (solve (str "(ddb:solve " clauses ")")))))
+    (is (= '[[second first]] (:answers (solve (str "(ddb:solve " clauses " '[b a])")))))
+    (is (thrown? clojure.lang.ExceptionInfo
+                 (search/expand (str "(ddb:solve " clauses " '[missing])"))))))
 
 (deftest supported-closure-requires-its-own-current-premise
   (let [query (fn [epoch]
@@ -150,8 +185,8 @@
 (deftest invalid-hypotheses
   (doseq [ctor ["((hypo-net x) [z] z)" "((hypo-net 'p) [x x] x)"]]
     (is (thrown? clojure.lang.ExceptionInfo
-                 (search/expand (str "(hypotheses (define n " ctor ") (require true) (solve ddb n))")))))
+                 (search/expand (str "(ddb:solve '[(define n " ctor ") (require true)])")))))
   (doseq [candidate ["((hypo-net 'p) [x] x)" "((hypo-net 'q) [x y] x)"]]
     (is (thrown? clojure.lang.ExceptionInfo
-                 (search/expand (str "(hypotheses (define n ((hypo-net 'p) [x] x))"
-                                     "(define n " candidate ") (require true) (solve ddb n))"))))))
+                 (search/expand (str "(ddb:solve '[(define n ((hypo-net 'p) [x] x))"
+                                     "(define n " candidate ") (require true)])"))))))
