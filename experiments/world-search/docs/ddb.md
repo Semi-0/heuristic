@@ -80,7 +80,7 @@ by connecting its output.
 
 ## Solve at a wired output
 
-The [three-stage example](../examples/solve-cell.lain) ends with these forms.
+The [three-stage example](../examples/solve-cell.lain) starts with these forms.
 
 ```lain
 (define result
@@ -91,7 +91,13 @@ The [three-stage example](../examples/solve-cell.lain) ends with these forms.
 (ddb:solve result)
 ```
 
-Name the endpoint after declaring its wire. The other constraints remain
+The `hypo-net` definitions can follow the solve. The model reader collects
+the finite premise names, attaches the solver, then supplies their bodies.
+Appending another definition and running the source again creates a fresh
+World. A sampled World keeps its original domain. See the [extension
+experiment](../../../docs/2026-12-31-ddb-cell.md#solver-before-hypotheses).
+
+Select the endpoint after declaring its wire. The other constraints remain
 active. The target alone cannot prove that the selected implementations
 produce 41. Their joint support must reach the same cell. The full model
 session can bind the report with `(define report (ddb:solve result))`

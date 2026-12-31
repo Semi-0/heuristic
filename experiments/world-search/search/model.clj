@@ -168,9 +168,11 @@
     (let [[decl tail] (split-with (complement solve-call) forms)]
       (when (some requirement? tail)
         (throw (ex-info "Declare constraints before solving their endpoint" {})))
-      {:forms (concat (remove requirement? decl)
+      ;; Reserve the finite labels in source order. The closures themselves
+      ;; are supplied only after the constraints and solver are attached.
+      {:forms (concat (remove requirement? decl) (filter hypothesis? tail)
                       (for [{:keys [goal expr]} checks :when (not= goal expr)] (list 'define goal expr))
-                      (if explicit tail (when (seq goals) [(list 'ddb:solve (first goals))])))
+                      (if explicit (remove hypothesis? tail) (when (seq goals) [(list 'ddb:solve (first goals))])))
        :endpoint endpoint :strategies strategies :links links
        :required (if endpoint (into [endpoint] (remove #{endpoint} goals)) (not-empty goals))})))
 

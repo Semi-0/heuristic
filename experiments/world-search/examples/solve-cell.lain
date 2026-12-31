@@ -1,3 +1,10 @@
+(define result
+  (c (b (a 5))))
+
+(<-> result 41)
+
+(ddb:solve result)
+
 (define a
   ((hypo-net 'plus-one) [x]
     (+ x 1)))
@@ -21,10 +28,3 @@
 (define c
   ((hypo-net 'minus-four) [x]
     (- x 4)))
-
-(define result
-  (c (b (a 5))))
-
-(<-> result 41)
-
-(ddb:solve result)

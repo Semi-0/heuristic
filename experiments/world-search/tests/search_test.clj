@@ -479,3 +479,18 @@
     (is (= :unsatisfiable (:status (solve (.replace src "doubled 4" "doubled 6")))))
     (is (= [[2]] (:answers (solve "(domain x (list 1 2 3)) (<-> x 2) (ddb:solve x)"))))
     (is (thrown? Exception (solve "(domain x (list 1 2)) (ddb:solve x) (<-> x 2)")))))
+
+(deftest constraint-before-hypotheses
+  (let [goal "(define result (f 5)) (<-> result 15) (ddb:solve result)"
+        one "(define f ((hypo-net 'one) [x] (+ x 1)))"
+        ten "(define f ((hypo-net 'ten) [x] (+ x 10)))"
+        triple "(define f ((hypo-net 'triple) [x] (* x 3)))"
+        failed (str goal one)
+        revised (str failed ten)
+        known (solve revised)]
+    (is (= :unsatisfiable (:status (solve failed))))
+    (is (= '[[ten]] (:answers known)))
+    (is (= '[[ten] [triple]] (:answers (solve (str revised triple)))))
+    (is (= (:answers known) (:answers (solve (str one ten goal)))))
+    (is (thrown? Exception (solve (str revised ten))))
+    (is (thrown? Exception (solve (str revised "(define other 5)"))))))
