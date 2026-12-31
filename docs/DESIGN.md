@@ -1,5 +1,7 @@
 # Current design
 
+The [World model adapter](../experiments/world-search/search/model.clj) wires the selected output before supplying closures. Both the cursor and the report start from the [same model](2026-12-31-ddb-cell.md).
+
 [The proposal network](2026-12-30-ddb-jumps.md) takes its source from each choice frame. Search metadata counts bypassed levels separately from supported user arithmetic.
 
 [Publication and classification](2026-12-30-ddb-requirements.md) separate the fixed question from the requirement selected in the current situation.

@@ -78,6 +78,26 @@ matching event before DDB can learn from it. The model accepts one such
 wire per named TTMS output. An arbitrary network does not gain an inverse
 by connecting its output.
 
+## Solve at a wired output
+
+The [three-stage example](../examples/solve-cell.lain) ends with these forms.
+
+```lain
+(define result
+  (c (b (a 5))))
+
+(<-> result 41)
+
+(ddb:solve result)
+```
+
+Name the endpoint after declaring its wire. The other constraints remain
+active. The target alone cannot prove that the selected implementations
+produce 41. Their joint support must reach the same cell. The full model
+session can bind the report with `(define report (ddb:solve result))`
+and read `(p:slot 'answers report)`. The stepping cursor stops before
+report consumers and accepts a final solve.
+
 ## Named hypothetical networks
 
 In a [model file](../examples/shared.lain), write one or more top-level

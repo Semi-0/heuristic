@@ -1,5 +1,7 @@
 # Current status and evidence
 
+The [wired endpoint tests](2026-12-31-ddb-cell.md) passed with 62 World tests and 537 assertions.
+
 [Jump accounting and shared proposals](2026-12-30-ddb-jumps.md) reduced first-witness allocation from 3.03 to 2.39 GB. The 100 ms and 10 MB targets remain open.
 
 [Requirement selection](2026-12-30-ddb-requirements.md) reduced median first-witness allocation from 3.37 to 3.03 GB in an alternating comparison.

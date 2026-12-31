@@ -288,8 +288,11 @@
   "Expand the final solve of a finite lexical question into ordinary Lain."
   [text] (expand-as text 'solve))
 
+(defn- model-source? [text]
+  (some (some-fn model/solve-call model/requirement?) (reader/source-forms text)))
+
 (defn question [s text]
-  (if (some (some-fn model/solve-call model/requirement?) (reader/source-forms text))
+  (if (model-source? text)
     (:session (model/prepare-question s text))
     (world/source s "question" (expand text))))
 
@@ -314,7 +317,10 @@
     {:network (session/network s) :machine m}))
 
 (defn cursor [library text]
-  (assoc (open-flow library (expand-as text 'search:begin)) ::plans []))
+  (assoc (if (model-source? text)
+           (model/open-question library text)
+           (open-flow library (expand-as text 'search:begin)))
+         ::plans []))
 
 (defn step [{:keys [network machine] :as cursor}]
   (let [[root saved :as bank] (::plans cursor)

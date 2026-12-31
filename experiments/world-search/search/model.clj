@@ -109,11 +109,12 @@
                   (if-let [strategy (get (:strategies model) n)]
                     (list 'choose ref xs strategy)
                     (list 'domain ref xs)))
-        solve (list 'solve-traced 'ddb (list 'world:current) (vector-form domains) test
+        solve (list (if (:cursor? model) 'search:begin 'solve-traced) 'ddb (list 'world:current) (vector-form domains) test
                     (vector-form (map (comp reference selectors) choices)))]
     (when-not goal (throw (ex-info "Expected a Boolean definition cell from this model" {})))
     (let [model (install model "question" [(list 'define raw solve) raw])]
-      (install model "model-result" [(or result-name (list 'ddb:report raw))]))))
+      (if (:cursor? model) model
+        (install model "model-result" [(or result-name (list 'ddb:report raw))])))))
 
 (defn attach
   "Attach the situation solver to an existing model cell before supplying closures."
@@ -153,18 +154,25 @@
                        (let [c (constraint form)]
                          (if (domains (:goal c)) (assoc c :goal (gensym "endpoint")) c)))
                      (filter requirement? forms))
+        explicit (some solve-call forms)
+        selected (second explicit)
+        endpoint (some #(when (and (:fact %) (= selected (:expr %))) (:goal %)) checks)
         goals (mapv :goal checks)
+        endpoints (map #(if (and (:fact %) (symbol? (:expr %))) (:expr %) (:goal %)) checks)
         links (into {} (for [c checks :when (:fact c)] [(:goal c) c]))]
     (when (or (not= (count strategies) (count choosers))
-              (not= (count goals) (count (distinct goals)))
-              (and (seq checks) (some solve-call forms)))
-      (throw (ex-info "Use one chooser per input and one constraint per endpoint; omit explicit solve with constraints" {})))
-    {:forms (if (seq checks)
-              (concat (remove requirement? forms)
+              (not= (count goals) (count (distinct endpoints))))
+      (throw (ex-info "Use one chooser per input and one constraint per endpoint" {})))
+    (when (and explicit (seq checks) (not endpoint))
+      (throw (ex-info "Solve a named endpoint of a declared <-> constraint" {})))
+    (let [[decl tail] (split-with (complement solve-call) forms)]
+      (when (some requirement? tail)
+        (throw (ex-info "Declare constraints before solving their endpoint" {})))
+      {:forms (concat (remove requirement? decl)
                       (for [{:keys [goal expr]} checks :when (not= goal expr)] (list 'define goal expr))
-                      [(list 'ddb:solve (first goals))])
-              forms)
-     :strategies strategies :required (not-empty goals) :links links}))
+                      (if explicit tail (when (seq goals) [(list 'ddb:solve (first goals))])))
+       :endpoint endpoint :strategies strategies :links links
+       :required (if endpoint (into [endpoint] (remove #{endpoint} goals)) (not-empty goals))})))
 
 (defn- wire-model [library body raw {:keys [strategies links] :as plan}]
   (let [model (apply declare-model library body raw (map :fact (vals links)))
@@ -179,26 +187,44 @@
       (seq links)
       (install "constraints" (for [[goal {:keys [fact]}] links] (list '<-> goal fact))))))
 
-(defn prepare-question
-  "Compile a model with wire constraints, predicates or an explicit goal-cell solve."
-  [library source]
+(defn- prepare-model [library source cursor?]
   (let [{:keys [forms] :as plan} (normalize-question (program/forms source))
         [declarations [form & consumers]] (split-with (complement solve-call) forms)
-        goal (second (solve-call form))
+        goal (or (:endpoint plan) (second (solve-call form)))
         named? (= 'define (head form))
         report (when named? (second form))]
     (when-not (and goal (or (not named?) (and (symbol? report) (= 3 (count form))))
                    (or report (empty? consumers)) (not-any? solve-call consumers))
       (throw (ex-info "Expected one (ddb:solve goal-cell); bind the report to use it in later forms" {})))
+    (when (and cursor? (seq consumers))
+      (throw (ex-info "Use a model session for report consumers" {})))
     (let [raw (gensym "solver-result")
-          forms (if report (cons (list 'define report (list 'ddb:report raw)) declarations) declarations)
+          forms (if (and report (not cursor?)) (cons (list 'define report (list 'ddb:report raw)) declarations) declarations)
           body (text forms)
-          declared (wire-model library body raw plan)
+          declared (wire-model library body raw (assoc plan :cursor? cursor?))
           bodies (implementations body)
           build (fn [budgets]
                   (let [attached (attach-to declared (get (:ports declared) goal) report raw budgets)
                         wired (cond-> attached (seq consumers) (install "projection" consumers))]
                     (:session (reduce supply wired bodies))))]
-      {:goal goal :output (if (seq consumers) "projection" "model-result")
-       :session (build (drop 2 (solve-call form)))
-       :with-branch-limit (fn [n] (build [(branch-limit n)]))})))
+      (let [prepared (build (drop 2 (solve-call form)))]
+        (if cursor?
+          {:session prepared
+           :description {:goal goal :implementations bodies :definitions (:definitions declared)
+                         :goal-id (get-in declared [:ports goal])
+                         :fact-id (get (:ports declared) (get-in plan [:links goal :fact]))}}
+          {:goal goal :output (if (seq consumers) "projection" "model-result")
+           :session prepared :with-branch-limit (fn [n] (build [(branch-limit n)]))})))))
+
+(defn prepare-question
+  "Compile a model with wire constraints, predicates or an explicit goal-cell solve."
+  [library source] (prepare-model library source false))
+
+(defn open-question
+  "Start at the same wired checkpoint, before the first choice is made."
+  [library source]
+  (let [{:keys [session description]} (prepare-model library source true)
+        started (world/start session)]
+    {:network (session/network started)
+     :machine (world/base (world/result started "question"))
+     :model description}))

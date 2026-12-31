@@ -1,5 +1,7 @@
 # Plan and acceptance gates
 
+Keep the [wired endpoint controls](2026-12-31-ddb-cell.md) when extending inference to more networks.
+
 Use the [bare World and depth controls](2026-12-30-ddb-jumps.md) to evaluate the cost of each tell and wide early failures. Preserve the observed branch order, evidence, late binding and compound report fields.
 
 Use the [single-tell controls](2026-12-30-ddb-requirements.md) to isolate costs of connected arithmetic. Preserve evidence and parent isolation. Include setup in the measured search.

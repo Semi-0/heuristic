@@ -444,3 +444,38 @@
            ((juxt :status :answers :tells :resolutions :jumps) report)))
     (is (= [[1 7 1] [1 7 2] [2 7 1] [2 7 2] [3 7 1] [3 7 2]] full-paths))
     (is (= '#{[[x 1]] [[x 2]] [[x 3] [z 1]]} (set (map :literals (:nogoods report)))))))
+
+(deftest solve-at-a-wired-cell
+  (let [source (slurp (io/resource "examples/solve-cell.lain"))
+        cur (search/cursor @library source)
+        s (get-in cur [:machine :ready 0 :state])
+        root (get-in s [:situation :world])
+        target (world/observe root (get-in s [:test :goal]))
+        out (solve source)
+        reversed (solve (.replace source "(<-> result 41)" "(<-> 44 result)"))]
+    (is (true? (get-in s [:test :wire])))
+    (is (= (get-in cur [:model :goal-id]) (:cell target)))
+    (is (= [41 [(get-in cur [:model :fact-id])]]
+           [(:value target) (mapv :source (:evidence target))]))
+    (is (empty? (:answers s)))
+    (is (= '[[plus-ten triple minus-four]] (:answers out)))
+    (is (= '[[plus-ten triple minus-one]] (:answers reversed)))
+    (is (= [14 7] ((juxt :tells :recoveries) out)))
+    (is (= :branch-limit (:status (solve (.replace source "(ddb:solve result)" "(ddb:solve result 1)")))))
+    (is (thrown-with-msg? Exception #"named endpoint"
+                          (solve (.replace source "(ddb:solve result)" "(ddb:solve a)"))))))
+
+(deftest selecting-a-wire-preserves-other-constraints
+  (let [src "(domain x (list 1 2 3))
+             (define doubled (* x 2))
+             (define incremented (+ x 1))
+             (<-> doubled 4)
+             (<-> incremented 3)
+             (define report (ddb:solve incremented))
+             (p:slot 'answers report)"
+        query (model/prepare-question @library src)
+        started (world/start (:session query))]
+    (is (= [[2]] (world/base (world/result started (:output query)))))
+    (is (= :unsatisfiable (:status (solve (.replace src "doubled 4" "doubled 6")))))
+    (is (= [[2]] (:answers (solve "(domain x (list 1 2 3)) (<-> x 2) (ddb:solve x)"))))
+    (is (thrown? Exception (solve "(domain x (list 1 2)) (ddb:solve x) (<-> x 2)")))))

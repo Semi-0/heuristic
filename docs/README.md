@@ -1,5 +1,7 @@
 # Heuristic documentation
 
+Start a search at the [wired result of a hypothetical chain](2026-12-31-ddb-cell.md).
+
 **December 28 · DDB paused for design review.** Start with [the gap between the goal graph and the current solver](2026-12-28-ddb-evidence.md#where-the-current-design-departs-from-the-goal) and [the final SCC stop](2026-12-28-scc-pair.md).
 
 [December 28 · DDB search over declared checks](2026-12-28-ddb-evidence.md) follows a prediction from its test through a changed grant and a controlled repair.
