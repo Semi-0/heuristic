@@ -106,8 +106,13 @@ report consumers and accepts a final solve.
 
 ## Extend a question before the first witness
 
-[open.lain](../examples/open.lain) starts with `(ddb:open a b c)`. The names
-identify families. The agent can supply new labels and callable bodies later.
+[open.lain](../examples/open.lain) starts with the result definition.
+The driver discovers `a`, `b` and `c` from their calls. Pass an input as
+`(apply-to (ddb:choice f) 5)` to mark a network argument. The optional
+first form `(ddb:open a b c)` gives the entire list in order, even for
+unused families or calls inside a closure. See [choice inference and
+its limits](../../../docs/2026-12-31-implicit-hypotheses.md).
+Supply new labels and callable bodies later.
 Wire the result, ask `(ddb:solve result)`, then attach `(console:out result)`
 before the first proposal. A matching chain ends this search at its first
 witness. A listener on a callable such as `(console:out a)` prints its own

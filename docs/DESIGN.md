@@ -1,5 +1,7 @@
 # Current design
 
+The [live input pass](../experiments/world-search/search/model.clj) resolves direct applications and marked arguments before wiring. See [the controls](2026-12-31-implicit-hypotheses.md) for its scope.
+
 [Revision metadata](2026-12-31-ddb-general.md) in the [model](../experiments/world-search/search/model.clj) exposes the frame and console subscriptions to the research launcher. The sampled World retains the full domain.
 
 [Open hypotheses](2026-12-31-open-hypotheses.md) keep the unsampled constraint network and branch each finite search from its current revision. A first witness supplies the actual winning World.

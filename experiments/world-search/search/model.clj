@@ -240,26 +240,62 @@
   (let [{:keys [session description]} (prepare-model library source true)]
     (start-cursor (world/start session) description)))
 
+(defn- live-inputs [library declarations explicit]
+  ;; Visit direct arguments before the call head. Local scopes can bind
+  ;; the same names, so leave their bodies to the compiler.
+  (let [defined (set (map second declarations))
+        choices (volatile! [])
+        known? #(or (defined %)
+                    (env/resolve-binding-id (session/network library)
+                                            (session/environment library) %))]
+    (letfn [(choice [n]
+              (vswap! choices conj n)
+              n)
+            (visit [expr]
+              (if-not (seq? expr) expr
+                (let [[op & args] expr]
+                  (case op
+                    (quote network let let-cell) expr
+                    ddb:choice
+                    (let [[n] args]
+                      (when-not (and (= 1 (count args)) (symbol? n)
+                                     (if explicit (some #{n} explicit) (not (known? n))))
+                        (throw (ex-info "Expected (ddb:choice family) for an open input" {:form expr})))
+                      (choice n))
+                    cond (if (and (= 1 (count args)) (vector? (first args)))
+                           (list op (mapv visit (first args))) expr)
+                    (let [inputs (mapv visit args)]
+                      (when (and (not explicit) (symbol? op)
+                                 (not (#{'if 'when} op)) (not (known? op)))
+                        (choice op))
+                      (cons (visit op) inputs))))))]
+      (let [forms (mapv (fn [[_ n expr]] (list 'define n (visit expr))) declarations)]
+        [forms (or explicit (vec (distinct @choices)))]))))
+
 (defn watch
   "Wire a model and its Lain solver before any candidate labels exist."
   [library source]
-  (let [[header & body] (program/forms source)
-        [op & names] (when (seq? header) header)
+  (let [source-forms (program/forms source)
+        explicit? (= 'ddb:open (head (first source-forms)))
+        body (if explicit? (rest source-forms) source-forms)
         {:keys [forms endpoint] :as plan} (normalize-question body)
         solve (last forms)
         named? (= 'define (head solve))
         report (when named? (second solve))
         flag (gensym "open") receipt (gensym "receipt") raw (gensym "solver-result")]
-    (when-not (and (= 'ddb:open op) (seq names) (every? symbol? names)
-                   endpoint (empty? (:strategies plan)) (= (rest (solve-call solve)) [endpoint])
+    (when-not (and endpoint (empty? (:strategies plan)) (= (rest (solve-call solve)) [endpoint])
                    (or (not named?) (and (symbol? report) (= 3 (count solve))))
-                   (every? #(and (= 'define (head %)) (not (hypothesis? %))
+                   (every? #(and (= 'define (head %)) (= 3 (count %)) (not (hypothesis? %))
                                  (not (solve-call %))) (butlast forms)))
-      (throw (ex-info "Open families, define the wired result and solve at that endpoint" {})))
-    (let [plan (assoc plan :open names :cursor? true :open-flag flag
+      (throw (ex-info "Call a hypothesis family, constrain the result and solve at that endpoint" {})))
+    (let [[declarations names] (live-inputs library (butlast forms)
+                                            (when explicit? (rest (first source-forms))))
+          _ (when-not (and (seq names) (every? symbol? names))
+              (throw (ex-info "Call a family directly or pass (ddb:choice family) as an argument" {})))
+          plan (assoc plan :open names :cursor? true :open-flag flag
                       :receipt receipt :report report
                       :reserved (cond-> [flag receipt] report (conj report)))
-          m (wire-model library (text (butlast forms)) raw plan)]
+          m (wire-model library (text declarations) raw plan)]
       (cond-> (attach-to m (get-in m [:ports endpoint]) nil raw [])
         report (install "report" [(list 'define report (list 'ddb:report receipt))])))))
 

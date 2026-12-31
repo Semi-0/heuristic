@@ -1,5 +1,7 @@
 # Heuristic documentation
 
+[Choosing live inputs](2026-12-31-implicit-hypotheses.md) covers inferred calls, explicit argument markers and optional ordering.
+
 [Revision metadata and incremental World search](2026-12-31-ddb-general.md) cover the boundary between the live model and the external launcher.
 
 [Open hypotheses and first-witness feedback](2026-12-31-open-hypotheses.md) use session extensions to add candidates to a wired question.

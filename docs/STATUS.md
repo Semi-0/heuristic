@@ -1,5 +1,7 @@
 # Current status and evidence
 
+[Live questions](2026-12-31-implicit-hypotheses.md) now accept direct calls before definitions. Passing a marked network to a helper preserved the answer and its premise.
+
 [Open-stream comparison](2026-12-31-ddb-general.md) checks incremental search against full replay, including the full label list in the sampled World. The driver still accepts a fresh solver.
 
 [Open hypothesis streams](2026-12-31-open-hypotheses.md) now expose selected premises on the result and on each callable. The earlier finite model remains available.

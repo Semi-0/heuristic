@@ -56,6 +56,14 @@
     (cond-> [(if (app/compiler-callable? value) 'network value)]
       (seq sources) (conj (vec (sort-by (comp str first) sources))))))
 
+(defn live-source?
+  "Terminal listeners and explicit close belong to the streaming driver.
+   Plain finite questions keep their full-domain reporting behavior."
+  [source]
+  (let [[prefix tail] (split-with (complement model/solve-call) (program/forms source))]
+    (or (= 'ddb:open (when (seq? (first prefix)) (ffirst prefix)))
+        (some #(and (seq? %) (#{'console:out 'ddb:close} (first %))) (rest tail)))))
+
 (defn run [library input solve]
   (let [[prefix [call & more]] (split-with (complement model/solve-call) (lines input))]
     (when-not call (throw (ex-info "Missing ddb:solve" {})))

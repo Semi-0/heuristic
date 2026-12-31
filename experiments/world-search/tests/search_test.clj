@@ -551,3 +551,35 @@
     (is (= "[]\n[[ten]]\n[[ten] [triple]]\n{:status :completed}\n" (transcript (str all one ten triple close))))
     (is (thrown? Exception (transcript (str all one "(ddb:close other)"))))
     (is (thrown? Exception (transcript (str first-only "(define f"))))))
+
+(deftest infer-open-choices-in-dataflow-order
+  (let [solution "(<-> result 15) (ddb:solve result)"
+        families #(get (model/watch @library (str % " " solution)) :choices)]
+    (is (= '[a b c] (families "(define result (c (b (a 5))))")))
+    (is (= '[a b] (families "(define helper (network [f] (f 5)))
+                              (define x (a 5)) (define result (+ (b x) (a 2)))")))
+    (is (= '[a] (families "(define result (helper (a 5))) (define helper (network [n] n))")))
+    (is (= '[f] (families "(define note '(ignore x)) (define result (f 5))")))
+    (is (= '[b a unused] (families "(ddb:open b a unused) (define result (b (a 5)))")))
+    (is (= (transcript "(ddb:open f) (define result (f 5)) (<-> result 15) (ddb:solve result)
+                        (console:out result) (define f ((hypo-net 'ten) [x] (+ x 10)))")
+           (transcript "(define result (f 5)) (<-> result 15) (ddb:solve result)
+                        (console:out result) (define f ((hypo-net 'ten) [x] (+ x 10)))")))))
+
+(deftest explicit-choice-argument
+  (let [helper "(define apply-to (network [transform x] (transform x))) "
+        wire " (<-> result 15) (ddb:solve result)"
+        end (str wire " (console:out result) (define f ((hypo-net 'ten) [x] (+ x 10)))")
+        program #(str helper "(define result (apply-to " % " 5))")
+        marked (program "(ddb:choice f)")]
+    (is (= (transcript (str "(ddb:open f) " (program "f") end))
+           (transcript (str marked end))
+           (transcript (str "(ddb:open f) " marked end))
+           "15\n[[f ten 1] [observation 15 1]]\n{:status :satisfied}\n"))
+    (is (stream/live-source? (str marked end)))
+    (is (stream/live-source? (str "(ddb:open f) " marked wire)))
+    (is (not (stream/live-source? (str "(define result (f 5))" wire
+                                      " (define f ((hypo-net 'ten) [x] (+ x 10)))"))))
+    (doseq [arg ["f" "(ddb:choice)" "(ddb:choice f g)" "(ddb:choice 5)" "(ddb:choice apply-to)"]]
+      (is (thrown? Exception (model/watch @library (str (program arg) wire)))))
+    (is (thrown? Exception (model/watch @library (str "(ddb:open g) " marked wire))))))
