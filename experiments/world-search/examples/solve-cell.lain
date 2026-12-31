@@ -3,7 +3,7 @@
 
 (<-> result 41)
 
-(ddb:solve result)
+(ddb:solve-all result)
 
 (define a
   ((hypo-net 'plus-one) [x]

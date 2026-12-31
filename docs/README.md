@@ -1,5 +1,7 @@
 # Heuristic documentation
 
+[Open hypotheses and first-witness feedback](2026-12-31-open-hypotheses.md) use session extensions to add candidates to a wired question.
+
 Start a search at the [wired result of a hypothetical chain](2026-12-31-ddb-cell.md).
 
 **December 28 · DDB paused for design review.** Start with [the gap between the goal graph and the current solver](2026-12-28-ddb-evidence.md#where-the-current-design-departs-from-the-goal) and [the final SCC stop](2026-12-28-scc-pair.md).

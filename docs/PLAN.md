@@ -1,5 +1,7 @@
 # Plan and acceptance gates
 
+For [open hypotheses](2026-12-31-open-hypotheses.md), compare future proof reuse with fresh per-revision search. Never promote exhausted-domain proofs across a new label.
+
 Keep the [wired endpoint controls](2026-12-31-ddb-cell.md) when extending inference to more networks. Test domain growth against fresh solves and invalidate proofs of exhaustion before reusing prior results.
 
 Use the [bare World and depth controls](2026-12-30-ddb-jumps.md) to evaluate the cost of each tell and wide early failures. Preserve the observed branch order, evidence, late binding and compound report fields.

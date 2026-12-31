@@ -28,10 +28,7 @@
   (when (and (seq? expr) (#{'= '< '> '<= '>=} (first expr)) (= 3 (count expr)))
     (mapv (fn [x] (if (symbol? x) x (gensym "operand"))) (rest expr))))
 
-(defn declare-model
-  "Reserve choice and implementation cells, and compile ordinary definitions.
-   Candidate bodies remain separate publications until supply is called."
-  [library source & reserved]
+(defn- declare-choices [library source reserved open]
   (let [forms (program/forms source)
         _ (when-not (every? #(and (seq? %) (= 3 (count %)) (symbol? (second %))
                                   (#{'define 'domain} (first %))) forms)
@@ -41,9 +38,10 @@
         ordinary (remove hypothesis? forms)
         domains (filter #(= 'domain (head %)) ordinary)
         defs (filter #(= 'define (head %)) ordinary)
-        choices (vec (distinct (map second (filter #(or (hypothesis? %) (= 'domain (head %))) forms))))
-        names (concat (map second defs) (map second domains) (keys groups) reserved)
-        selectors (into {} (map (fn [n] [n (if (groups n) (gensym "choice") n)]) choices))
+        choices (into (vec open) (distinct (map second (filter #(or (hypothesis? %) (= 'domain (head %))) forms))))
+        inputs (zipmap open (repeatedly #(gensym "labels")))
+        names (concat open (vals inputs) (map second defs) (map second domains) (keys groups) reserved)
+        selectors (into {} (map (fn [n] [n (if (or (inputs n) (groups n)) (gensym "choice") n)]) choices))
         bodies (into {} (for [{:keys [name label]} candidates] [[name (second label)] (gensym "implementation")]))
         comparisons (into {} (for [[_ n expr] defs :let [refs (comparison-operands expr)] :when refs] [n refs]))
         observed-defs (mapcat (fn [[_ n expr :as form]]
@@ -55,7 +53,7 @@
         frame (ids/new-node-id)
         aliases (into {} (for [n (distinct (concat names (vals bodies) (vals selectors)))]
                            [n (ids/new-node-id)]))
-        options (merge (into {} (for [[_ n xs] domains] [n xs]))
+        options (merge inputs (into {} (for [[_ n xs] domains] [n xs]))
                        (into {} (for [[n cs] groups] [n (cons 'list (map :label cs))])))
         model {:frame frame :ports aliases :choices choices :selectors selectors :options options
                :bodies bodies :comparisons comparisons
@@ -70,6 +68,10 @@
                        (hypo/dispatch n (for [c cs] (assoc c :closure (bodies [n (second (:label c))]))) (selectors n)))]
       (cond-> (assoc model :session s)
         (seq (concat dispatches observed-defs)) (install "model.lain" (concat dispatches observed-defs))))))
+
+(defn declare-model
+  "Reserve choice and implementation cells before supplying the candidate bodies."
+  [library source & reserved] (declare-choices library source reserved nil))
 
 (defn supply
   "Feed one original hypothetical definition into its reserved cell, once."
@@ -101,7 +103,9 @@
                        :operands (vector-form (map reference (get (:comparisons model) n)))))
         names (cons 'data:record (mapcat #(vector (reference (selectors %)) (list 'quote %)) choices))
         test (cond-> (list 'data:put (watch goal) :checks (vector-form checks) :names names)
-               (seq (:strategies model)) (concat [:first-answer true])
+               (or (:first? model) (seq (:strategies model))) (concat [:first-answer true])
+               (:open-flag model) (concat [:open (:open-flag model)])
+               (and (:open model) (:first? model)) (concat [:feedback true])
                (next goals) (concat [:requirements (vector-form (map watch (next goals)))])
                (seq budgets) (concat [:max-branches (list 'ddb:branch-limit (first budgets))]))
         domains (for [n choices
@@ -122,7 +126,7 @@
 
 (defn solve-call [form]
   (let [rhs (if (= 'define (head form)) (nth form 2 nil) form)]
-    (when (and (= 'ddb:solve (head rhs)) (<= 2 (count rhs) 3) (symbol? (second rhs))) rhs)))
+    (when (and (#{'ddb:solve 'ddb:solve-all} (head rhs)) (<= 2 (count rhs) 3) (symbol? (second rhs))) rhs)))
 
 (defn requirement? [form] (contains? #{'require '<->} (head form)))
 
@@ -174,10 +178,13 @@
                       (for [{:keys [goal expr]} checks :when (not= goal expr)] (list 'define goal expr))
                       (if explicit (remove hypothesis? tail) (when (seq goals) [(list 'ddb:solve (first goals))])))
        :endpoint endpoint :strategies strategies :links links
+       :first? (and endpoint (= 'ddb:solve (head explicit)))
        :required (if endpoint (into [endpoint] (remove #{endpoint} goals)) (not-empty goals))})))
 
 (defn- wire-model [library body raw {:keys [strategies links] :as plan}]
-  (let [model (apply declare-model library body raw (map :fact (vals links)))
+  (let [model (declare-choices library body
+                               (concat [raw] (map :fact (vals links)) (:reserved plan))
+                               (:open plan))
         ports (:ports model)]
     (when-not (and (every? (:selectors model) (keys strategies))
                    (every? #(contains? (:definitions model) %) (keys links)))
@@ -222,11 +229,82 @@
   "Compile a model with wire constraints, predicates or an explicit goal-cell solve."
   [library source] (prepare-model library source false))
 
+(defn- start-cursor [started description]
+  {:network (session/network started)
+   :machine (world/base (world/result started "question"))
+   :model description})
+
 (defn open-question
   "Start at the same wired checkpoint, before the first choice is made."
   [library source]
-  (let [{:keys [session description]} (prepare-model library source true)
-        started (world/start session)]
-    {:network (session/network started)
-     :machine (world/base (world/result started "question"))
-     :model description}))
+  (let [{:keys [session description]} (prepare-model library source true)]
+    (start-cursor (world/start session) description)))
+
+(defn watch
+  "Wire a model and its Lain solver before any candidate labels exist."
+  [library source]
+  (let [[header & body] (program/forms source)
+        [op & names] (when (seq? header) header)
+        {:keys [forms endpoint] :as plan} (normalize-question body)
+        solve (last forms)
+        named? (= 'define (head solve))
+        report (when named? (second solve))
+        flag (gensym "open") receipt (gensym "receipt") raw (gensym "solver-result")]
+    (when-not (and (= 'ddb:open op) (seq names) (every? symbol? names)
+                   endpoint (empty? (:strategies plan)) (= (rest (solve-call solve)) [endpoint])
+                   (or (not named?) (and (symbol? report) (= 3 (count solve))))
+                   (every? #(and (= 'define (head %)) (not (hypothesis? %))
+                                 (not (solve-call %))) (butlast forms)))
+      (throw (ex-info "Open families, define the wired result and solve at that endpoint" {})))
+    (let [plan (assoc plan :open names :cursor? true :open-flag flag
+                      :receipt receipt :report report
+                      :reserved (cond-> [flag receipt] report (conj report)))
+          m (wire-model library (text (butlast forms)) raw plan)]
+      (cond-> (attach-to m (get-in m [:ports endpoint]) nil raw [])
+        report (install "report" [(list 'define report (list 'ddb:report receipt))])))))
+
+(defn offer
+  "Extend the same unsampled session with one conditional publication."
+  [m form]
+  (let [{:keys [name label params closure]} (hypo/candidate form)
+        key [name (second label)] selector (get-in m [:selectors name])]
+    (when-not (and selector (not (:closed m)) (not (contains? (:supplied m) key))
+                   (= (count params) (get-in m [:arities name] (count params))))
+      (throw (ex-info "Expected a new label of the same arity in an open family" {:choice key})))
+    (-> m
+        (install (str (gensym "candidate") ".lain")
+                 [(list '-> (list 'ttms-premise-closure
+                                  (list 'switch closure (list '= selector label)) selector) name)])
+        (update :supplied (fnil conj #{}) key)
+        (update :implementations (fnil conj []) form)
+        (update-in [:labels name] (fnil conj []) label)
+        (assoc-in [:arities name] (count params)))))
+
+(defn close [m endpoint]
+  (when (or (:closed m) (not= endpoint (:endpoint m)))
+    (throw (ex-info "Close the open result cell once" {})))
+  (assoc m :closed true))
+
+(defn snapshot [{:keys [options labels choices endpoint ports links definitions implementations] :as m}]
+  (let [domains (for [n choices] (list '-> (cons 'list (get labels n)) (options n)))
+        s (install m "domains" (cons (list '-> (not (:closed m)) (:open-flag m)) domains))
+        started (world/start (:session s))]
+    (assoc (start-cursor started {:goal endpoint :definitions definitions :implementations implementations
+                                 :goal-id (ports endpoint) :fact-id (ports (get-in links [endpoint :fact]))})
+           :sample started)))
+
+(defn listen [{:keys [receipt first?] :as m} form]
+  (when-not (and (= 'console:out (head form)) (= 2 (count form)) (not (:closed m))
+                 (or first? (and (:report m) (not= (:endpoint m) (second form)))))
+    (throw (ex-info "Expected a console:out subscription before closing" {})))
+  ;; Even the observed value is available at the root. Do not send an
+  ;; effect while the solver is exploring an uncommitted child.
+  (let [gate (if first?
+               (list 'if (list 'data:equal? (list 'data:get receipt :status) :satisfied) form false)
+               (list 'when receipt form))]
+    (-> m (install (str (gensym "listener")) [gate]) (assoc :listener true))))
+
+(defn publish [m cursor result]
+  (let [target (if-let [w (:witness result)] (world/checkpoint w) (:sample cursor))
+        input (session/cell-input (get-in m [:ports (:receipt m)]) (dissoc result :witness))]
+    (session/advance target [input])))

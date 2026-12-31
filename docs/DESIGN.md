@@ -1,5 +1,7 @@
 # Current design
 
+[Open hypotheses](2026-12-31-open-hypotheses.md) keep the unsampled constraint network and branch each finite search from its current revision. A first witness supplies the actual winning World.
+
 The [World model adapter](../experiments/world-search/search/model.clj) wires the selected output before supplying closures. Both the cursor and the report start from the [same model](2026-12-31-ddb-cell.md). Candidate definitions may follow the solve in source. Their names are reserved before the World is sampled.
 
 [The proposal network](2026-12-30-ddb-jumps.md) takes its source from each choice frame. Search metadata counts bypassed levels separately from supported user arithmetic.

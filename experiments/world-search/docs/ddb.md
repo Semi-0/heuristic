@@ -88,7 +88,7 @@ The [three-stage example](../examples/solve-cell.lain) starts with these forms.
 
 (<-> result 41)
 
-(ddb:solve result)
+(ddb:solve-all result)
 ```
 
 The `hypo-net` definitions can follow the solve. The model reader collects
@@ -103,6 +103,23 @@ produce 41. Their joint support must reach the same cell. The full model
 session can bind the report with `(define report (ddb:solve result))`
 and read `(p:slot 'answers report)`. The stepping cursor stops before
 report consumers and accepts a final solve.
+
+## Extend a question before the first witness
+
+[open.lain](../examples/open.lain) starts with `(ddb:open a b c)`. The names
+identify families. The agent can supply new labels and callable bodies later.
+Wire the result, ask `(ddb:solve result)`, then attach `(console:out result)`
+before the first proposal. A matching chain ends this search at its first
+witness. A listener on a callable such as `(console:out a)` prints its own
+support. A listener on the result shows the fixed source as well.
+
+For multiple alternatives bind `(define report (ddb:solve-all result))`
+and connect `(console:out (p:slot 'answers report))`. The current list
+can grow. `(ddb:close result)` declares that the list of candidates is
+complete. The [input driver](../search/stream.clj) takes a reader and a
+function that settles a cursor, so the upstream research policy can
+supply its own routing without changing how hypotheses arrive.
+See [evidence and limits](../../../docs/2026-12-31-open-hypotheses.md).
 
 ## Named hypothetical networks
 

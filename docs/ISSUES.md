@@ -1,5 +1,7 @@
 # Remaining issues and limits
 
+[Open search](2026-12-31-open-hypotheses.md) still enumerates a fresh finite snapshot after each proposal. Family names are fixed at opening. Removal and replacement are outside this model.
+
 [Selecting a result cell](2026-12-31-ddb-cell.md) still requires a declared constraint for wire search. A sampled World also keeps its original choice domain.
 
 [The current trace](2026-12-30-ddb-jumps.md) still measures 439 MB in setup and 1,018 MB in child propagation. Even 87 bare extensions allocated 11.36 MB. The widest early-failure control allocated 3% more than the previous solver.

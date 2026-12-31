@@ -17,8 +17,16 @@
         :answers (data:distinct (data:get s :answers)) :status status))))
 (define finish
   (network [s] (search:result s
-    (data:pick (data:empty? (data:get s :answers)) :unsatisfiable :completed))))
-(define search:satisfied (network [s] (search:result s :satisfied)))
+    (data:pick (data:equal? true (data:get (data:get s :test) :open))
+               :open
+               (data:pick (data:empty? (data:get s :answers)) :unsatisfiable :completed)))))
+(define search:satisfied
+  (network [s]
+    (define found (search:result s :satisfied))
+    (if (data:has? (data:get s :test) :feedback)
+      (data:record :done (data:put (data:get found :done)
+                                  :witness (world-of (data:get s :situation))))
+      found)))
 (define search:branch-limit (network [s] (search:result s :branch-limit)))
 (define search:pending (network [s] (search:result s :pending)))
 (define search:error (network [s] (search:result s :error)))

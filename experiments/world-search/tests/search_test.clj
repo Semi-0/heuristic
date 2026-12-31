@@ -11,6 +11,7 @@
             [propagators.network :as net]
             [search.adapter :as search]
             [search.model :as model]
+            [search.stream :as stream]
             [search.tree :as tree]
             [world.primitives :as world]))
 
@@ -461,9 +462,9 @@
     (is (= '[[plus-ten triple minus-four]] (:answers out)))
     (is (= '[[plus-ten triple minus-one]] (:answers reversed)))
     (is (= [14 7] ((juxt :tells :recoveries) out)))
-    (is (= :branch-limit (:status (solve (.replace source "(ddb:solve result)" "(ddb:solve result 1)")))))
+    (is (= :branch-limit (:status (solve (.replace source "(ddb:solve-all result)" "(ddb:solve result 1)")))))
     (is (thrown-with-msg? Exception #"named endpoint"
-                          (solve (.replace source "(ddb:solve result)" "(ddb:solve a)"))))))
+                          (solve (.replace source "(ddb:solve-all result)" "(ddb:solve a)"))))))
 
 (deftest selecting-a-wire-preserves-other-constraints
   (let [src "(domain x (list 1 2 3))
@@ -490,7 +491,63 @@
         known (solve revised)]
     (is (= :unsatisfiable (:status (solve failed))))
     (is (= '[[ten]] (:answers known)))
-    (is (= '[[ten] [triple]] (:answers (solve (str revised triple)))))
+    (is (= :satisfied (:status known)))
+    (is (= '[[ten]] (:answers (solve (str revised triple)))))
+    (is (= '[[ten] [triple]] (:answers (solve (.replace (str revised triple) "ddb:solve" "ddb:solve-all")))))
     (is (= (:answers known) (:answers (solve (str one ten goal)))))
     (is (thrown? Exception (solve (str revised ten))))
     (is (thrown? Exception (solve (str revised "(define other 5)"))))))
+
+(defn- settle [cursor]
+  (loop [c cursor]
+    (if (= :running (get-in c [:machine :status]))
+      (recur (search/step c))
+      (get-in c [:machine :done]))))
+
+(deftest open-choices-feed-back-the-winning-world
+  (let [m (model/watch (stream/console @library)
+                       "(ddb:open f) (define result (f 5)) (<-> result 15) (ddb:solve result)")
+        wired (model/listen m '(console:out result))
+        fail (model/offer wired '(define f ((hypo-net 'one) [x] (+ x 1))))
+        success (model/offer fail '(define f ((hypo-net 'ten) [x] (+ x 10))))
+        more (model/offer success '(define f ((hypo-net 'triple) [x] (* x 3))))
+        cur (model/snapshot more)
+        found (settle cur)
+        turn (model/publish more cur found)
+        port (get-in m [:ports 'result])
+        chosen (get-in m [:ports (get-in m [:selectors 'f])])
+        fact (get-in m [:ports (get-in m [:links 'result :fact])])
+        before (world/observe (get-in cur [:machine :ready 0 :state :situation :world]) port)
+        w (world/current (:session turn))
+        after (world/observe w port)]
+    (is (= :open (:status (settle (model/snapshot m)))))
+    (is (= :open (:status (settle (model/snapshot fail)))))
+    (is (= :unsatisfiable (:status (settle (model/snapshot (model/close fail 'result))))))
+    (is (= '[:satisfied [[ten]] 2] ((juxt :status :answers :tells) found)))
+    (is (= #{fact} (set (map :source (:evidence before)))))
+    (is (= [15 :ready #{chosen fact}] [(:value after) (:status after) (set (map :source (:evidence after)))]))
+    (is (= 'ten (:value (world/observe w chosen))))
+    (is (= [chosen] (mapv :source (:evidence (world/observe w (get-in m [:ports 'f]))))))
+    (is (= [15] (mapv #(get-in % [:boundary/payload :value]) (:requests turn))))
+    (is (= port (session/scoped-binding-cell (:session turn) (:frame m) 'result)))
+    (is (thrown? Exception (model/offer fail '(define f ((hypo-net 'one) [x] x)))))
+    (is (thrown? Exception (model/offer fail '(define f ((hypo-net 'two) [x y] x)))))
+    (is (thrown? Exception (model/offer fail '(define g ((hypo-net 'other) [x] x)))))
+    (is (thrown? Exception (model/offer (model/close fail 'result) '(define f ((hypo-net 'late) [x] x)))))))
+
+(defn- transcript [source]
+  (with-out-str (stream/run @library (io/reader (java.io.StringReader. source)) settle)))
+
+(deftest open-transcripts
+  (let [goal "(ddb:open f) (define result (f 5)) (<-> result 15) "
+        first-only (str goal "(ddb:solve result) (console:out f) ")
+        all (str goal "(define report (ddb:solve-all result)) (console:out (p:slot 'answers report)) ")
+        one "(define f ((hypo-net 'one) [x] (+ x 1)))\n"
+        ten "(define f\n ((hypo-net 'ten) [x] (+ x 10)))\n"
+        triple "(define f ((hypo-net 'triple) [x] (* x 3)))\n"
+        close "(ddb:close result)"]
+    (is (= "{:status :unsatisfiable}\n" (transcript (str first-only one close))))
+    (is (= "network\n[[f ten 1]]\n{:status :satisfied}\n" (transcript (str first-only one ten triple))))
+    (is (= "[]\n[[ten]]\n[[ten] [triple]]\n{:status :completed}\n" (transcript (str all one ten triple close))))
+    (is (thrown? Exception (transcript (str all one "(ddb:close other)"))))
+    (is (thrown? Exception (transcript (str first-only "(define f"))))))
