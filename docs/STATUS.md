@@ -1,5 +1,7 @@
 # Current status and evidence
 
+[Open-stream comparison](2026-12-31-ddb-general.md) checks incremental search against full replay, including the full label list in the sampled World. The driver still accepts a fresh solver.
+
 [Open hypothesis streams](2026-12-31-open-hypotheses.md) now expose selected premises on the result and on each callable. The earlier finite model remains available.
 
 The [solver-first model](2026-12-31-ddb-cell.md#solver-before-hypotheses) passed 63 World tests and 543 assertions.

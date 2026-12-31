@@ -291,7 +291,10 @@
         started (world/start (:session s))]
     (assoc (start-cursor started {:goal endpoint :definitions definitions :implementations implementations
                                  :goal-id (ports endpoint) :fact-id (ports (get-in links [endpoint :fact]))})
-           :sample started)))
+           :sample started
+           ;; Describe revision identity and observations without retaining the
+           ;; unsampled session or changing any of the solver's domain cells.
+           :revision (select-keys m [:frame :choices :report :listener :closed]))))
 
 (defn listen [{:keys [receipt first?] :as m} form]
   (when-not (and (= 'console:out (head form)) (= 2 (count form)) (not (:closed m))
@@ -302,7 +305,7 @@
   (let [gate (if first?
                (list 'if (list 'data:equal? (list 'data:get receipt :status) :satisfied) form false)
                (list 'when receipt form))]
-    (-> m (install (str (gensym "listener")) [gate]) (assoc :listener true))))
+    (-> m (install (str (gensym "listener")) [gate]) (update :listener (fnil conj []) form))))
 
 (defn publish [m cursor result]
   (let [target (if-let [w (:witness result)] (world/checkpoint w) (:sample cursor))

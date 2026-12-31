@@ -1,6 +1,6 @@
 # Plan and acceptance gates
 
-For [open hypotheses](2026-12-31-open-hypotheses.md), compare future proof reuse with fresh per-revision search. Never promote exhausted-domain proofs across a new label.
+For [incremental search](2026-12-31-ddb-general.md), require fresh replay for programs with observable changes to topology, effects or report counters. Broader reuse needs a dependency certificate for those reads.
 
 Keep the [wired endpoint controls](2026-12-31-ddb-cell.md) when extending inference to more networks. Test domain growth against fresh solves and invalidate proofs of exhaustion before reusing prior results.
 

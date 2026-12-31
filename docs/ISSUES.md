@@ -1,6 +1,6 @@
 # Remaining issues and limits
 
-[Open search](2026-12-31-open-hypotheses.md) still enumerates a fresh finite snapshot after each proposal. Family names are fixed at opening. Removal and replacement are outside this model.
+[Open search](2026-12-31-ddb-general.md) samples a full World after each proposal. Only the paired launcher can reuse work on eligible questions. Family names are fixed at opening. Removal and replacement are outside this model.
 
 [Selecting a result cell](2026-12-31-ddb-cell.md) still requires a declared constraint for wire search. A sampled World also keeps its original choice domain.
 

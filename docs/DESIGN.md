@@ -1,5 +1,7 @@
 # Current design
 
+[Revision metadata](2026-12-31-ddb-general.md) in the [model](../experiments/world-search/search/model.clj) exposes the frame and console subscriptions to the research launcher. The sampled World retains the full domain.
+
 [Open hypotheses](2026-12-31-open-hypotheses.md) keep the unsampled constraint network and branch each finite search from its current revision. A first witness supplies the actual winning World.
 
 The [World model adapter](../experiments/world-search/search/model.clj) wires the selected output before supplying closures. Both the cursor and the report start from the [same model](2026-12-31-ddb-cell.md). Candidate definitions may follow the solve in source. Their names are reserved before the World is sampled.
