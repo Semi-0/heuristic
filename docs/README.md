@@ -1,5 +1,7 @@
 # Heuristic documentation
 
+[January 2 · Model-first orchestration and the proposed SCC pilot](2027-01-02-model-first.md) is awaiting discussion. No new run has started.
+
 **December 28 · DDB paused for design review.** Start with [the gap between the goal graph and the current solver](2026-12-28-ddb-evidence.md#where-the-current-design-departs-from-the-goal) and [the final SCC stop](2026-12-28-scc-pair.md).
 
 [December 28 · DDB search over declared checks](2026-12-28-ddb-evidence.md) follows a prediction from its test through a changed grant and a controlled repair.

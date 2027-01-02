@@ -1,5 +1,7 @@
 # Plan and acceptance gates
 
+[January 2 · Model-first orchestration and the proposed SCC pilot](2027-01-02-model-first.md) is awaiting discussion. No new run has started.
+
 **Paused on December 28 for [architecture review](2026-12-28-ddb-evidence.md#where-the-current-design-departs-from-the-goal).** The remaining gates document research questions. The user stopped the SCC campaign and deferred a redesign. Leave the decoder unchanged and start no further runs pending a new decision.
 
 ## Archived SCC plans and acceptance gates
