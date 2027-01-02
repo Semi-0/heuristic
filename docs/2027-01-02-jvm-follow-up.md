@@ -1,5 +1,16 @@
 # Can the model become the implementation?
 
+**Closed January 2, 19:49 CET.** Both trials ended before submission.
+[The final audit](#final-jvm-results) separates two working models from the
+missing application grades. F demonstrated why an incoming record needs
+room in memory. E's [separate draft check](#independent-replay-of-es-unsubmitted-drafts)
+showed how sorting one view could change another.
+
+**January 2, 19:17 CET.** [The independent draft replay](#independent-replay-of-es-unsubmitted-drafts)
+scored 11/19 for the last sample-tested draft and 0/19 for each later
+draft. Two changes by the evaluator brought a separate copy to 19/19.
+The timed E attempt remains ungraded. F is isolated from this work.
+
 **January 2, 19:10 CET.** [F started independently](#f-started-independently)
 after E's sandbox and model server stopped. E remains ungraded. The
 first six F receipts reconciled. F has no result at this checkpoint.
@@ -184,7 +195,7 @@ The private `controls.json` and `scripted.json` describe setup only.
 E ran for 7,200 seconds starting at 17:02:29 CET. The supervisor stopped
 the worker at the deadline, then spent up to 120 seconds waiting for the
 last provider receipt. The project produced no committed export. None of
-the 19 independent cases ran for E. A zero score would misstate this result.
+the 19 independent cases ran during the original E evaluation. A zero score would misstate this result.
 
 ### What the agent actually checked
 
@@ -267,3 +278,178 @@ A fresh observer and continuation checker follow F. The baseline and
 hourly samples are under `hourly-f`. Check the F terminal, meter,
 submission and independent grade separately. A combined strict audit
 stops on E's unresolved charge before reaching F.
+
+## Shared model server during F
+
+At 19:29:33 CET the provider reported three running requests. F had
+one request open, its 62nd, with 61 complete. Two other connections
+belonged to a separate local relay. At 19:30:05 two requests remained
+active, one from F and one from the relay. The private aggregate record
+is `F-shared-server.json` in the JVM study directory. No other client's
+request or reply content was inspected.
+
+The sessions and workspaces were separate, but the GPU was shared.
+Use F's own receipts for its model usage. Provider-wide token totals
+include other work. Elapsed time includes any contention, which can
+also affect how much work fits in a fixed budget. These samples do
+not establish the size of that effect or a transfer of evidence.
+
+## Handoff audit
+
+At 19:11:10 CET all 15 F request IDs and the single agent channel were
+distinct from E's. The standalone audit verified 14 completed streams
+with 219,508 total tokens, including 2,810 generated tokens. We counted
+29 distinct tool results in subsequent completed model requests. The
+journal showed 24 completed reads, six completed shell operations and
+one failed shell operation. Request 15 was open. No provider refusal
+was recorded. The checks found no prior session or reference output in
+the launch inputs. This checkpoint establishes live tool feedback only.
+
+The combined audit stopped at E's open balance, as expected. The
+supplementary E check reproduced both isolated DDB verdicts, the sample
+mismatch and the absence of an export. No independent case result is
+available for either condition at this point.
+
+## Independent replay of E’s unsubmitted drafts
+
+After the deadline we replayed ten accepted edits comprising 21 operations
+on three files. The line coordinates refer to the revision before each
+edit. We followed the recorded revision chain, ignored failed operations
+and excluded earlier files the agent had deleted. All 1,225 line
+observations available in read and edit responses matched, including
+repeated observations. The file lengths at the last sample run matched
+the live workspace measurement. The reconstructed application reproduced
+the sample mismatch exactly. There is no exported final tree to hash
+against, so this is a reconstruction.
+
+Each snapshot ran the original 19 cases with the same input digests,
+arguments and expected Go bytes. Every case used a fresh offline sandbox.
+No agent ran again. The diagnostic files remained outside both attempts.
+
+| Code evaluated | Valid requests | Invalid requests | Total |
+| --- | ---: | ---: | ---: |
+| E at its last sample invocation, 408-line main file | 1/9 | 10/10 | 11/19 |
+| E after its next edit, 424 lines | 0/9 | 0/10 | 0/19 |
+| E after its final edit, 424 lines | 0/9 | 0/10 | 0/19 |
+| Evaluator added one closing parenthesis to the last draft | 6/9 | 10/10 | 16/19 |
+| Evaluator also sorted a shallow copy of the index | 9/9 | 10/10 | 19/19 |
+
+The first draft passed all observed handle, spill, replay and statistics
+checks. All eight nonempty requests had incorrect output bytes. On the
+public sample, it joined the first and third expected rows and lost the
+second. E's subsequent edits addressed held records, row delimiters and
+spill counts. Both resulting drafts failed to load. Clojure reached
+end-of-file reading the form at line 375. The verifier correctly rejected
+the startup error even on cases expecting a nonzero exit.
+
+Closing the inner binding at line 403 made the final draft executable.
+Only the three nonempty combined-output cases failed. CSV sorts by
+filename and breaks ties by arrival. Streaming preserves arrival order.
+Sorting the shared index in place changed both views. For all three
+failures, concatenating the expected CSV with a filename-sorted stream
+reproduced the exact output digest. Sorting a copy of the index retained
+the original stream order and fixed all three cases. This copies index
+references, with additional space proportional to the record count.
+The controls measure observed record handles and output on finite inputs.
+They do not establish a bound on total heap use.
+
+The unchanged 148-line Lain model ran separately and returned a satisfied
+verdict for filename order with stable ties. Its predicted record IDs
+were 1, 2, 0, matching the public Go CSV. The two other hypotheses yielded
+observations 0 and 11 against a required 10. The model checked sorted
+order in isolation. It did not check whether emitting one view changes
+the next. The timed agent received no confirmed joint verdict, so this
+later result cannot establish that the agent used it to fix the application.
+
+Private evidence lives in the sibling directory
+`~/reports/scc-jan02-jvm/e-draft-check`. The reconstruction and checks
+are in `recover.py`, `recovery.json`, `diagnose.py`, `controls.py`,
+`check-order.py` and `summarize.py`. See `case-comparison.csv`,
+`diagnostic-only.patch` and the three independent result directories.
+The original terminal, meter, journal and controller digests still match.
+Only submitted solutions count toward the timed study.
+
+## Final JVM results
+
+Neither worker exported a candidate. The independent Go fixtures therefore
+graded neither application. Both outcomes are **ungraded**. We preserved
+every attempt and ran no second solve.
+
+| Observation | E · Clojure application | F · Lain application |
+| --- | ---: | ---: |
+| Time until the worker stopped | 2 h | 39 min 37.5 s |
+| Settled requests / requests made | 116 / 117 | 87 / 87 |
+| Confirmed prompt tokens | 6,069,738 | 4,356,598 |
+| Confirmed generated tokens | 253,269 | 69,456 |
+| Unique tool results in subsequent prompts | 137 | 109 |
+| Last observed progress | Draft Clojure application | Lain model and partial host extension |
+| Stopping event | Time limit | Failed Autolith turn |
+
+The controller spent a further 120 seconds draining E. The joint audit
+stops on E's unresolved 56,886-token reservation. Rechecking E's settled
+subset accounted for 6,323,007 tokens. No usage was imputed to the final
+request. F's standalone audit passed for all 4,426,054 tokens, with one
+agent, zero refusals, no open reservations and no concurrent calls in
+its own ledger. A [shared server](#shared-model-server-during-f) makes
+provider-wide counters unsuitable for attributing work to F. These
+durations cannot rank the implementation languages.
+
+### F made the incoming record visible
+
+At 29m 06s and 29m 54s the model failed to parse. After two edits to
+the same line, F ran the model successfully at 30m 44s. Request 74
+contained the results. The network tracked four counts per arrival,
+covering records seen, records kept, peak occupancy and records spilled.
+It counted the incoming record **before** deciding whether to spill it.
+
+| Input size | Limit | Slots kept between arrivals | Peak | Spilled | Within limit |
+| ---: | ---: | ---: | ---: | ---: | --- |
+| 3 | 2 | 2 | 3 | 1 | No |
+| 3 | 2 | 1 | 2 | 2 | Yes |
+| 4 | 1 | 1 | 2 | 3 | No |
+| 4 | 1 | 0 | 1 | 4 | Yes |
+
+For three arrivals with a limit of two, retaining the first two records
+leaves no space to receive the third. Keeping one record allows each
+subsequent record to enter and spill while the first stays resident.
+The model compared two fixed policies by direct network evaluation.
+It did not perform a DDB search. We independently recovered the 81-line
+model from accepted edits and reproduced its output in a fresh offline
+sandbox, including both negative controls. The journal and reconstruction
+agreed on all 130 observed lines across the model and extension edits.
+
+The model unrolled three or four arrivals. It did not consume actual
+record handles, write spill files or count live handles during replay.
+At 36m 05s F created a three-line session manifest. It then drafted a
+Clojure probe extension, reaching 42 lines at 38m 51s. We found no
+application entry point or run using the extension. There is no evidence
+that the spill rule governed real input or that the implementation
+preserved ordering. The verifier's own [preflight](#preflight-evidence)
+caught a false peak, a missing row and a duplicate row. None of those
+checks ran against a submitted F application.
+
+### Why F stopped
+
+F returned to tool calls after reducing a 101,750-token prompt to
+18,573 tokens. Its last request had a 94,308-token prompt and a
+32,768-token output allowance. The provider reported 2,054 generated
+tokens, a normal stop, usage and a complete stream. This was the only
+one of F's 87 responses with neither visible text nor a tool call.
+Autolith returned ACP error `-32603`. The worker exited before handoff.
+The controller's successful exit records cleanup, not a successful solve.
+
+[Go run C](2027-01-02-model-first.md#c-stopped-before-submission)
+showed the same sequence. In the pinned Autolith version, the
+[turn handler](https://github.com/lambda-symbolics/autolith/blob/051753b50dcab67508f616c9572e5e54aa3d4f22/src/agent/runtime.lisp#L2170-L2177)
+raises `empty_completion` when no task can wake the agent. The
+[ACP adapter](https://github.com/lambda-symbolics/autolith/blob/051753b50dcab67508f616c9572e5e54aa3d4f22/client/acp/runtime.lisp#L151-L157)
+maps failed turns to a generic error. The observed sequence fits that
+path. The receipts cannot explain why the provider returned no action.
+A separate fault-injection experiment can test recovery without changing
+either benchmark outcome.
+
+Both task containers were removed. The F model server exited cleanly
+with no out-of-memory kill. The previous idle Ollama model was restored.
+The private study directory retains the two terminal receipts, model
+ledgers, controller logs and control results. Its sibling
+`f-draft-check` holds the independent reconstruction and replay checks.

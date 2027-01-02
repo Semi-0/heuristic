@@ -1,16 +1,15 @@
 # Plan and acceptance gates
 
-**[F verification](2027-01-02-jvm-follow-up.md#f-started-independently).** Check F's standalone audit even when the combined audit stops at E. Trace an actual record through the Lain transition and decision to spill. Verify the negative control and compare any committed application with the independent Go fixtures. Preserve a missing submission as ungraded.
+**[January JVM trial closed](2027-01-02-jvm-follow-up.md#final-jvm-results).** Preserve both ungraded attempts. Test a synthetic empty provider turn in isolation before using recovery in a future trial. For implementation evidence, require one record to pass through the Lain policy, the host write and the replay step under the same live-handle counter.
 
-**[After E](2027-01-02-jvm-follow-up.md#why-the-controller-stopped).** Keep the interrupted attempt and its unresolved reservation intact. Confirm physical shutdown before starting only the unattempted F condition with a fresh account. Check the same manifest, separate F's model evidence from application correctness and avoid a speed comparison with ungraded E.
+**[Shared inference](2027-01-02-jvm-follow-up.md#shared-model-server-during-f).** Report F's wall time with the contention caveat. For future speed comparisons, verify exclusive model access throughout the measurement or measure concurrent load separately.
+
+**[After the E draft replay](2027-01-02-jvm-follow-up.md#independent-replay-of-es-unsubmitted-drafts).** For future trials, keep a last runnable checkpoint, verify syntax after the final edit and check both output orders in one execution. Keep independent post-deadline repairs separate from agent performance.
+
 
 **[Go replay check](2027-01-02-model-first.md#independent-cli-diagnostic).** Future controls should count the decoded record alongside the final window and compare CSV stream order across identical input sets with and without spilling. Keep post-hoc diagnostics separate from submitted grades.
 
-**[Reporting trial](2027-01-02-jvm-follow-up.md#frozen-reporting-experiment).** The controlled false-peak, missing-row and duplicate-row checks passed preflight. Compare each submitted model with its application's observable behavior. Keep the 19 reporting cases separate from the 317 checks on Go patches.
-
 **[January Go trial closed](2027-01-02-model-first.md#final-january-results).** Preserve all attempts. In the follow-up, provide the same versioned interface to both sessions and test exact flags, omissions, opt-in diagnostics and output bytes independently. Preserve the difference between spill count and transient peak occupancy.
-
-**January 2 · [JVM follow-up](2027-01-02-jvm-follow-up.md).** After D releases its resources, freeze the common interface and test the independent checker against two faulty implementations. Run E and F serially with fresh workspaces. Report the first behavioral mismatch, any changed decision and the surviving evidence alongside each grade.
 
 [After C](2027-01-02-model-first.md#c-stopped-before-submission), preserve the ungraded outcome. Evaluate D against its own controls and compare evidence transfer with B. A C versus D comparison of grades or time to solution is unavailable. Test empty-turn handling offline in a future protocol before changing recovery behavior.
 

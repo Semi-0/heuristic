@@ -1,5 +1,15 @@
 # Current status and evidence
 
+January 2, 19:49 CET. [JVM E and F closed](2027-01-02-jvm-follow-up.md#final-jvm-results) without exports. F's 87 receipts reconciled. The 81-line model reproduced both spill policies on two input sizes. F stopped after an empty turn. E retains one unconfirmed request. Both sandboxes are gone and the prior model service is back.
+
+January 2, 19:30 CET. [F shared the model server](2027-01-02-jvm-follow-up.md#shared-model-server-during-f) with another local workload during request 62. F had completed 61 calls and resumed tool use after compaction. Provider totals cannot measure F alone.
+
+January 2, 19:20 CET. [B's independent CLI check](2027-01-02-model-first.md#b-after-correcting-two-cli-omissions) recovered all three failed checks. The fixed team's original Go result stays at 314/317. The solo Lain condition C had no Go patch to grade.
+
+January 2, 19:17 CET. [E draft diagnostics](2027-01-02-jvm-follow-up.md#independent-replay-of-es-unsubmitted-drafts) recovered 11/19 at the last sample run, followed by two drafts that failed to parse. A closing parenthesis brought a separate copy to 16/19. Sorting a copy of the index reached 19/19. The official attempt remains ungraded.
+
+January 2, 19:11 CET. [The handoff audit](2027-01-02-jvm-follow-up.md#handoff-audit) confirmed one fresh F channel, 14 settled calls and 29 tool results in later requests. E remains ungraded with one unresolved charge. F is running.
+
 January 2, 19:10 CET. [F started independently](2027-01-02-jvm-follow-up.md#f-started-independently) at 19:09:27 with a fresh provider, account and session. The first six completed calls and twelve tool feedback IDs reconciled. The original task and limits are unchanged. Monitoring is active.
 
 January 2, 19:04 CET. [E timed out before export](2027-01-02-jvm-follow-up.md#e-timed-out-before-export). The independent verifier received no solution. Two isolated DDB checks selected filename order and stable ties. The meter retained one unconfirmed request and blocked the scheduled handoff.

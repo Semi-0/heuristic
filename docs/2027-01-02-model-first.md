@@ -257,7 +257,8 @@ the failure of their shared parent test. These are two behavioral cases
 and three failed checks. The grader classifies these checks in the
 regression set even though the detailed test records live in the
 supplementary report. No checks were skipped or absent. On this task
-B took 74.6% longer and used 47.5% more total tokens. Both arms operated
+B took 74.6% longer and used 47.5% more total tokens. A later [CLI diagnostic for B](#b-after-correcting-two-cli-omissions)
+checked the two omissions in isolation. Both arms operated
 without Lain. Their difference alone says nothing about model-first work.
 
 **Who actually worked?** B's parent issued three successful native
@@ -714,3 +715,23 @@ The supplementary observer used `probe.sh`, `examine_d.py` and
 and `probe-02/csv.json`. Both initial setup errors occurred before
 container launch. There was one verifier invocation and one supplemental
 probe. All three containers have removal receipts.
+
+## B after correcting two CLI omissions
+
+A separate January 2 check changed only the command entry point in a
+copy of B's submitted patch. It required a spill directory when enabling
+bounded memory and set the default maximum to zero so the existing
+positive-limit check rejects omission. The changes touched no buffering
+code or tests. This was an isolated behavioral check. The original help
+text still describes the old default.
+
+The same pinned grader ran all 317 named checks in a fresh container.
+Both omission checks and their shared parent passed, bringing the copy
+from 314 to 317 passes with no skips or regressions. Reversing the change
+recovered the original patch exactly. B's official reward remains zero.
+The private evidence is in `~/reports/scc-jan02-b-cli-check/check-01`,
+including `B-cli-only.patch` and `comparison.json`.
+
+C left no corresponding Go patch. Its independent finite check reproduced
+64 weak-bound counterexamples and 12 over-limit cases for the retain-all
+control. Neither count is a Go test result.

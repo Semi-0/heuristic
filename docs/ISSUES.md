@@ -1,5 +1,11 @@
 # Remaining issues and limits
 
+**January 2 · [A completed stream can end a solve](2027-01-02-jvm-follow-up.md#why-f-stopped).** Both C and F stopped after a normal provider stop with no visible answer or tool call. ACP reported only a generic failure. A recovery test must show that it preserves the deadline, accounts for each request and avoids replaying effects.
+
+**January 2 · [GPU contention during F](2027-01-02-jvm-follow-up.md#shared-model-server-during-f).** Separate sessions can share inference capacity. F's timed progress cannot establish performance under exclusive access. Account for usage from its own ledger.
+
+**January 2 · [Ordering one output can affect another](2027-01-02-jvm-follow-up.md#independent-replay-of-es-unsubmitted-drafts).** An isolated model correctly predicted sorted CSV while the implementation sorted a shared index and changed streaming order. A combined-output check should compare each view with its standalone result and preserve record identity across both.
+
 **January 2 · [A closed worker can leave an open charge](2027-01-02-jvm-follow-up.md#why-the-controller-stopped).** The two-hour deadline ended E's sandbox while a provider call was still generating. The two-minute settlement window expired. A future study should preserve the last unconfirmed stream and report physical shutdown independently from usage reconciliation. Check that the release path cannot grant an extra attempt.
 
 **January 2 · [D's peak misses replay](2027-01-02-model-first.md#independent-cli-diagnostic).** A full final window and a distinct decoded record coexist. The reported peak covers only the window. Four CSV stream checks also failed after correcting the CLI. Arrival order varies even when no spill occurs.
