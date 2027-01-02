@@ -1,6 +1,6 @@
 # Current status and evidence
 
-**January 2, 20:40:58 CET · [Nano A/C/F](2027-01-02-nano.md).** Direct Go started. The solo Lain-to-Go and Lain application conditions are queued. Initial tool feedback and provider receipts verified.
+**January 2, 21:20:53 CET · [Nano A/C/F](2027-01-02-nano.md#a-stopped-during-its-second-compaction).** A ended ungraded after a provider interruption. One charge remains unresolved. C started on a fresh account and returned tool feedback. F is queued.
 
 **January 2 · [Recovery checks complete](2027-01-02-turn-recovery.md).** Three of 725 completed Qwen responses were empty. The separate Nano repair attempt stopped before editing. Client tests used scripted responses.
 

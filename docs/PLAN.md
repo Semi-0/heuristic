@@ -1,5 +1,7 @@
 # Plan and acceptance gates
 
+**[Compaction timing](2027-01-02-nano.md#a-stopped-during-its-second-compaction).** Compare earlier and later compaction on identical synthetic histories. Check the granted output, receipt, resumed tool use and retained pending work. Preserve timed assignments unchanged.
+
 **[Nano follow-up](2027-01-02-nano.md#question).** Compare each arm with its January counterpart. Require verified model use, receipt settlement, tool feedback and independent export grading. Report missing handoffs separately.
 
 **[Recovery acceptance](2027-01-02-turn-recovery.md#research-question).** Check the independent effect count and delivered answer after a stream failure. Charge every continuation. Keep the unmodified client as a control.

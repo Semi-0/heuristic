@@ -1,5 +1,7 @@
 # Remaining issues and limits
 
+**[Compaction can run short of room](2027-01-02-nano.md#a-stopped-during-its-second-compaction).** Nano A requested 32,768 output tokens with only 1,182 available. A tool stream failed without a usage receipt. Whether the smaller grant caused the interruption is unresolved.
+
 **[Nano effort and attribution](2027-01-02-nano.md#inference-and-accounting).** The client requested xhigh. The rendered template used high. Both the model and inference server changed, so the trial cannot isolate a model effect.
 
 **[An empty stop can end a solve](2027-01-02-turn-recovery.md).** C and F lost their handoff. D lost a worker report. Retrying a tool without checking for an earlier effect can duplicate the operation.
