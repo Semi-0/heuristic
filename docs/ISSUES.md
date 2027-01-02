@@ -1,5 +1,13 @@
 # Remaining issues and limits
 
+**January 2 · [Model validity](2027-01-02-jvm-follow-up.md#a-common-problem-and-an-independent-check).** Assuming a peak bound can remove counterexamples without establishing actual residency. Instrument the record lifecycle and challenge the observer with a correct-output implementation that retains the input. Record unobserved copies and separate index growth from the live-record count.
+
+**January 2, after C.** [The last response](2027-01-02-model-first.md#c-stopped-before-submission) contained neither a visible answer nor a tool call. Preserve a minimal failure receipt that distinguishes provider termination, parsing, client failure and submission. A background shell tool can acknowledge a job before its result arrives. Require the actual output and evidence of delivery. Keep a finite counterexample separate from a comparison against Go.
+
+**January 2, after B.** The [receipt audit](2027-01-02-model-first.md#fixed-team-result-and-receipt-audit) must distinguish pre-dispatch slot refusals, complete charges for canceled calls and genuinely missing streams. Preserve the guard against lost charges. Track a child's completion and its delivered evidence separately. Test the missing-limit and missing-directory cases independently of byte equality. The temporary launcher's Python name collision was confined to setup. Exercise the real sandbox imports before allocating a timed assignment.
+
+**January 2 pilot.** [Run A](2027-01-02-model-first.md#execution-record) exposed a read-only cache conflict for native content search. Test a writable per-attempt index with just the release dependencies mounted read-only before another series. Record actual child starts and evidence transfer. Child scratch separation within each shared project relies on instructions. Fixed order, first-request compilation and the extra finite choice interface in D limit causal comparisons.
+
 **Open at the pause.** The [last SCC trial](2026-12-28-scc-pair.md) sent seven JSON starts with an empty list of checks. The [decoder](../experiments/world-search/observatory/dialogue.py#L238) rejects that list and falls back to parsing the object as Lain source. The planner received a syntax error that obscured the failed condition. The frozen behavior remains reproducible. Even accepting those requests would leave [goal ownership and selective recovery](2026-12-28-ddb-evidence.md#where-the-current-design-departs-from-the-goal) unresolved.
 
 Character counts in the original fixture missed the [assistant-only template failure](2026-12-28-scc-pair.md). The [real tokenizer replay](2026-12-28-ddb-evidence.md) now passes. A mock counter alone leaves serving-template compatibility untested.

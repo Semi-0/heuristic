@@ -1,6 +1,10 @@
 # Heuristic documentation
 
-[January 2 · Model-first orchestration and the proposed SCC pilot](2027-01-02-model-first.md) is awaiting discussion. No new run has started.
+[January 2 · From model to implementation](2027-01-02-jvm-follow-up.md) describes the queued Clojure and Lain implementations, shared reporting task and independent checks. [Go run D](2027-01-02-model-first.md#d-at-forty-minutes) has delivered evidence from a real child session.
+
+[January 2 · C completed a finite negative control before interruption](2027-01-02-model-first.md#c-stopped-before-submission). The study distinguishes a model result, a comparison with Go and an independent grade.
+
+[January 2 · Independent four-condition SCC pilot](2027-01-02-model-first.md#fixed-team-result-and-receipt-audit) covers the solo pass, the fixed team’s two invalid configuration cases, worker handoffs and the remaining Lain conditions.
 
 **December 28 · DDB paused for design review.** Start with [the gap between the goal graph and the current solver](2026-12-28-ddb-evidence.md#where-the-current-design-departs-from-the-goal) and [the final SCC stop](2026-12-28-scc-pair.md).
 

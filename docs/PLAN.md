@@ -1,6 +1,10 @@
 # Plan and acceptance gates
 
-[January 2 · Model-first orchestration and the proposed SCC pilot](2027-01-02-model-first.md) is awaiting discussion. No new run has started.
+**January 2 · [JVM follow-up](2027-01-02-jvm-follow-up.md).** After D releases its resources, freeze the common interface and test the independent checker against two faulty implementations. Run E and F serially with fresh workspaces. Report the first behavioral mismatch, any changed decision and the surviving evidence alongside each grade.
+
+[After C](2027-01-02-model-first.md#c-stopped-before-submission), preserve the ungraded outcome. Evaluate D against its own controls and compare evidence transfer with B. A C versus D comparison of grades or time to solution is unavailable. Test empty-turn handling offline in a future protocol before changing recovery behavior.
+
+[January 2 · Independent four-condition SCC pilot](2027-01-02-model-first.md#fixed-team-result-and-receipt-audit) has verified direct and fixed-delegation grades. C checked a finite negative control but stopped before comparing its predictions with Go. For D separately verify choice output, assignment order, child starts, evidence delivery, any revised decision and the independent grade. Preserve the pre-admission failure, the server restart and each original solve.
 
 **Paused on December 28 for [architecture review](2026-12-28-ddb-evidence.md#where-the-current-design-departs-from-the-goal).** The remaining gates document research questions. The user stopped the SCC campaign and deferred a redesign. Leave the decoder unchanged and start no further runs pending a new decision.
 
