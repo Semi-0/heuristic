@@ -1,5 +1,20 @@
 # Can the model become the implementation?
 
+**January 2, 17:03 CET. E running, F waiting.** The controller admitted
+the Clojure condition at 17:02:29 CET after the [preflight checks](#preflight-evidence).
+One real Autolith session made six requests in the first 35 seconds.
+Five had settled with 49,396 total tokens, including 947 generated tokens.
+Request and response digests, provider usage, sampling settings and eight
+tool feedback IDs reconciled. The sixth call was still open. One native
+file read of the mounted contract failed. The agent subsequently read
+the working copy and accessed the example files through the shell.
+
+An hourly observer, a watch for F's admission and a terminal watch were
+registered. E and F have separate two-hour solve budgets. Only the first
+condition has started. Neither has a grade at this checkpoint.
+
+**January 2, 16:45:17 CET.** [Go D concluded](2027-01-02-model-first.md#final-january-results). The observer confirmed shutdown and published the resource handoff. No JVM solve had begun at the handoff. Freeze a versioned command contract and test exact options and omission behavior in both conditions.
+
 **January 2, 2027, 16:07 CET. Queued.** The local scheduler accepted a
 one-time handoff after [Go run D](2027-01-02-model-first.md#d-at-forty-minutes).
 No JVM solve has started. E and F have distinct identities from the four
@@ -86,3 +101,71 @@ observer or deadline alone cannot authorize overlapping runs. Preserve
 each attempt and never repeat an admitted solve. Check progress hourly
 and on termination. Keep prompts, traces, tool payloads and candidate
 artifacts private. Publish only aggregate evidence and conclusions.
+
+## Frozen reporting experiment
+
+The [harness](../experiments/world-search/observatory/scc_jvm/README.md)
+uses [the same CLI contract](../experiments/world-search/observatory/scc_jvm/public/CONTRACT.md)
+for both conditions. Unmodified scc at
+`bc2796e01998ebc2d40818323f93113aed2542ea` produced sorted per-file CSV
+and arrival-order CSV streaming output for eight input streams. Only the
+three-record sample is shown to the agents. The driver supplies records
+to the existing formatters and combines their outputs in a defined order.
+It covers ties, different paths with equal counts, Unicode, commas and
+quotes. Scanning, JSON and tabular modes remain outside this task.
+
+The [independent verifier](../experiments/world-search/observatory/scc_jvm/grade.py)
+checks nine valid requests and ten configuration errors. Each valid case
+checks exact bytes, output destination, process exit, bounded input and
+replay handles, spill files and opt-in diagnostics. The input and replay
+API emits events when a handle is acquired or closed. A candidate might
+still retain copies or bypass that API. Review the submitted sources for
+those possibilities before interpreting a pass as evidence about memory.
+The grade does not estimate retained JVM memory, peak RSS or index size.
+
+### Preflight evidence
+
+| Controlled input | Observed outcome |
+| --- | --- |
+| Clojure reads and closes one handle | Exact sample line and matching open and close events |
+| Lain imports a project-local Clojure operator | Output 42 on the tested Java 21 classpath |
+| Correct bytes with one live handle at a time | All checks in the control passed |
+| Correct bytes and a reported peak of one while retaining 11 handles | The observer saw 11. Both the limit and the reported peak failed. |
+| Drop one row while keeping peak at one | Byte check failed |
+| Substitute a duplicate for a distinct row | Byte check failed |
+| Reject the missing limit before ingestion | Exit, diagnostic, stdout and no-read checks passed |
+
+The byte controls emit prepared reference bytes and vary handle behavior
+independently. They test the verifier. They are never supplied to a solver.
+The first extension probe printed a contradiction despite exit zero.
+Using an explicit addition corrected the probe. Two module name collisions
+in the setup scripts and a missing service PATH were corrected before
+admission. They consumed no timed attempts.
+
+Two isolated full rehearsals used the real Autolith executable with
+scripted responses. Each exercised one shell operation, feedback on the
+second request, a Git commit, extraction from HEAD, a closed account and
+sandbox removal. The rehearsals made zero live inference calls. Their
+synthetic accounting stays separate from E and F.
+
+### Runtime and evidence
+
+The [one-way controller](../experiments/world-search/observatory/scc_jvm/trial.py)
+uses fresh 7,200-second assignments with local Autolith 0.84.0, Qwen3.8
+Flash Next, Java 21.0.12.1, Clojure 1.12.4, runtime `8e7feef`,
+compiler `cd55e52` and infrastructure `6213d41`. It reuses the January
+transport with E and F each restricted to one model session. The read-only
+task mount remains available across context reductions. Development and
+verification have separate filesystems and no external network. The
+verifier sees only regular files in the committed solution tree.
+
+The private study directory is `~/reports/scc-jan02-jvm/run`. The input
+manifest SHA-256 is
+`e1e506cfabb10cd2750352d517839da8ca773160312f979ce5ddbb08338a39e2`.
+It pins 35,558 files including the offline kits, contract, controller,
+instructions, transport, verifier, test inputs and expected bytes. The
+per-condition receipts record admission, tool activity, charges, export,
+grade and retirement separately. Use the
+[stream auditor](../experiments/world-search/observatory/scc_jvm/audit_jvm.py)
+to check request and response digests, model settings, feedback and usage.
+The private `controls.json` and `scripted.json` describe setup only.

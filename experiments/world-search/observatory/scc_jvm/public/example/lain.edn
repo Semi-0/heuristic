@@ -1,0 +1,3 @@
+{:extensions [{:id :demo/arith
+               :script "step.clj"
+               :factory demo.step/bundle}]}

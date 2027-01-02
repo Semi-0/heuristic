@@ -1,5 +1,9 @@
 # Current status and evidence
 
+January 2, 17:03 CET. [E is running](2027-01-02-jvm-follow-up.md). Its first five model calls and eight feedback IDs reconciled after the scripted preflight. F is queued behind E's collection and independent checks. Hourly, transition and completion monitoring are active.
+
+January 2, 16:45 CET. [January SCC closed](2027-01-02-model-first.md#final-january-results). A passed 317/317, B passed 314/317, C stayed ungraded and D passed 284/317. D caught transient overflow in Lain but submitted the wrong maximum option. The independent grades and all four meters reconciled. GPU cleanup and the [JVM resource handoff](2027-01-02-jvm-follow-up.md) were confirmed.
+
 January 2, 16:09 CET. [Go D](2027-01-02-model-first.md#d-at-forty-minutes) had two actual child sessions, one confirmed report in the parent and 99 settled calls at the forty-minute checkpoint. Its first attempted Go edit at 41m 32s failed. The parent continued. No grade yet. The local scheduler accepted the [JVM follow-up](2027-01-02-jvm-follow-up.md) after D's terminal and cleanup checks. E and F have yet to start.
 
 January 2, 15:28 CET. [D began its first timed attempt](2027-01-02-model-first.md#independent-d-handoff) at 15:27:24 CET. Nine model calls settled in the first minute. The parent received tool feedback. Child sessions, overlap, evidence transfer and a verdict remain to be checked. Both the hourly observer and completion watch are active.

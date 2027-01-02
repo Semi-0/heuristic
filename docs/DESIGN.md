@@ -1,5 +1,9 @@
 # Current design
 
+**January 2 · [JVM reporting harness](2027-01-02-jvm-follow-up.md#frozen-reporting-experiment).** The [reference driver](../experiments/world-search/observatory/scc_jvm/reference_test.go) calls the Go formatters. Both targets use the same [record handle observer](../experiments/world-search/observatory/scc_jvm/public/Feed.java) and the [isolated verifier](../experiments/world-search/observatory/scc_jvm/grade.py). The E and F workspaces share a read-only contract and no candidate state.
+
+**January 2 · [What D executed](2027-01-02-model-first.md#the-control-that-worked).** A six-step recurrence distinguished two spill policies, and a separate finite choice model preceded two real worker assignments. Parent and child requests overlapped. Only the directory worker's report was verified in the parent. Verify the destination interface independently of the model.
+
 **January 2 · [Model and application boundary](2027-01-02-jvm-follow-up.md#two-fresh-implementations).** E keeps the Lain specification executable beside a Clojure application. F retains the transition network in Lain and uses project-local extensions for host operations. Both use a common external check. These designs are queued for evaluation.
 
 **January 2 interrupted solve.** [C’s terminal record and D’s separate handoff](2027-01-02-model-first.md#c-stopped-before-submission) preserve an ungraded attempt. A closed meter establishes resource accounting. A grade additionally requires submission and a verifier receipt. Independent assignments may proceed only after all prior resources have settled and the frozen input checks pass.

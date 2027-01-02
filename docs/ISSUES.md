@@ -1,5 +1,9 @@
 # Remaining issues and limits
 
+**January 2 · [Verifier limits](2027-01-02-jvm-follow-up.md#preflight-evidence).** An excessive handle count is observable even when the program underreports it. A full record copied before close can evade handle accounting. Inspect the sources for copied payloads, buffered output and host-side policy before interpreting the result. A successful process exit alone missed a contradiction in the first extension probe.
+
+**January 2 · [A CLI mismatch obscured D's algorithm](2027-01-02-model-first.md#where-the-submission-failed).** The required limit and statistics flags were absent from the parent's visible inputs after context reduction. Its own tests used the shorter option it had implemented. Investigate whether reading the versioned task contract again before submission prevents such mismatches. Treat the observed timeline as a hypothesis about causality.
+
 **January 2 · [Model validity](2027-01-02-jvm-follow-up.md#a-common-problem-and-an-independent-check).** Assuming a peak bound can remove counterexamples without establishing actual residency. Instrument the record lifecycle and challenge the observer with a correct-output implementation that retains the input. Record unobserved copies and separate index growth from the live-record count.
 
 **January 2, after C.** [The last response](2027-01-02-model-first.md#c-stopped-before-submission) contained neither a visible answer nor a tool call. Preserve a minimal failure receipt that distinguishes provider termination, parsing, client failure and submission. A background shell tool can acknowledge a job before its result arrives. Require the actual output and evidence of delivery. Keep a finite counterexample separate from a comparison against Go.

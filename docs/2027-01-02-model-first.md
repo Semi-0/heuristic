@@ -1,5 +1,7 @@
 # Let the executable model direct the work
 
+**Closed January 2.** [Final results](#final-january-results) cover all four runs. A passed. D detected a transient overflow in its model but submitted an incompatible CLI. The JVM follow-up is separate.
+
 **January 2, 2027 · Independent SCC pilot.** The [December campaign](2026-12-28-scc-pair.md)
 remains closed. This comparison uses fresh sessions and a separate controller.
 [Execution record](#execution-record) covers the actual protocol and evidence.
@@ -490,6 +492,124 @@ tool reported failure. Two further model calls settled and the session
 remained active. An attempted edit is distinct from a written file,
 a submitted patch and an independent grade.
 
+### Final January results
+
+D finished on January 2 at 16:44:51 CET. All four assignments are
+closed. A was the only official pass. C stopped before submission and
+has no score. The four arms used one problem and one trial each.
+
+| Run | New checks | Regression checks | Official reward | Calls charged | Total tokens | Elapsed |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A · Direct | 31/31 | 286/286 | 1 | 117 | 6,634,317 | 1h 23m 35s |
+| B · Fixed team | 31/31 | 283/286 | 0 | 187 | 9,784,198 | 2h 25m 58s |
+| C · Solo Lain | Ungraded | Ungraded | — | 49 | 2,672,764 | 44m 29s |
+| D · Lain-guided team | 0/31 | 284/286 | 0 | 169 | 8,810,274 | 1h 17m 27s |
+
+Elapsed time includes collection, grading and cleanup when available.
+D submitted after 4,621.62 seconds. Its total elapsed time was 7.3%
+shorter than A's, with 32.8% more tokens. Only A delivered a passing
+patch, so this is not evidence of faster time to a correct solution.
+The independent verifier ran all 317 checks on each submitted patch.
+No check was skipped. No timed solve was repeated.
+
+#### The control that worked
+
+D executed a six-record model that tracked the number of spills, current
+occupancy and peak occupancy. A spill here clears a full or overflowing
+window during ingestion. The model did not count a final drain. At
+15m 56s all four observations were visible to the parent. An independent
+replay of the recurrence reproduced them exactly.
+
+| Transition on each incoming record | Limit | Spills | Peak records | Within bound |
+| --- | ---: | ---: | ---: | --- |
+| Spill a full window before adding | 1 | 5 | 1 | Yes |
+| Spill a full window before adding | 4 | 1 | 4 | Yes |
+| Add first and spill only after exceeding the limit | 1 | 3 | 2 | No |
+| Add first and spill only after exceeding the limit | 4 | 1 | 5 | No |
+
+At a limit of four the two strategies spill equally often. Checking
+only spill count would miss the extra live record. The submitted Go
+journal checks the window and spills before appending. This agrees with
+the model's prediction. We cannot infer causation from agreement, and
+the simulation did not independently verify byte preservation or actual
+Go memory use. Flushing as soon as the window reaches the limit is a
+third possible policy. The negative control specifically delays the
+flush until overflow.
+
+#### Search and worker evidence
+
+A second Lain program considered three storage choices, two output
+choices and two timing choices. Its constraints excluded the second
+storage option, required output option two and timing option one, and
+bounded their product by six. Enumerating all 12 combinations independently
+reproduced the two returned rows, (1, 2, 1) and (3, 2, 1). The filters
+encoded assumptions supplied by the agent. The finite search did not
+discover CLI requirements or verify executable alternatives by itself.
+
+The parent received these results before writing its allocation note
+and starting both children. The parent made 134 calls, the replay worker
+eight and the directory-exclusion worker 27. The last response to the
+replay worker ended without visible content or a tool call. No report
+from that worker was verified in the parent's inputs. Two send attempts
+were observed from the directory worker. One substantive report matched a
+later parent input at 37m 41s. A match proves delivery. Adoption of a
+particular recommendation remains unverified.
+
+Recomputing reservation intervals gave a peak of two simultaneous model
+requests and 708.51 seconds with overlap. The replay worker's final charge
+preceded the directory worker's first request. The overlap was between
+parent and child. There was no simultaneous inference by both children.
+
+#### Where the submission failed
+
+After the first failed edit at 41m 32s, the parent successfully wrote
+`bounded.go` at 53m 53s. It edited the CLI, ran its own builds and tests,
+and submitted a patch with 931 additions and 27 deletions, including
+310 lines of new tests. The independent grade was **284/317**.
+
+- In 29 new checks, option parsing rejected
+  `--bounded-memory-max-in-memory-files`. D registered
+  `--bounded-memory-max-files` and used that spelling in its own checks.
+  The other two failed new checks were parent tests. These results leave
+  the underlying behavior on those fixtures unresolved.
+- The missing-maximum configuration case and its parent failed in the
+  regression group. D supplied a default of 100 where omission was
+  supposed to be an error.
+- The submitted CLI also omitted `--bounded-memory-stats` and the bounded
+  reporting path printed statistics directly. The earlier parsing failure
+  prevents isolating the effect of this discrepancy from the grade.
+
+Both required option names appeared in the original task. In the
+recorded parent messages and tool arguments, both disappeared after the
+first large context reduction. The correct maximum name reappeared in
+the allocation note. By the request at 37m 41s, after another reduction,
+neither exact name remained visible. The shorter spelling appeared in
+the next recorded edit. This chronology suggests a testable risk during
+context reduction. It does not show why the agent chose that spelling.
+
+Before the next trial, keep the exact external interface accessible in a
+small versioned file. Check the original invocation, missing options and
+opt-in output against the built program. Use a separate fixture for each
+requirement so a CLI error cannot be mistaken for an algorithmic failure.
+Treat the distribution of work, behavior of the model, and successful
+delivery of an implementation as separate outcomes.
+
+#### Closing the study
+
+The controller's end receipts and final summary agree on every terminal
+and metric field. D's per-arm receipt also carries its publication time.
+The submitted patch digests match the independent grades for A, B and D.
+C remains interrupted with no handoff. For D the ledger matched all 169
+terminal streams, 8,635,466 prompt tokens and 174,808 generated tokens.
+No request was refused or canceled. All four balances closed with no
+held, active, preparing or unresolved work. The task sandboxes were
+removed. The D controller exited successfully, the GPU server exited
+with code zero and no OOM kill, and the prior idle Ollama model returned.
+
+The [separate JVM follow-up](2027-01-02-jvm-follow-up.md) received a
+resource release receipt at 16:45:17 CET. Its results will be evaluated
+against its own reporting contract.
+
 ### Evidence locations
 
 Private evidence lives in `~/reports/scc-jan02-choose`. The private follow-up sample is
@@ -521,4 +641,8 @@ and terminal receipts, and the supplemental `C-end.json` recorded at D’s hando
 The private `verify-c-model.py` compares the finite results in C’s
 received feedback to an independent enumeration. It runs no solver.
 D has its own `continue-d.py`, `d-control.sha256`, `controller-d.log`,
-`monitor-d.log` and `gpu-d.log`.
+`monitor-d.log` and `gpu-d.log`. For the terminal audit,
+`verify-d-model.py` checks the four ledgers, modeled peaks, choice rows,
+report delivery, order of operations in the submitted journal, option
+spellings and independent failure counts. It only reads retained evidence.
+Compare `D-end.json` with `done.json` and the D verifier's test report.

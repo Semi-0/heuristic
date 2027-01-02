@@ -1,6 +1,6 @@
 # Heuristic — a Lain agent harness
 
-**January 2 · [Modeling scc in Lain](docs/2027-01-02-model-first.md#execution-record).** The independent Go trial compares direct work, fixed delegation, solo modeling and model-guided delegation. A [JVM follow-up](docs/2027-01-02-jvm-follow-up.md) asks how much of an executable model can survive into the application.
+**January 2 · [Modeling scc in Lain](docs/2027-01-02-model-first.md#execution-record).** The [completed Go trial](docs/2027-01-02-model-first.md#final-january-results) compares direct work, fixed delegation, solo modeling and model-guided delegation. A [JVM follow-up](docs/2027-01-02-jvm-follow-up.md) asks how much of an executable model can survive into the application.
 
 **DDB work paused for architecture review on December 28.** The [last SCC run](docs/2026-12-28-scc-pair.md) stopped before any worker received a grant. Autolith passed task 1 in an earlier run. The [architecture review](docs/2026-12-28-ddb-evidence.md#where-the-current-design-departs-from-the-goal) explains what remains open.
 

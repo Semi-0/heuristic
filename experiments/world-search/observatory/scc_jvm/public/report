@@ -1,0 +1,15 @@
+#!/bin/bash
+set -eu
+base=/opt/lain
+export SCC_ARGS
+SCC_ARGS=$(printf '%s\n' "$@")
+export SCC_INPUT=${SCC_INPUT:-/opt/task/sample.tsv}
+cd /app/solution
+case "${SCC_TARGET:?Use clj or lain}" in
+  model) set -- -m propagators.runtime.cli run model.lain ;;
+  clj) set -- main.clj "$@" ;;
+  lain) set -- -m propagators.runtime.cli run main.lain ;;
+  *) exit 2 ;;
+esac
+exec "$base/java/bin/java" -Xms64m -Xmx768m -XX:ActiveProcessorCount=2 -XX:+UseSerialGC -XX:-UsePerfData -XX:TieredStopAtLevel=1 -Dfile.encoding=UTF-8 \
+ -cp "/opt/task/classes:$base/lib/*:$base/runtime:$base/compiler:$base/infra:$base/harness:." clojure.main "$@" </dev/null
