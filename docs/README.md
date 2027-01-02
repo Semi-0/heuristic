@@ -1,5 +1,7 @@
 # Heuristic documentation
 
+[January 2 · Mistral Nano](2027-01-02-nano.md) records the single-agent comparison, input freeze, preflight and status.
+
 [January 2 · Recovery and handoff](2027-01-02-turn-recovery.md) separates empty completions, interrupted effects and timeouts.
 
 [January 2 · JVM reporting harness](2027-01-02-jvm-follow-up.md#frozen-reporting-experiment) records the shared CLI, independent Go output, lease controls and offline Autolith rehearsals.

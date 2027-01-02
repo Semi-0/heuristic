@@ -1,5 +1,7 @@
 # Plan and acceptance gates
 
+**[Nano follow-up](2027-01-02-nano.md#question).** Compare each arm with its January counterpart. Require verified model use, receipt settlement, tool feedback and independent export grading. Report missing handoffs separately.
+
 **[Recovery acceptance](2027-01-02-turn-recovery.md#research-question).** Check the independent effect count and delivered answer after a stream failure. Charge every continuation. Keep the unmodified client as a control.
 
 **[January JVM trial closed](2027-01-02-jvm-follow-up.md#final-jvm-results).** Preserve both ungraded attempts. Test a synthetic empty provider turn in isolation before using recovery in a future trial. For implementation evidence, require one record to pass through the Lain policy, the host write and the replay step under the same live-handle counter.

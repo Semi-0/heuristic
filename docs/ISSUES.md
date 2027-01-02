@@ -1,5 +1,7 @@
 # Remaining issues and limits
 
+**[Nano effort and attribution](2027-01-02-nano.md#inference-and-accounting).** The client requested xhigh. The rendered template used high. Both the model and inference server changed, so the trial cannot isolate a model effect.
+
 **[An empty stop can end a solve](2027-01-02-turn-recovery.md).** C and F lost their handoff. D lost a worker report. Retrying a tool without checking for an earlier effect can duplicate the operation.
 
 **January 2 · [A completed stream can end a solve](2027-01-02-jvm-follow-up.md#why-f-stopped).** Both C and F stopped after a normal provider stop with no visible answer or tool call. ACP reported only a generic failure. A recovery test must show that it preserves the deadline, accounts for each request and avoids replaying effects.

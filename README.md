@@ -1,5 +1,7 @@
 # Heuristic — a Lain agent harness
 
+[The Mistral Nano follow-up](docs/2027-01-02-nano.md) tests three January assignments with the same Autolith client.
+
 [When an agent stops before submission](docs/2027-01-02-turn-recovery.md) compares the January SCC streams with controlled failures in three clients.
 
 **January 2 · [Modeling scc in Lain](docs/2027-01-02-model-first.md#execution-record).** The [completed Go trial](docs/2027-01-02-model-first.md#final-january-results) compares direct work, fixed delegation, solo modeling and model-guided delegation. In the [JVM follow-up](docs/2027-01-02-jvm-follow-up.md#final-jvm-results), a Lain model exposed a transient overflow. Both workers stopped before submitting an application.
