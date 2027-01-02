@@ -1,5 +1,7 @@
 # Remaining issues and limits
 
+**[An empty stop can end a solve](2027-01-02-turn-recovery.md).** C and F lost their handoff. D lost a worker report. Retrying a tool without checking for an earlier effect can duplicate the operation.
+
 **January 2 · [A completed stream can end a solve](2027-01-02-jvm-follow-up.md#why-f-stopped).** Both C and F stopped after a normal provider stop with no visible answer or tool call. ACP reported only a generic failure. A recovery test must show that it preserves the deadline, accounts for each request and avoids replaying effects.
 
 **January 2 · [GPU contention during F](2027-01-02-jvm-follow-up.md#shared-model-server-during-f).** Separate sessions can share inference capacity. F's timed progress cannot establish performance under exclusive access. Account for usage from its own ledger.

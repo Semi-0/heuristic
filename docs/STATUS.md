@@ -1,5 +1,7 @@
 # Current status and evidence
 
+**January 2 · [Recovery checks complete](2027-01-02-turn-recovery.md).** Three of 725 completed Qwen responses were empty. The separate Nano repair attempt stopped before editing. Client tests used scripted responses.
+
 January 2, 19:49 CET. [JVM E and F closed](2027-01-02-jvm-follow-up.md#final-jvm-results) without exports. F's 87 receipts reconciled. The 81-line model reproduced both spill policies on two input sizes. F stopped after an empty turn. E retains one unconfirmed request. Both sandboxes are gone and the prior model service is back.
 
 January 2, 19:30 CET. [F shared the model server](2027-01-02-jvm-follow-up.md#shared-model-server-during-f) with another local workload during request 62. F had completed 61 calls and resumed tool use after compaction. Provider totals cannot measure F alone.

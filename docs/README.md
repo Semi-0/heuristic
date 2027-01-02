@@ -1,5 +1,7 @@
 # Heuristic documentation
 
+[January 2 · Recovery and handoff](2027-01-02-turn-recovery.md) separates empty completions, interrupted effects and timeouts.
+
 [January 2 · JVM reporting harness](2027-01-02-jvm-follow-up.md#frozen-reporting-experiment) records the shared CLI, independent Go output, lease controls and offline Autolith rehearsals.
 
 [January 2 · Final SCC results](2027-01-02-model-first.md#final-january-results) compare the four assignments, two spill policies, actual delegation and the CLI mismatch that prevented an independent assessment of D's memory behavior.

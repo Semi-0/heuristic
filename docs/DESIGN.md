@@ -1,5 +1,7 @@
 # Current design
 
+**[Turn completion](2027-01-02-turn-recovery.md#scripted-controls).** Measure provider completion, observed tool effects, agent submission and independent grade separately. A clean process exit can occur without an answer.
+
 **January 2 · [JVM reporting harness](2027-01-02-jvm-follow-up.md#frozen-reporting-experiment).** The [reference driver](../experiments/world-search/observatory/scc_jvm/reference_test.go) calls the Go formatters. Both targets use the same [record handle observer](../experiments/world-search/observatory/scc_jvm/public/Feed.java) and the [isolated verifier](../experiments/world-search/observatory/scc_jvm/grade.py). The E and F workspaces share a read-only contract and no candidate state.
 
 **January 2 · [What D executed](2027-01-02-model-first.md#the-control-that-worked).** A six-step recurrence distinguished two spill policies, and a separate finite choice model preceded two real worker assignments. Parent and child requests overlapped. Only the directory worker's report was verified in the parent. Verify the destination interface independently of the model.

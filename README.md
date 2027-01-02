@@ -1,5 +1,7 @@
 # Heuristic — a Lain agent harness
 
+[When an agent stops before submission](docs/2027-01-02-turn-recovery.md) compares the January SCC streams with controlled failures in three clients.
+
 **January 2 · [Modeling scc in Lain](docs/2027-01-02-model-first.md#execution-record).** The [completed Go trial](docs/2027-01-02-model-first.md#final-january-results) compares direct work, fixed delegation, solo modeling and model-guided delegation. In the [JVM follow-up](docs/2027-01-02-jvm-follow-up.md#final-jvm-results), a Lain model exposed a transient overflow. Both workers stopped before submitting an application.
 
 **DDB work paused for architecture review on December 28.** The [last SCC run](docs/2026-12-28-scc-pair.md) stopped before any worker received a grant. Autolith passed task 1 in an earlier run. The [architecture review](docs/2026-12-28-ddb-evidence.md#where-the-current-design-departs-from-the-goal) explains what remains open.
