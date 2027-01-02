@@ -1,6 +1,6 @@
 # Let the executable model direct the work
 
-**Closed January 2.** [Final results](#final-january-results) cover all four runs. A passed. D detected a transient overflow in its model but submitted an incompatible CLI. The JVM follow-up is separate.
+**Closed January 2.** [Final results](#final-january-results) cover all four runs. A passed. D detected a transient overflow in its model but submitted an incompatible CLI. A later [CLI-only diagnostic](#independent-cli-diagnostic) reached 313/317 and exposed a gap in replay accounting. The JVM follow-up is separate.
 
 **January 2, 2027 · Independent SCC pilot.** The [December campaign](2026-12-28-scc-pair.md)
 remains closed. This comparison uses fresh sessions and a separate controller.
@@ -571,7 +571,8 @@ and submitted a patch with 931 additions and 27 deletions, including
   `--bounded-memory-max-in-memory-files`. D registered
   `--bounded-memory-max-files` and used that spelling in its own checks.
   The other two failed new checks were parent tests. These results leave
-  the underlying behavior on those fixtures unresolved.
+  the underlying behavior on those fixtures unresolved. See the later
+  [independent check](#independent-cli-diagnostic).
 - The missing-maximum configuration case and its parent failed in the
   regression group. D supplied a default of 100 where omission was
   supposed to be an error.
@@ -646,3 +647,70 @@ D has its own `continue-d.py`, `d-control.sha256`, `controller-d.log`,
 report delivery, order of operations in the submitted journal, option
 spellings and independent failure counts. It only reads retained evidence.
 Compare `D-end.json` with `done.json` and the D verifier's test report.
+
+## Independent CLI diagnostic
+
+January 2, 17:07 CET. A separate offline check will apply only the requested
+CLI contract to a copy of D's submission and run the same pinned verifier.
+Keep the original grade, all Go tests and the spill and replay logic fixed.
+No model calls, revised solve or feedback into the JVM trial.
+
+**Completed January 2, 17:11 CET.** The diagnostic recovered 29 checks.
+No previous pass failed. The original D grade stands.
+
+| Submission | New checks | Regression checks | Total | Reward |
+| --- | ---: | ---: | ---: | ---: |
+| D as submitted | 0/31 | 284/286 | 284/317 | 0 |
+| D with the CLI contract corrected | 27/31 | 286/286 | 313/317 | 0 |
+
+The copy registered `--bounded-memory-max-in-memory-files`, made a
+positive maximum and an explicit spill directory mandatory in bounded
+mode, and gated the existing report on `--bounded-memory-stats`.
+Reversing the edit recovered D's submitted patch byte for byte.
+The original verifier input digest was reproduced from the pinned test
+bundle and D's patch. A new offline ARM64 verifier used the same image,
+base, command and 317 test names with no skips. Verification took 42.3 s.
+The original submission, grade, test report and terminal hashes still match.
+This is one post-hoc measurement with no new model session.
+
+**Output order.** The four failures concern sorted CSV stream order,
+stdout equality, file equality and CSV stream combined with JSON.
+One check observed `m.go` before `a.go`. The journal replays arrival order.
+In a separate eight-file fixture, the bounded and unbounded programs
+produced identical CSV row contents including multiplicity, headers and
+any trailing JSON in all nine comparisons. Row order differed in all
+nine, even with no spill. We compared stdout, file and combined output
+at limits 1, 3 and 10. The unbounded path also emitted varying order.
+This isolates an ordering problem on that fixture. It does not establish
+the exact byte difference on every verifier input.
+
+**What the peak counts.** All verifier peak checks passed. D's model and
+the implementation's counter measure occupancy of the ingestion window.
+A separate Go test observed the existing journal during replay, counting
+distinct file identities accessible in the window and current callback.
+It retained no earlier callback arguments. Each input replayed exactly
+once in arrival order.
+
+| Limit K | Reported peak | Distinct at replay with K inputs, no spill | Distinct at replay with 2K inputs, one spill |
+| ---: | ---: | ---: | ---: |
+| 1 | 1 | 1 | 2 |
+| 2 | 2 | 2 | 3 |
+| 3 | 3 | 3 | 4 |
+| 4 | 4 | 4 | 5 |
+
+At K = 1, the final record remains in the window while a different
+record is decoded from disk and handed to the formatter. Under a bound
+covering all live records this is a counterexample. These are lower
+bounds on distinct accessible records. Heap bytes, formatter copies and
+other pipeline buffers were outside the observation. The [ingestion
+control](#the-control-that-worked) still discriminates two flush policies.
+
+**Reproduction.** Private evidence is under
+`~/reports/scc-jan02-d-cli-check`. The independent check used
+`run.sh`, `verify.py`, `check-02/D-cli-only.patch`,
+`check-02/comparison.json` and the verifier receipts in `check-02/task/grading`.
+The supplementary observer used `probe.sh`, `examine_d.py` and
+`observer_test.go` in another disposable container. See `probe-02/live.txt`
+and `probe-02/csv.json`. Both initial setup errors occurred before
+container launch. There was one verifier invocation and one supplemental
+probe. All three containers have removal receipts.

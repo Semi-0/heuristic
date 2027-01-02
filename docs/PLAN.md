@@ -1,5 +1,7 @@
 # Plan and acceptance gates
 
+**[Go replay check](2027-01-02-model-first.md#independent-cli-diagnostic).** Future controls should count the decoded record alongside the final window and compare CSV stream order across identical input sets with and without spilling. Keep post-hoc diagnostics separate from submitted grades.
+
 **[Reporting trial](2027-01-02-jvm-follow-up.md#frozen-reporting-experiment).** The controlled false-peak, missing-row and duplicate-row checks passed preflight. Compare each submitted model with its application's observable behavior. Keep the 19 reporting cases separate from the 317 checks on Go patches.
 
 **[January Go trial closed](2027-01-02-model-first.md#final-january-results).** Preserve all attempts. In the follow-up, provide the same versioned interface to both sessions and test exact flags, omissions, opt-in diagnostics and output bytes independently. Preserve the difference between spill count and transient peak occupancy.

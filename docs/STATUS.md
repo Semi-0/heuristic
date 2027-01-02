@@ -1,5 +1,9 @@
 # Current status and evidence
 
+January 2, 17:11 CET. [D with CLI fixes](2027-01-02-model-first.md#independent-cli-diagnostic) passed 313/317 in a separate verifier. Four CSV stream checks failed. A supplementary observer found K + 1 accessible records during spill replay at limits 1 through 4. D's official result remains 284/317.
+
+January 2, 17:07 CET. [D's CLI diagnostic](2027-01-02-model-first.md#independent-cli-diagnostic) is a separate offline check of the submitted buffering logic. The four original outcomes stay fixed.
+
 January 2, 17:03 CET. [E is running](2027-01-02-jvm-follow-up.md). Its first five model calls and eight feedback IDs reconciled after the scripted preflight. F is queued behind E's collection and independent checks. Hourly, transition and completion monitoring are active.
 
 January 2, 16:45 CET. [January SCC closed](2027-01-02-model-first.md#final-january-results). A passed 317/317, B passed 314/317, C stayed ungraded and D passed 284/317. D caught transient overflow in Lain but submitted the wrong maximum option. The independent grades and all four meters reconciled. GPU cleanup and the [JVM resource handoff](2027-01-02-jvm-follow-up.md) were confirmed.

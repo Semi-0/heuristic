@@ -1,5 +1,7 @@
 # Remaining issues and limits
 
+**January 2 · [D's peak misses replay](2027-01-02-model-first.md#independent-cli-diagnostic).** A full final window and a distinct decoded record coexist. The reported peak covers only the window. Four CSV stream checks also failed after correcting the CLI. Arrival order varies even when no spill occurs.
+
 **January 2 · [Verifier limits](2027-01-02-jvm-follow-up.md#preflight-evidence).** An excessive handle count is observable even when the program underreports it. A full record copied before close can evade handle accounting. Inspect the sources for copied payloads, buffered output and host-side policy before interpreting the result. A successful process exit alone missed a contradiction in the first extension probe.
 
 **January 2 · [A CLI mismatch obscured D's algorithm](2027-01-02-model-first.md#where-the-submission-failed).** The required limit and statistics flags were absent from the parent's visible inputs after context reduction. Its own tests used the shorter option it had implemented. Investigate whether reading the versioned task contract again before submission prevents such mismatches. Treat the observed timeline as a hypothesis about causality.
