@@ -1,5 +1,14 @@
 # Can the model become the implementation?
 
+**January 2, 19:10 CET.** [F started independently](#f-started-independently)
+after E's sandbox and model server stopped. E remains ungraded. The
+first six F receipts reconciled. F has no result at this checkpoint.
+
+**January 2, 19:04 CET.** [E timed out](#e-timed-out-before-export).
+No application was submitted, so there is no independent grade for E.
+The automatic handoff stopped on one unresolved provider charge. F had
+not started at that checkpoint.
+
 **January 2, 17:03 CET. E running, F waiting.** The controller admitted
 the Clojure condition at 17:02:29 CET after the [preflight checks](#preflight-evidence).
 One real Autolith session made six requests in the first 35 seconds.
@@ -169,3 +178,92 @@ grade and retirement separately. Use the
 [stream auditor](../experiments/world-search/observatory/scc_jvm/audit_jvm.py)
 to check request and response digests, model settings, feedback and usage.
 The private `controls.json` and `scripted.json` describe setup only.
+
+## E timed out before export
+
+E ran for 7,200 seconds starting at 17:02:29 CET. The supervisor stopped
+the worker at the deadline, then spent up to 120 seconds waiting for the
+last provider receipt. The project produced no committed export. None of
+the 19 independent cases ran for E. A zero score would misstate this result.
+
+### What the agent actually checked
+
+E modeled **ordering**. It explored filename order versus location order,
+and stable versus reversed arrival order on a tie. These properties apply
+to the sorted CSV mode. The stream mode must preserve arrival order.
+
+| Elapsed | Evidence received by the agent | Limit of that evidence |
+| --- | --- | --- |
+| 29m 44s | The combined model reported that a World tell required an open cell. | This invocation failed. |
+| 31m 14s | A separate hypothetical choice satisfied the first-row constraint with filename order. | One finite fixture distinguished filename from location. |
+| 31m 52s | A separate tie fixture selected arrival order. | It distinguished stability from reversal on two records. |
+| 37m 13s | A revised model combined both observations into a single choice among three hypotheses. Its launch returned a background job acknowledgement. | We found no joint verdict delivered to the agent. |
+| 110m 07s | The application exited zero on a sample CSV invocation. The comparison showed rows one and three joined without a separator and row two missing. | Two later edits have no subsequent application comparison in the journal. |
+
+The first two separate DDB verdicts and the competing predictions establish
+a useful local test. An unsuccessful combined run does not establish a
+general defect in multiple solvers. The model did not check the peak
+number of live handles. Neither the application source nor an exit code
+can establish that the model guided the final implementation.
+
+The last completed edit receipts describe 148 lines in the Lain model,
+424 in the main Clojure file and 56 in a Clojure formatting helper.
+The host draft included argument handling, input, spill, indexing, sorting,
+replay and output. These counts describe in-progress files, including
+comments and blank lines. They cannot be treated as a verified solution
+size. No draft was promoted after the deadline.
+
+### Why the controller stopped
+
+One Autolith session issued 117 requests. The first 116 completed with
+6,069,738 prompt and 253,269 generated tokens. All 116 usage receipts
+reconciled with the archived streams. The agent received 137 unique tool
+feedback IDs and resumed after four context reductions. No provider
+refusal was recorded.
+
+The last request was still generating when E stopped. The stream lacked
+a terminal usage receipt after the extra two minutes. Its reservation of
+56,886 tokens is still outstanding. It is not a measured token count.
+The strict [auditor](../experiments/world-search/observatory/scc_jvm/audit_jvm.py)
+correctly reports an open balance. The partial audit verifies completed
+usage. All 117 archived request and response digests match, including
+the incomplete stream. The original controller declined the handoff.
+
+We confirmed sandbox removal, worker exit, no active tool containers,
+a clean model-server exit and restoration of the previous idle service.
+We retained E's ledger unchanged. A new process and independent account
+can run the unstarted F condition without asserting that E's last charge
+settled. This also means a provider restart separates the two conditions.
+No solve time or additional request was given to E.
+
+Private records include the original controller log, E's terminal,
+lifecycle and balance files, the supplementary delivery audit in
+`check_e_evidence.py` and `E-supplement.json`, and the physical shutdown
+checks in `release-e.py` and `E-physical-release.json`. The latter pins
+the original evidence before F. The shutdown marker was archived as
+`E-stop-gpu`. No original agent artifacts are published.
+
+## F started independently
+
+F had no earlier admission. At 19:09:27 CET a separate supervisor called
+the original [single-condition entry point](../experiments/world-search/observatory/scc_jvm/trial.py)
+once for F. It used the original task, kit, verifier and instructions,
+a fresh 7,200-second budget and an empty account store. The provider had
+zero prior requests after restart. We checked all 35,558 pinned files and
+the digests of the preserved E receipts. E received no retry.
+
+We verified distinct container IDs and Autolith sessions. The F sandbox
+had no external network. Its ten read-only mounts excluded prior agent
+workspaces, their ledgers and the private reference outputs. The initial
+request contained F's own instructions and no previous tool results.
+At 19:10:04 CET we verified six settled requests, 59,651 total tokens,
+834 generated tokens and twelve tool feedback IDs. The seventh request
+was open. Sampling and context limits matched E. Those observations
+establish admission and tool use only.
+
+The private continuation is recorded in `start_f_only.py`, `launch-f.sh`,
+`controller-f.log`, `F-supply`, `F-start.json` and `F-opening.json`.
+A fresh observer and continuation checker follow F. The baseline and
+hourly samples are under `hourly-f`. Check the F terminal, meter,
+submission and independent grade separately. A combined strict audit
+stops on E's unresolved charge before reaching F.

@@ -1,5 +1,9 @@
 # Plan and acceptance gates
 
+**[F verification](2027-01-02-jvm-follow-up.md#f-started-independently).** Check F's standalone audit even when the combined audit stops at E. Trace an actual record through the Lain transition and decision to spill. Verify the negative control and compare any committed application with the independent Go fixtures. Preserve a missing submission as ungraded.
+
+**[After E](2027-01-02-jvm-follow-up.md#why-the-controller-stopped).** Keep the interrupted attempt and its unresolved reservation intact. Confirm physical shutdown before starting only the unattempted F condition with a fresh account. Check the same manifest, separate F's model evidence from application correctness and avoid a speed comparison with ungraded E.
+
 **[Go replay check](2027-01-02-model-first.md#independent-cli-diagnostic).** Future controls should count the decoded record alongside the final window and compare CSV stream order across identical input sets with and without spilling. Keep post-hoc diagnostics separate from submitted grades.
 
 **[Reporting trial](2027-01-02-jvm-follow-up.md#frozen-reporting-experiment).** The controlled false-peak, missing-row and duplicate-row checks passed preflight. Compare each submitted model with its application's observable behavior. Keep the 19 reporting cases separate from the 317 checks on Go patches.

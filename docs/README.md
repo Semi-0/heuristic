@@ -4,7 +4,7 @@
 
 [January 2 · Final SCC results](2027-01-02-model-first.md#final-january-results) compare the four assignments, two spill policies, actual delegation and the CLI mismatch that prevented an independent assessment of D's memory behavior.
 
-[January 2 · From model to implementation](2027-01-02-jvm-follow-up.md) describes the queued Clojure and Lain implementations, shared reporting task and independent checks. [Go run D](2027-01-02-model-first.md#d-at-forty-minutes) has delivered evidence from a real child session.
+[January 2 · From model to implementation](2027-01-02-jvm-follow-up.md) covers the Clojure and Lain reporting task, independent checks and [E’s interruption](2027-01-02-jvm-follow-up.md#e-timed-out-before-export). [Go run D](2027-01-02-model-first.md#d-at-forty-minutes) has delivered evidence from a real child session.
 
 [January 2 · C completed a finite negative control before interruption](2027-01-02-model-first.md#c-stopped-before-submission). The study distinguishes a model result, a comparison with Go and an independent grade.
 

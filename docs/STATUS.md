@@ -1,5 +1,9 @@
 # Current status and evidence
 
+January 2, 19:10 CET. [F started independently](2027-01-02-jvm-follow-up.md#f-started-independently) at 19:09:27 with a fresh provider, account and session. The first six completed calls and twelve tool feedback IDs reconciled. The original task and limits are unchanged. Monitoring is active.
+
+January 2, 19:04 CET. [E timed out before export](2027-01-02-jvm-follow-up.md#e-timed-out-before-export). The independent verifier received no solution. Two isolated DDB checks selected filename order and stable ties. The meter retained one unconfirmed request and blocked the scheduled handoff.
+
 January 2, 17:11 CET. [D with CLI fixes](2027-01-02-model-first.md#independent-cli-diagnostic) passed 313/317 in a separate verifier. Four CSV stream checks failed. A supplementary observer found K + 1 accessible records during spill replay at limits 1 through 4. D's official result remains 284/317.
 
 January 2, 17:07 CET. [D's CLI diagnostic](2027-01-02-model-first.md#independent-cli-diagnostic) is a separate offline check of the submitted buffering logic. The four original outcomes stay fixed.

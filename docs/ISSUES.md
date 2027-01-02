@@ -1,5 +1,7 @@
 # Remaining issues and limits
 
+**January 2 · [A closed worker can leave an open charge](2027-01-02-jvm-follow-up.md#why-the-controller-stopped).** The two-hour deadline ended E's sandbox while a provider call was still generating. The two-minute settlement window expired. A future study should preserve the last unconfirmed stream and report physical shutdown independently from usage reconciliation. Check that the release path cannot grant an extra attempt.
+
 **January 2 · [D's peak misses replay](2027-01-02-model-first.md#independent-cli-diagnostic).** A full final window and a distinct decoded record coexist. The reported peak covers only the window. Four CSV stream checks also failed after correcting the CLI. Arrival order varies even when no spill occurs.
 
 **January 2 · [Verifier limits](2027-01-02-jvm-follow-up.md#preflight-evidence).** An excessive handle count is observable even when the program underreports it. A full record copied before close can evade handle accounting. Inspect the sources for copied payloads, buffered output and host-side policy before interpreting the result. A successful process exit alone missed a contradiction in the first extension probe.
